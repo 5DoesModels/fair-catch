@@ -243,13 +243,22 @@ def fair_range(target, comps, growth=None):
     shift = np.clip(slope * (target.prod_pct - x), -MAX_SHIFT, MAX_SHIFT)
     adj = np.exp(ly + shift)
     lo, mid, hi = wquantile(adj, w, [0.25, 0.5, 0.75])
+    # Market ceiling: fair can't run past the richest comparable deal at the
+    # position (moved to today's market). Production adjustments alone
+    # shouldn't invent a record contract.
+    same_pos = (comps.position == target.position).values
+    ceiling = float(np.exp(ly[same_pos]).max()) if same_pos.any() else float(np.exp(ly).max())
+    mid = min(mid, ceiling)
+    hi = min(hi, ceiling * 1.05)
+    lo = min(lo, mid)
     # How spread out comparable deals are (log scale, like a standard deviation)
     spread = float(np.clip(math.log(hi / lo) / 1.35 if lo > 0 else MAX_SPREAD, MIN_SPREAD, MAX_SPREAD))
     lo, hi = min(lo, mid * math.exp(-0.5 * spread)), max(hi, mid * math.exp(0.5 * spread))
+    hi = min(hi, max(ceiling * 1.05, mid * 1.05))
     return {
         "spread": spread,
         "apy_pct_lo": lo, "apy_pct_mid": mid, "apy_pct_hi": hi,
-        "apy_pct_adj": adj, "n_eff": n_eff, "slope": slope, "growth": g,
+        "apy_pct_adj": adj, "ceiling": ceiling, "n_eff": n_eff, "slope": slope, "growth": g,
         "gtd_share": wquantile(comps.gtd_share.values, w, [0.25, 0.5, 0.75]),
         "years": wquantile(comps.years.values, w, [0.25, 0.5, 0.75]),
         "cash3_share": wquantile(comps.cash3_share.fillna(100).values, w, [0.25, 0.5, 0.75]),
