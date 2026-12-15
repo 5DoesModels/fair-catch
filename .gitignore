@@ -1,0 +1,7 @@
+cache/
+__pycache__/
+*.pyc
+deals.parquet
+node_modules/
+.wrangler/
+.DS_Store

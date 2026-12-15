@@ -1,0 +1,279 @@
+"""Production percentiles: how productive was each player in a season,
+ranked against everyone at his position that season (0 = least, 100 = most).
+
+Every position uses its own recipe (see RECIPES below). Each ingredient is
+turned into a percentile rank within the position for that season, the
+ingredients are blended with the weights shown, and the blend is ranked
+again so the final number is a clean 0-100 percentile.
+
+Positions with thin box scores (offensive line, long snapper) lean on snap
+share, games started and penalties. Kickers and punters use accuracy,
+distance and net yards.
+"""
+import os
+
+import numpy as np
+import pandas as pd
+
+# Contract position -> recipe group
+GROUP = {
+    "QB": "QB", "RB": "RB", "FB": "FB", "WR": "WR", "TE": "TE",
+    "LT": "OL", "LG": "OL", "C": "OL", "RG": "OL", "RT": "OL",
+    "IDL": "DL", "ED": "DL", "LB": "LB", "CB": "CB", "S": "S",
+    "K": "K", "P": "P", "LS": "LS",
+}
+
+# (column, weight, higher_is_better)
+RECIPES = {
+    "QB": [("total_epa", .30, True), ("epa_per_play_shrunk", .25, True),
+           ("cpoe", .15, True), ("off_share", .30, True)],
+    "RB": [("scrimmage_yds", .35, True), ("rb_epa", .15, True),
+           ("touches", .15, True), ("off_share", .35, True)],
+    "WR": [("receiving_yards", .35, True), ("receiving_epa", .15, True),
+           ("target_share", .20, True), ("off_share", .30, True)],
+    "TE": [("receiving_yards", .30, True), ("receiving_epa", .10, True),
+           ("target_share", .15, True), ("off_share", .45, True)],
+    "FB": [("off_share", .60, True), ("st_share", .40, True)],
+    "OL": [("off_share", .55, True), ("starts", .30, True),
+           ("pen_per_1000", .15, False)],
+    "DL": [("def_sacks", .25, True), ("def_qb_hits", .25, True),
+           ("def_tfl", .10, True), ("def_share", .40, True)],
+    "LB": [("tackles", .25, True), ("def_tfl", .15, True), ("def_sacks", .10, True),
+           ("def_pass_defended", .10, True), ("def_share", .40, True)],
+    "CB": [("def_pass_defended", .25, True), ("def_interceptions", .15, True),
+           ("tackles", .05, True), ("def_share", .55, True)],
+    "S": [("tackles", .20, True), ("def_pass_defended", .20, True),
+          ("def_interceptions", .15, True), ("def_share", .45, True)],
+    "K": [("fg_over_expected", .40, True), ("fg_made_50plus", .20, True),
+          ("fg_att", .20, True), ("pat_pct", .20, True)],
+    "P": [("net_avg", .50, True), ("inside20_rate", .20, True), ("pt_att", .30, True)],
+    "LS": [("st_snaps", .60, True), ("games", .40, True)],
+}
+
+# Plain-English names for the methods page and contract pages
+LABELS = {
+    "total_epa": "total EPA (pass + rush)",
+    "epa_per_play_shrunk": "EPA per play",
+    "cpoe": "completion % over expected",
+    "off_share": "offensive snap share",
+    "def_share": "defensive snap share",
+    "st_share": "special teams snap share",
+    "scrimmage_yds": "yards from scrimmage",
+    "rb_epa": "rushing + receiving EPA",
+    "touches": "touches",
+    "receiving_yards": "receiving yards",
+    "receiving_epa": "receiving EPA",
+    "target_share": "target share",
+    "starts": "games started (50%+ of snaps)",
+    "pen_per_1000": "penalties per 1,000 snaps",
+    "def_sacks": "sacks",
+    "def_qb_hits": "QB hits",
+    "def_tfl": "tackles for loss",
+    "tackles": "tackles",
+    "def_pass_defended": "passes defended",
+    "def_interceptions": "interceptions",
+    "fg_over_expected": "field goals made over expected (by distance)",
+    "fg_made_50plus": "field goals made from 50+",
+    "fg_att": "field goal attempts",
+    "pat_pct": "extra point %",
+    "net_avg": "net punting average",
+    "inside20_rate": "punts inside the 20 rate",
+    "pt_att": "punts",
+    "st_snaps": "special teams snaps",
+    "games": "games played",
+}
+
+FG_BUCKETS = ["0_19", "20_29", "30_39", "40_49", "50_59", "60_"]
+
+
+def load_season(cache, season, pfr_to_gsis):
+    st = pd.read_parquet(os.path.join(cache, f"stats_{season}.parquet"))
+    st = st[st.season_type == "REG"].copy()
+    sn = pd.read_parquet(os.path.join(cache, f"snaps_{season}.parquet"))
+    sn = sn[sn.game_type == "REG"].copy()
+    sn["gsis_id"] = sn.pfr_player_id.map(pfr_to_gsis)
+    sn = sn[sn.gsis_id.notna()]
+
+    team_games = sn.groupby("team").game_id.nunique()
+    season_games = int(team_games.max()) if len(team_games) else 17
+
+    sn["start"] = ((sn.offense_pct >= 0.5) | (sn.defense_pct >= 0.5)).astype(int)
+    agg = sn.groupby("gsis_id").agg(
+        off_pct_sum=("offense_pct", "sum"), def_pct_sum=("defense_pct", "sum"),
+        st_pct_sum=("st_pct", "sum"), off_snaps=("offense_snaps", "sum"),
+        def_snaps=("defense_snaps", "sum"), st_snaps=("st_snaps", "sum"),
+        starts=("start", "sum"), games=("game_id", "nunique"))
+    agg["off_share"] = agg.off_pct_sum / season_games
+    agg["def_share"] = agg.def_pct_sum / season_games
+    agg["st_share"] = agg.st_pct_sum / season_games
+
+    keep = ["player_id", "passing_epa", "rushing_epa", "receiving_epa", "passing_cpoe",
+            "attempts", "sacks_suffered", "carries", "rushing_yards", "receiving_yards",
+            "receptions", "targets", "target_share", "def_sacks", "def_qb_hits",
+            "def_tackles_for_loss", "def_tackles_solo", "def_tackle_assists",
+            "def_pass_defended", "def_interceptions", "penalties", "fg_made", "fg_att",
+            "pat_made", "pat_att", "pt_att", "pt_net_yards", "pt_inside_20", "games"]
+    keep += [f"fg_made_{b}" for b in FG_BUCKETS] + [f"fg_missed_{b}" for b in FG_BUCKETS]
+    s = st[[c for c in keep if c in st.columns]].rename(
+        columns={"player_id": "gsis_id", "games": "stat_games"})
+    s = s.groupby("gsis_id").sum(numeric_only=True)
+
+    df = agg.join(s, how="outer").fillna(0)
+    df["games"] = np.maximum(df.games, df.stat_games)
+    df["season"] = season
+    df["season_games"] = season_games
+    return df.reset_index()
+
+
+def add_metrics(df):
+    plays = df.attempts + df.sacks_suffered + df.carries
+    df["total_epa"] = df.passing_epa + df.rushing_epa
+    df["epa_per_play_shrunk"] = df.total_epa / (plays + 150)
+    df["cpoe"] = np.where(df.attempts >= 100, df.passing_cpoe, df.passing_cpoe.where(df.attempts >= 100).min())
+    df["scrimmage_yds"] = df.rushing_yards + df.receiving_yards
+    df["rb_epa"] = df.rushing_epa + df.receiving_epa
+    df["touches"] = df.carries + df.receptions
+    df["def_tfl"] = df.def_tackles_for_loss
+    df["tackles"] = df.def_tackles_solo + df.def_tackle_assists
+    total_snaps = df.off_snaps + df.def_snaps + df.st_snaps
+    # Shrink toward a league-typical rate so 1 penalty in 30 snaps isn't extreme
+    df["pen_per_1000"] = 1000 * (df.penalties + 3) / (total_snaps + 600)
+    # Kickers: makes over what an average kicker would make from the same distances
+    made = sum(df[f"fg_made_{b}"] for b in FG_BUCKETS)
+    exp = 0
+    for b in FG_BUCKETS:
+        att_b = df[f"fg_made_{b}"] + df[f"fg_missed_{b}"]
+        tot_att = att_b.sum()
+        rate = df[f"fg_made_{b}"].sum() / tot_att if tot_att else 0
+        exp = exp + att_b * rate
+    df["fg_over_expected"] = made - exp
+    df["fg_made_50plus"] = df.fg_made_50_59 + df.fg_made_60_
+    df["pat_pct"] = (df.pat_made + 2) / (df.pat_att + 2.2)
+    df["net_avg"] = (df.pt_net_yards + 40 * 20) / (df.pt_att + 20)
+    df["inside20_rate"] = (df.pt_inside_20 + 6) / (df.pt_att + 20)
+    return df
+
+
+def position_on(contracts):
+    """For each player, the position on his most recent contract by season."""
+    c = contracts[contracts.gsis_id.notna()][["gsis_id", "year_signed", "position"]]
+    c = c.sort_values("year_signed")
+    return {g: list(zip(x.year_signed, x.position)) for g, x in c.groupby("gsis_id")}
+
+
+def pos_for(hist, season):
+    if not hist:
+        return None
+    pos = hist[0][1]
+    for y, p in hist:
+        if y <= season:
+            pos = p
+    return pos
+
+
+# Who counts as a regular at each position. Percentiles spread out among
+# regulars (30-100); part-timers are ranked below them (0-30). Without this,
+# every starter lands in the 90s and stars can't be told apart from starters.
+QUALIFY = {
+    "QB": ("off_share", .40), "RB": ("off_share", .30), "WR": ("off_share", .40),
+    "TE": ("off_share", .40), "FB": ("off_share", .15), "OL": ("off_share", .50),
+    "DL": ("def_share", .40), "LB": ("def_share", .40), "CB": ("def_share", .40),
+    "S": ("def_share", .40), "K": ("fg_att", 15), "P": ("pt_att", 30),
+    "LS": ("st_snaps", 150),
+}
+QUAL_FLOOR = 30
+
+# All-Pro bonus added to the 0-1 blend before the final ranking. It counts
+# more where box scores say little (line, specialists).
+ALL_PRO_BONUS = {"default": {1: .20, 2: .10}, "OL": {1: .80, 2: .50},
+                 "LS": {1: .60, 2: .40}, "K": {1: .25, 2: .15}, "P": {1: .25, 2: .15},
+                 "FB": {1: .35, 2: .25}}
+
+
+# Names the AP uses that differ from the nflverse display name
+ALIASES = {"patrick surtain": "pat surtain", "darius leonard": "shaquille leonard",
+           "justin madubuike": "nnamdi madubuike"}
+
+
+def norm_name(n):
+    n = str(n).lower().replace(".", " ").replace("'", "").replace("-", " ")
+    parts = [x for x in n.split() if x not in ("jr", "sr", "ii", "iii", "iv", "v")]
+    # join initials: "a j brown" -> "aj brown"
+    out = []
+    for x in parts:
+        if len(x) == 1 and out and len(out[-1]) <= 2 and out[-1].isalpha() and len(out) == 1:
+            out[-1] += x
+        else:
+            out.append(x)
+    key = " ".join(out)
+    return ALIASES.get(key, key)
+
+
+def load_all_pro(path, players):
+    """All-Pro picks (AP first and second team) matched to player IDs."""
+    if not os.path.exists(path):
+        return pd.DataFrame(columns=["season", "team", "key"])
+    ap = pd.read_csv(path)
+    ap["key"] = ap.player.map(norm_name)
+    return ap
+
+
+def blend(sub, recipe):
+    score = 0
+    n = len(sub)
+    for col, w, higher in recipe:
+        r = sub[col].rank(pct=True)
+        score = score + w * (r if higher else 1 - r + 1 / n)
+    return score
+
+
+def build(cache, contracts, seasons, all_pro_path=None):
+    players = pd.read_parquet(os.path.join(cache, "players.parquet"))
+    pfr_to_gsis = dict(players.dropna(subset=["pfr_id", "gsis_id"])[["pfr_id", "gsis_id"]].values)
+    names = dict(players.dropna(subset=["gsis_id"])[["gsis_id", "display_name"]].values)
+    ap = load_all_pro(all_pro_path or "", players)
+    hist = position_on(contracts)
+    out = []
+    for season in seasons:
+        df = add_metrics(load_season(cache, season, pfr_to_gsis))
+        df["position"] = [pos_for(hist.get(g), season) for g in df.gsis_id]
+        df["group"] = df.position.map(GROUP)
+        df = df[df.group.notna()].copy()
+        df["key"] = df.gsis_id.map(lambda g: norm_name(names.get(g, "")))
+        df["all_pro"] = 0
+        df["production_pct"] = np.nan
+        for grp, recipe in RECIPES.items():
+            m = df.group == grp
+            if grp == "LS":
+                m &= df.position == "LS"
+            sub = df[m]
+            if len(sub) < 5:
+                continue
+            col, cut = QUALIFY[grp]
+            q = sub[col] >= cut
+            base = blend(sub, recipe)
+            # All-Pro: match by name within this position group; if two
+            # players share a name, credit the more productive one
+            bonus = pd.Series(0.0, index=sub.index)
+            team = pd.Series(0, index=sub.index)
+            for _, a in ap[ap.season == season].iterrows():
+                hits = sub.index[sub.key == a.key]
+                if len(hits):
+                    h = base.loc[hits].idxmax()
+                    tbl = ALL_PRO_BONUS.get(grp, ALL_PRO_BONUS["default"])
+                    if tbl[a.team] > bonus.loc[h]:
+                        bonus.loc[h] = tbl[a.team]
+                        team.loc[h] = a.team
+            df.loc[sub.index, "all_pro"] = team
+            pct = pd.Series(np.nan, index=sub.index)
+            if q.sum() >= 5:
+                qs = blend(sub[q], recipe) + bonus[q]
+                pct[q] = QUAL_FLOOR + (100 - QUAL_FLOOR) * qs.rank(pct=True)
+                if (~q).sum():
+                    ns = base[~q] + bonus[~q]
+                    pct[~q] = QUAL_FLOOR * ns.rank(pct=True)
+            else:
+                pct = 100 * (base + bonus).rank(pct=True)
+            df.loc[sub.index, "production_pct"] = pct.round(1)
+        out.append(df)
+    return pd.concat(out, ignore_index=True)
