@@ -1,0 +1,49 @@
+// Sortable, filterable position board.
+(function () {
+  var table = document.getElementById("board");
+  if (!table) return;
+  var tbody = table.tBodies[0];
+  var rows = Array.prototype.slice.call(tbody.rows);
+  var heads = table.tHead.rows[0].cells;
+  var def = parseInt(table.getAttribute("data-default") || "6", 10);
+  var state = { col: def, dir: -1 };
+
+  function val(row, i, kind) {
+    var cell = row.cells[i];
+    var v = cell.getAttribute("data-v");
+    if (v === null) v = cell.textContent.trim();
+    return kind === "num" ? parseFloat(v) || 0 : v.toLowerCase();
+  }
+  function sort(i) {
+    var kind = heads[i].getAttribute("data-sort");
+    state.dir = state.col === i ? -state.dir : (kind === "num" ? -1 : 1);
+    state.col = i;
+    rows.sort(function (a, b) {
+      var x = val(a, i, kind), y = val(b, i, kind);
+      return x < y ? -state.dir : x > y ? state.dir : 0;
+    });
+    rows.forEach(function (r) { tbody.appendChild(r); });
+    for (var j = 0; j < heads.length; j++) heads[j].classList.remove("sorted-asc", "sorted-desc");
+    heads[i].classList.add(state.dir === 1 ? "sorted-asc" : "sorted-desc");
+  }
+  for (var i = 0; i < heads.length; i++) {
+    if (heads[i].hasAttribute("data-sort")) {
+      (function (i) { heads[i].addEventListener("click", function () { sort(i); }); })(i);
+    }
+  }
+  heads[def].classList.add("sorted-desc");
+
+  // Filters: any <select data-filter="attr"> matches the row's data-attr
+  var sels = Array.prototype.slice.call(document.querySelectorAll("select[data-filter]"));
+  var fc = document.getElementById("f-count");
+  function filter() {
+    var n = 0;
+    rows.forEach(function (r) {
+      var ok = sels.every(function (s) { return !s.value || r.getAttribute("data-" + s.getAttribute("data-filter")) === s.value; });
+      r.hidden = !ok; if (ok) n++;
+    });
+    if (fc) fc.textContent = n + " " + (table.getAttribute("data-noun") || "deals");
+  }
+  sels.forEach(function (s) { s.addEventListener("change", filter); });
+  filter();
+})();

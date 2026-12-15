@@ -29,11 +29,11 @@ GRADED_FROM = 2022
 COMP_YEARS = 4  # this league year and the 3 before it
 PEAK_CREDIT = 0.92  # best recent season counts at 92%
 RECENCY = 0.70  # a comp from one league year earlier counts 70%
-PROD_BW = 10
+PROD_BW = 10       # production closeness: comps 10 points apart count ~60%
 MAX_SLOPE = 0.025  # at most +2.5% pay per production point
 MAX_SHIFT = math.log(1.25)
 MIN_SPREAD = 0.20
-MAX_SPREAD = 0.60   # production closeness: comps 10 points apart count ~60%
+MAX_SPREAD = 0.60
 SIBLINGS = {"LT": "RT", "RT": "LT", "LG": "RG", "RG": "LG"}
 TYPE_LABEL = {"rookie_ext": "Rookie extension", "free_agent": "Free agent",
               "re_sign": "Re-sign / extension"}
@@ -322,9 +322,9 @@ def grade(target, comps, fr):
     }
 
 
-def run(c, min_comps=5):
+def run(c, min_comps=5, growth=None):
     pool = comp_pool(c)
-    growth = market_growth(c)
+    growth = growth if growth is not None else market_growth(c)
     graded = c[(c.year_signed >= GRADED_FROM)].copy()
     results = {}
     for _, t in graded.iterrows():
@@ -337,7 +337,9 @@ def run(c, min_comps=5):
             rec["status"] = "ROOKIE" if t.otc_type == "Drafted" else "MINIMUM"
         elif t.is_minimum:
             rec["status"] = "MINIMUM"
-        elif pd.isna(t.age) or pd.isna(t.prod_pct):
+        elif pd.isna(t.age) or pd.isna(t.prod_pct) or t.prod_pct == 0:
+            # no age, or he didn't play in either of the two seasons before
+            # signing (a return from retirement, a long injury): nothing to grade on
             rec["status"] = "NO_DATA"
         else:
             comps = comp_weights(t, pool)
@@ -349,7 +351,11 @@ def run(c, min_comps=5):
                 rec.update(g)
                 rec["status"] = "GRADED"
                 rec["fair"] = {k: v for k, v in fr.items() if k != "apy_pct_adj"}
-                rec["comps"] = comps.head(10)[["deal_id", "weight"]].values.tolist()
+                adj = fr["apy_pct_adj"]
+                order = np.argsort(-comps.weight.values)
+                rec["comps"] = [[comps.deal_id.values[i], float(comps.weight.values[i]), float(adj[i])]
+                                for i in order[:12]]
+                rec["dots"] = [round(float(adj[i]), 3) for i in order[:60]]
                 rec["n_comps"] = int(len(comps))
         results[t.deal_id] = rec
     return results
