@@ -227,7 +227,49 @@ def blend(sub, recipe):
     return score
 
 
+# Columns that are season totals (or shares of the whole season). For the
+# per-game view they're divided by games played; everything else is already a rate.
+VOLUME = {"total_epa", "off_share", "def_share", "st_share", "scrimmage_yds", "rb_epa",
+          "touches", "receiving_yards", "receiving_epa", "starts", "def_sacks", "def_qb_hits",
+          "def_tfl", "tackles", "def_pass_defended", "def_interceptions", "fg_over_expected",
+          "fg_made_50plus", "fg_att", "pt_att", "st_snaps", "target_share"}
+MIN_GAMES_RATE = 4  # fewer games than this and a season has no per-game grade
+
+
+def per_game(df):
+    r = df.copy()
+    g = df.games.clip(lower=1)
+    for col in VOLUME:
+        if col == "target_share":
+            continue  # already a share of targets in games he played
+        if col in ("off_share", "def_share", "st_share"):
+            r[col] = df[col] * df.season_games / g
+        else:
+            r[col] = df[col] / g
+    r["games"] = df.games
+    return r
+
+
+def score(sub, recipe, q, bonus):
+    """Percentiles: regulars (q) 30-100, everyone else 0-30."""
+    pct = pd.Series(np.nan, index=sub.index)
+    if q.sum() >= 5:
+        qs = blend(sub[q], recipe) + bonus[q]
+        pct[q] = QUAL_FLOOR + (100 - QUAL_FLOOR) * qs.rank(pct=True)
+        if (~q).sum():
+            ns = blend(sub, recipe)[~q] + bonus[~q]
+            pct[~q] = QUAL_FLOOR * ns.rank(pct=True)
+    else:
+        pct = 100 * (blend(sub, recipe) + bonus).rank(pct=True)
+    return pct.round(1)
+
+
 def build(cache, contracts, seasons, all_pro_path=None):
+    """One row per player-season with two percentiles:
+    production_pct  the whole season (missed games count against him)
+    rate_pct        per game he played (how good he was when on the field);
+                    blank if he played fewer than MIN_GAMES_RATE games
+    """
     players = pd.read_parquet(os.path.join(cache, "players.parquet"))
     pfr_to_gsis = dict(players.dropna(subset=["pfr_id", "gsis_id"])[["pfr_id", "gsis_id"]].values)
     names = dict(players.dropna(subset=["gsis_id"])[["gsis_id", "display_name"]].values)
@@ -242,6 +284,8 @@ def build(cache, contracts, seasons, all_pro_path=None):
         df["key"] = df.gsis_id.map(lambda g: norm_name(names.get(g, "")))
         df["all_pro"] = 0
         df["production_pct"] = np.nan
+        df["rate_pct"] = np.nan
+        pg = per_game(df)
         for grp, recipe in RECIPES.items():
             m = df.group == grp
             if grp == "LS":
@@ -250,7 +294,6 @@ def build(cache, contracts, seasons, all_pro_path=None):
             if len(sub) < 5:
                 continue
             col, cut = QUALIFY[grp]
-            q = sub[col] >= cut
             base = blend(sub, recipe)
             # All-Pro: match by name within this position group; if two
             # players share a name, credit the more productive one
@@ -265,15 +308,13 @@ def build(cache, contracts, seasons, all_pro_path=None):
                         bonus.loc[h] = tbl[a.team]
                         team.loc[h] = a.team
             df.loc[sub.index, "all_pro"] = team
-            pct = pd.Series(np.nan, index=sub.index)
-            if q.sum() >= 5:
-                qs = blend(sub[q], recipe) + bonus[q]
-                pct[q] = QUAL_FLOOR + (100 - QUAL_FLOOR) * qs.rank(pct=True)
-                if (~q).sum():
-                    ns = base[~q] + bonus[~q]
-                    pct[~q] = QUAL_FLOOR * ns.rank(pct=True)
-            else:
-                pct = 100 * (base + bonus).rank(pct=True)
-            df.loc[sub.index, "production_pct"] = pct.round(1)
+            df.loc[sub.index, "production_pct"] = score(sub, recipe, sub[col] >= cut, bonus)
+
+            # per game: only seasons with enough games; the regular cut-off is
+            # judged per game too (fg/punt attempt cut-offs scale to a full season)
+            psub = pg[m & (pg.games >= MIN_GAMES_RATE)]
+            if len(psub) >= 5:
+                pcut = cut / psub.season_games.iloc[0] if col in ("fg_att", "pt_att", "st_snaps") else cut
+                df.loc[psub.index, "rate_pct"] = score(psub, recipe, psub[col] >= pcut, bonus[psub.index])
         out.append(df)
     return pd.concat(out, ignore_index=True)

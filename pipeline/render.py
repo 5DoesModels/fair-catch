@@ -440,7 +440,7 @@ def methods_page(meta, growth):
 <h2>3. Production</h2>
 <p>Each season, each player gets a production percentile at his position. Each ingredient below is ranked within the position, the ranks are blended with these weights, and the blend is ranked again. Regular starters are ranked among themselves from 30 to 100, and part-timers fill 0 to 30, so the scale separates stars from ordinary starters.</p>
 <div class="table-wrap"><table><thead><tr><th>Group</th><th>Ingredients</th></tr></thead><tbody>{''.join(rec_rows)}</tbody></table></div>
-<p>Box scores say little about linemen and specialists, so Associated Press All-Pro selections add a bonus, worth the most for offensive linemen, long snappers, kickers and punters. For a contract, the season before signing counts 60% and the one before that 40%. A great recent season is never discounted below {int(V.PEAK_CREDIT * 100)}% of itself, because teams pay for a proven peak. A season he missed entirely counts as zero.</p>
+<p>Box scores say little about linemen and specialists, so Associated Press All-Pro selections add a bonus, worth the most for offensive linemen, long snappers, kickers and punters. For a contract, the season before signing counts 60% and the one before that 40%. Production is measured per game he played, and each season is weighted by the share of games he played, so one injury doesn't wreck the number. A real injury history does: missing 30% or more of a season in two of the last three costs him up to 30%, depending on how much he missed.</p>
 
 <h2>4. Comparable deals</h2>
 <p>Comps are deals at the same position (left and right tackles and guards count half for each other), signed in the same league year or the three before it. Each comp is weighted by how close it is:</p>
@@ -530,13 +530,21 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
         on_rookie = _contract_type(r) in ("Drafted", "UDFA", "SFA")
         out = {"player": r.player, "position": r.position, "team": r.team, "age": b[2], "prod": b[3],
                "apy": r.apy, "rookie": on_rookie}
+        from types import SimpleNamespace
+        released, anchor = V.release_signal(SimpleNamespace(
+            contract_history=r.contract_history, year_signed=next_year, apy=-1))
+        out["released"] = released
         for kind in (("rookie_ext" if on_rookie else "re_sign"), "free_agent"):
             t = pd.Series({"deal_id": "target", "position": r.position, "year_signed": next_year,
-                           "deal_type": kind, "age": b[2], "prod_pct": b[3]})
+                           "draft_round": r.draft_round,
+                           "deal_type": kind, "age": b[2], "prod_pct": b[3],
+                           "released_recent": released, "anchor_pct": anchor, "proven_elite": b[5]})
             comps = V.comp_weights(t, pool)
             if len(comps) < 5:
+                comps = V.comp_weights(t, pool, age_bw=5.0, prod_bw=V.PROD_BW * 1.5)
+            if len(comps) < 5:
                 break
-            fr = V.fair_range(t, comps, growth)
+            fr = V.market_checks(t, V.fair_range(t, comps, growth))
             out["stay" if kind != "free_agent" else kind] = (fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"])
         if "free_agent" in out:
             rows.append(out)
@@ -576,18 +584,6 @@ def fa_page(rows, meta):
 
 
 # ------------------------------------------------------------------ builder data
-def next_prod(p, g, next_year):
-    """Production a player would carry into a deal signed in `next_year`
-    (same rule as valuation.prepare)."""
-    a = p.get((g, next_year - 1)) if (g, next_year - 1) in p.index else None
-    b = p.get((g, next_year - 2)) if (g, next_year - 2) in p.index else None
-    vals = [x for x in (a, b) if x is not None and not pd.isna(x)]
-    if not vals:
-        return None
-    blend = .6 * a + .4 * b if len(vals) == 2 else .85 * vals[0]
-    return max(blend, V.PEAK_CREDIT * max(vals))
-
-
 def builder_data(c, prod, players, growth, next_year):
     pool = V.comp_pool(c)
     pool = pool[pool.year_signed >= next_year - V.COMP_YEARS - 1]
@@ -597,7 +593,7 @@ def builder_data(c, prod, players, growth, next_year):
              for r in pool.itertuples()]
 
     # players: what their production would be if they signed next league year
-    p = prod.set_index(["gsis_id", "season"]).production_pct
+    table = V.season_table(prod)
     last = int(prod.season.max())
     recent = prod[prod.season >= last - 1]
     names = dict(players.dropna(subset=["gsis_id"])[["gsis_id", "display_name"]].values)
@@ -605,13 +601,14 @@ def builder_data(c, prod, players, growth, next_year):
     rows = []
     for g, grp in recent.groupby("gsis_id"):
         pos = grp.sort_values("season").position.iloc[-1]
-        pr = next_prod(p, g, next_year)
+        info = V.production_for(table, g, next_year)
+        pr = info["prod_pct"] if info["quality"] is not None else None
         age = V.age_at(dob.get(g), next_year)
         if pr is None or age is None or g not in names:
             continue
-        rows.append([names[g], pos, round(age, 1), round(pr, 1), g])
+        rows.append([names[g], pos, round(age, 1), round(pr, 1), g, info["proven_elite"]])
     rows.sort(key=lambda r: r[0])
-    return {"deals": deals, "players": rows, "players_public": [r[:4] for r in rows], "growth": growth,
+    return {"deals": deals, "players": rows, "players_public": [r[:4] + [int(r[5])] for r in rows], "growth": growth,
             "params": {"COMP_YEARS": V.COMP_YEARS, "RECENCY": V.RECENCY, "PROD_BW": V.PROD_BW,
                        "MAX_SLOPE": V.MAX_SLOPE, "MAX_SHIFT": V.MAX_SHIFT,
                        "SIBLINGS": V.SIBLINGS}}
