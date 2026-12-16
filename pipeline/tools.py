@@ -317,6 +317,7 @@ def agents_page(graded, url_of, meta):
 {tool("/compare/", "Compare two deals", "Any two graded contracts side by side, on shares of the cap so different years line up.")}
 {tool("/builder/", "Price any deal", "Position, age, production, length and signing year in; a fair, smart and strong-ask number out.")}
 {tool("/free-agents/#franchise-tag", "Tag prices", f"Every position's {ny} tag estimate and when tagging beats a long deal.")}
+{tool("/tools/", "Calculators", "Rookie scale by pick, the tag against a long-term offer, a restructure, and whether an incentive counts on this year's cap.")}
 {tool("/cba/", "Contract terms", "Plain-English summaries of the CBA terms that come up in a negotiation, with article citations.")}
 </div>
 <section class="panel reveal"><h2>Market watch</h2>
@@ -324,3 +325,75 @@ def agents_page(graded, url_of, meta):
 {market_watch(graded, url_of, latest)}</section>
 <p class="opinion">Fair ranges and grades are opinion and analysis, not advice. Contract data: Over The Cap via nflverse.</p>"""
     return layout("Agent tools", body, active="/guide/", description="Negotiation briefs, market watch, extension timing and contract terms for agents.")
+
+
+# ------------------------------------------------------------------ calculators
+def rookie_scale(contracts):
+    """Each pick's rookie contract from the newest draft class (4 years; the
+    pool sets these). Missing picks are filled from their neighbours."""
+    d = contracts[(contracts.draft_year == contracts.year_signed) & contracts.draft_overall.notna()]
+    yr = int(d.draft_year.max())
+    d = d[d.draft_year == yr].sort_values("value", ascending=False).drop_duplicates("draft_overall")
+    s = d.set_index(d.draft_overall.astype(int)).value.sort_index()
+    g = d.set_index(d.draft_overall.astype(int)).guaranteed.sort_index()
+    last = int(s.index.max())
+    idx = range(1, last + 1)
+    s = s.reindex(idx).interpolate().bfill().ffill()
+    g = g.reindex(idx).interpolate().bfill().ffill()
+    # a pick past the last few rounds sometimes shows only a partial deal: keep it monotone
+    s = s.cummin()
+    return {"year": yr, "value": [round(float(v), 3) for v in s], "gtd": [round(float(v), 3) for v in g]}
+
+
+def calculators_page(contracts, meta):
+    ny, cap = meta["next_year"], meta["cap_guess"]
+    rs = rookie_scale(contracts)
+    tags = {O.TAG_LABEL[g]: round(p * cap / 100, 3) for g, p in (meta.get("tags") or {}).items()}
+    data = json.dumps({"rookie": rs, "tags": tags, "cap": cap, "minSalary": V.VET_MIN_7.get(ny - 1, 1.2)}, separators=(",", ":"))
+    tag_opts = "".join(f'<option value="{esc(k)}">{esc(k)}</option>' for k in tags)
+    body = f"""<p class="kicker">Tools</p>
+<h1>Contract calculators</h1>
+<p class="lede">Four quick calculators for the rules that shape every deal: the rookie scale, the franchise tag against a long-term offer, a restructure, and whether an incentive counts against this year's cap. Each one cites the part of the CBA it follows.</p>
+<nav class="years"><a href="#rookie">Rookie scale</a><a href="#tag">Tag or long-term</a><a href="#restructure">Restructure</a><a href="#incentive">Incentive check</a></nav>
+
+<section class="panel" id="rookie"><h2>Rookie scale</h2>
+<p>Every drafted player signs a four-year deal, with pay set by a league-wide rookie pool. Pick a slot to see what the {rs['year']} class got there. First-round picks also carry a fifth-year option.</p>
+<div class="card builder-form calc"><div><label for="rk-pick">Overall pick</label><input type="number" id="rk-pick" min="1" max="{len(rs['value'])}" value="1"></div></div>
+<div id="rk-out" class="facts" aria-live="polite"></div>
+<p class="small">From {rs['year']} draft contracts as reported by Over The Cap via nflverse; a slot without a signed deal is filled in from the picks around it. (CBA Art. 7, Sec. 3 and 4; option: Art. 7, Sec. 7)</p></section>
+
+<section class="panel" id="tag"><h2>Tag or long-term?</h2>
+<p>The franchise tag is one fully guaranteed year. Tag the same player again and it costs 120% of the first tag, then 144%. Compare that with a long-term offer over the same years.</p>
+<div class="card builder-form calc">
+<div><label for="tg-pos">Position</label><select id="tg-pos">{tag_opts}</select></div>
+<div><label for="tg-prev">His cap number last year ($M)</label><input type="number" id="tg-prev" step="0.1" value="0"></div>
+<div><label for="tg-apy">Long-term offer, per year ($M)</label><input type="number" id="tg-apy" step="0.1" value="30"></div>
+<div><label for="tg-gtd">Long-term guarantee ($M)</label><input type="number" id="tg-gtd" step="0.1" value="60"></div>
+</div>
+<div id="tg-out" aria-live="polite"></div>
+<p class="small">Tag prices are Fair Catch's {ny} estimates using the {ny - 1} cap. The tag is the position number or 120% of his own cap number last year, whichever is more. (CBA Art. 10, Sec. 2)</p></section>
+
+<section class="panel" id="restructure"><h2>Restructure simulator</h2>
+<p>A restructure turns base salary into a signing bonus. He gets the same money, sooner; the team spreads that money's cap cost over the years left (five at most). It saves cap now and adds it later.</p>
+<div class="card builder-form calc">
+<div><label for="rx-base">Base salary this year ($M)</label><input type="number" id="rx-base" step="0.1" value="30"></div>
+<div><label for="rx-amt">Amount to convert ($M)</label><input type="number" id="rx-amt" step="0.1" value="25"></div>
+<div><label for="rx-yrs">Contract years left, this one included</label><select id="rx-yrs"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+</div>
+<div id="rx-out" aria-live="polite"></div>
+<p class="small">His base salary can't drop below the league minimum for his experience; this tool keeps at least the {ny - 1} minimum for a seven-year veteran (${V.VET_MIN_7.get(ny - 1, 1.2):.2f}M). If he's cut later, the bonus that hasn't counted yet becomes dead money at once. (CBA Art. 13, Sec. 6(b))</p></section>
+
+<section class="panel" id="incentive"><h2>Incentive check</h2>
+<p>An incentive counts against this year's cap only if he reached the mark last season. If not, it counts only once he earns it, on next year's cap.</p>
+<div class="card builder-form calc">
+<div><label for="in-last">His number last season</label><input type="number" id="in-last" value="9"></div>
+<div><label for="in-mark">The incentive's mark</label><input type="number" id="in-mark" value="10"></div>
+<div><label for="in-amt">Incentive amount ($M)</label><input type="number" id="in-amt" step="0.1" value="2"></div>
+<div><label for="in-dir">More is better?</label><select id="in-dir"><option value="1">Yes (sacks, yards)</option><option value="-1">No (passer rating against, sacks allowed)</option></select></div>
+</div>
+<div id="in-out" aria-live="polite"></div>
+<p class="small">Team-performance incentives are judged on the team's numbers last season instead of his. (CBA Art. 13, Sec. 6(c))</p></section>
+<p class="opinion">Plain-English tools, not legal or financial advice. The CBA itself controls: see <a href="/cba/">contract terms</a>.</p>
+<script id="calc-data" type="application/json">{data}</script>
+<script src="/static/calc.js" defer></script>"""
+    return layout("Contract calculators", body, active="/builder/", description="Rookie scale, franchise tag vs long-term, restructure and incentive calculators.")
