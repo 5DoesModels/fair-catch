@@ -264,3 +264,4 @@ ul.checks li { margin: 6px 0; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .kpi b { font-size: 28px; }
 }
+.small.red { color: var(--red); }

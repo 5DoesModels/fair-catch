@@ -18,7 +18,9 @@
       if (p) { pick(p); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit")); }
     }
   });
+  var picked = null;
   function pick(p) {
+    picked = p;
     nameIn.value = p[0];
     document.getElementById("b-pos").value = p[1];
     document.getElementById("b-age").value = p[2];
@@ -42,44 +44,112 @@
     });
   }
 
-  function compute(t) {
-    var P = D.params, g = D.growth[t.pos] || 0, comps = [];
+  function solve(A, y) {  // small Gauss-Jordan solve for the normal equations
+    var n = y.length, M = A.map(function (row, i) { return row.concat([y[i]]); });
+    for (var c = 0; c < n; c++) {
+      var piv = c;
+      for (var r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[piv][c])) piv = r;
+      var tmp = M[c]; M[c] = M[piv]; M[piv] = tmp;
+      if (Math.abs(M[c][c]) < 1e-12) return null;
+      for (r = 0; r < n; r++) if (r !== c) {
+        var f = M[r][c] / M[c][c];
+        for (var k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    return M.map(function (row, i) { return row[n] / row[i]; });
+  }
+  function avg(v, w) { var s = 0, t = 0; for (var i = 0; i < v.length; i++) { s += v[i] * w[i]; t += w[i]; } return s / t; }
+  function ptp(v) { return Math.max.apply(null, v) - Math.min.apply(null, v); }
+
+  // Same as fit_slopes in valuation.py: weighted least squares of log pay on production and age.
+  function fitSlopes(x, ages, ly, w, neff, P) {
+    if (neff < 6) return [0, 0];
+    var useP = ptp(x) > 8, useA = ptp(ages) > 2;
+    if (!useP && !useA) return [0, 0];
+    var xm = avg(x, w), am = avg(ages, w), cols = [];
+    for (var i = 0; i < w.length; i++) {
+      var row = [1]; if (useP) row.push(x[i] - xm); if (useA) row.push(ages[i] - am); cols.push(row);
+    }
+    var k = cols[0].length, A = [], y = [];
+    for (var r = 0; r < k; r++) {
+      A.push([]); var s = 0;
+      for (var c = 0; c < k; c++) { var t = 0; for (i = 0; i < w.length; i++) t += w[i] * cols[i][r] * cols[i][c]; A[r].push(t); }
+      for (i = 0; i < w.length; i++) s += w[i] * cols[i][r] * ly[i];
+      y.push(s);
+    }
+    var beta = solve(A, y); if (!beta) return [0, 0];
+    var j = 1, sp = 0, sa = 0;
+    if (useP) { sp = Math.min(Math.max(beta[j], 0), P.MAX_SLOPE); j++; }
+    if (useA) sa = Math.min(Math.max(beta[j], -P.MAX_AGE_SLOPE), 0);
+    return [sp, sa];
+  }
+  function band(r) { return r == null ? 2 : r; }
+
+  function weights(t, P, ageBw, prodBw) {
+    var comps = [];
     D.deals.forEach(function (d) {
       var pos = d[1], year = d[2];
       if (year > t.year || year <= t.year - P.COMP_YEARS) return;
       if (pos !== t.pos && pos !== P.SIBLINGS[t.pos]) return;
+      var typeW = d[3] === t.type ? 1 : ((d[3] === "rookie_ext") !== (t.type === "rookie_ext") ? 0.15 : 0.4);
+      var gap = Math.abs(band(d[11]) - band(t.band));
+      if (t.type === "rookie_ext" && d[3] === "rookie_ext") typeW *= gap === 0 ? 1 : (gap === 1 ? 0.5 : 0.25);
+      if (t.first) typeW *= d[12] ? (gap === 0 ? 1 : (gap === 1 ? 0.6 : 0.35)) : P.FIRST_DEAL_W;
       var w = (pos === t.pos ? 1 : 0.5) *
-        Math.exp(-0.5 * Math.pow((d[4] - t.age) / 2.5, 2)) *
-        Math.exp(-0.5 * Math.pow((d[5] - t.prod) / P.PROD_BW, 2)) *
-        (d[3] === t.type ? 1 : ((d[3] === "rookie_ext") !== (t.type === "rookie_ext") ? 0.15 : 0.4)) *
-        Math.pow(P.RECENCY, t.year - year);
+        Math.exp(-0.5 * Math.pow((d[4] - t.age) / ageBw, 2)) *
+        Math.exp(-0.5 * Math.pow((d[5] - t.prod) / prodBw, 2)) *
+        typeW * Math.pow(P.RECENCY, t.year - year);
       if (w > 0.01) comps.push({ d: d, w: w });
     });
+    return comps;
+  }
+
+  function compute(t) {
+    var P = D.params, g = D.growth[t.pos] || 0, notes = [];
+    var comps = weights(t, P, 2.5, P.PROD_BW);
+    if (comps.length < 5) { comps = weights(t, P, 5, P.PROD_BW * 1.5); if (comps.length >= 5) notes.push("Thin market: the comp search was widened."); }
     if (comps.length < 5) return null;
     comps.sort(function (a, b) { return b.w - a.w; });
     var w = comps.map(function (c) { return c.w; });
     var x = comps.map(function (c) { return c.d[5]; });
+    var ages = comps.map(function (c) { return c.d[4]; });
     var ly = comps.map(function (c) { return Math.log(Math.max(c.d[6], 0.05)) + (t.year - c.d[2]) * Math.log(1 + g); });
     var sw = w.reduce(function (a, b) { return a + b; }, 0);
     var neff = sw * sw / w.reduce(function (a, b) { return a + b * b; }, 0);
-    var slope = 0, xmin = Math.min.apply(null, x), xmax = Math.max.apply(null, x);
-    if (neff >= 6 && xmax - xmin > 8) {
-      var xm = 0, ym = 0;
-      for (var i = 0; i < w.length; i++) { xm += w[i] * x[i]; ym += w[i] * ly[i]; }
-      xm /= sw; ym /= sw;
-      var num = 0, den = 0;
-      for (i = 0; i < w.length; i++) { num += w[i] * (x[i] - xm) * (ly[i] - ym); den += w[i] * (x[i] - xm) * (x[i] - xm); }
-      slope = Math.min(Math.max(num / den, 0), P.MAX_SLOPE);
-    }
+    var sl = fitSlopes(x, ages, ly, w, neff, P);
     var adj = ly.map(function (l, i) {
-      var s = Math.min(Math.max(slope * (t.prod - x[i]), -P.MAX_SHIFT), P.MAX_SHIFT); return Math.exp(l + s);
+      var s = Math.min(Math.max(sl[0] * (t.prod - x[i]) + sl[1] * (t.age - ages[i]), -P.MAX_SHIFT), P.MAX_SHIFT); return Math.exp(l + s);
     });
     var q = wquantile(adj, w, [0.25, 0.5, 0.75]), lo = q[0], mid = q[1], hi = q[2];
-    var same = ly.filter(function (_, i) { return comps[i].d[1] === t.pos; });
-    var ceiling = Math.exp(Math.max.apply(null, same.length ? same : ly));
+    var samePos = comps.map(function (c) { return c.d[1] === t.pos; });
+    var lySame = ly.filter(function (_, i) { return samePos[i]; });
+    var ceiling = Math.exp(Math.max.apply(null, lySame.length ? lySame : ly));
+    var raw = comps.map(function (c) { return c.d[6]; });
+    var rawSame = raw.filter(function (_, i) { return samePos[i]; });
+    var ceilingRaw = Math.max.apply(null, rawSame.length ? rawSame : raw);
     mid = Math.min(mid, ceiling); hi = Math.min(hi, ceiling * 1.05); lo = Math.min(lo, mid);
+    var spread = Math.min(Math.max(lo > 0 ? Math.log(hi / lo) / 1.35 : P.MAX_SPREAD, P.MIN_SPREAD), P.MAX_SPREAD);
+    lo = Math.min(lo, mid * Math.exp(-0.5 * spread)); hi = Math.max(hi, mid * Math.exp(0.5 * spread));
+    hi = Math.min(hi, Math.max(ceiling * 1.05, mid * 1.05));
+    // market checks, same order as valuation.market_checks
+    var k;
+    if (t.prod >= P.TOP_FLOOR_FROM && t.elite && t.age <= P.TOP_FLOOR_MAX_AGE) {
+      var floor = (0.70 + 0.20 * (t.prod - P.TOP_FLOOR_FROM) / (100 - P.TOP_FLOOR_FROM)) * ceilingRaw;
+      if (floor > mid) { k = floor / mid; lo *= k; hi = Math.max(hi * k, floor); mid = floor; notes.push("Top of the market: a proven star's fair middle can't fall below " + floor.toFixed(1) + "% of the cap."); }
+    }
+    var anchored = false;
+    if (t.anchor != null && t.anchor > 0) {
+      k = Math.pow(t.anchor / mid, P.ANCHOR_WEIGHT); lo *= k; mid *= k; hi *= k; anchored = true;
+      notes.push("Released from a veteran deal in the last two years: the contract he signed after (" + t.anchor.toFixed(2) + "% of cap) counts " + Math.round(P.ANCHOR_WEIGHT * 100) + "%.");
+    }
+    if (!anchored && t.prior != null && t.prior > 0) {
+      var pw = P.PRIOR_WEIGHT * Math.pow(P.PRIOR_FADE, Math.max(0, (t.priorAgo || 0) - 2));
+      k = Math.pow(t.prior / mid, pw); lo *= k; mid *= k; hi *= k;
+      notes.push("His last veteran contract (" + t.prior.toFixed(1) + "% of cap) counts " + Math.round(pw * 100) + "%.");
+    }
+    var scale = mid / q[1];
     return {
-      comps: comps, adj: adj, lo: lo, mid: mid, hi: hi, n: comps.length,
+      comps: comps, adj: adj.map(function (v) { return v * scale; }), lo: lo, mid: mid, hi: hi, n: comps.length, notes: notes,
       gtd: wquantile(comps.map(function (c) { return c.d[7]; }), w, [0.25, 0.5, 0.75]),
       yrs: wquantile(comps.map(function (c) { return c.d[8]; }), w, [0.25, 0.5, 0.75])
     };
@@ -105,7 +175,8 @@
       "<p>Middle: <span class='money'>" + m(r.mid) + "</span> (<span class='money'>" + r.mid.toFixed(1) + "%</span> of the cap)</p></div>" +
       "<div><p class='kicker'>Full guarantee at signing</p><p class='result-figure'>" + r.gtd[0].toFixed(0) + "% &ndash; " + r.gtd[2].toFixed(0) + "%</p>" +
       "<p>of total value. Length: <span class='money'>" + r.yrs[0].toFixed(0) + "&ndash;" + r.yrs[2].toFixed(0) + "</span> years.</p></div></div>" +
-      "<h3>The comps behind it</h3><p class='small'>The 12 closest of " + r.n + " comparable deals. \"Adjusted\" moves each one to this production level and the " + t.year + " market.</p>" +
+      (r.notes.length ? "<h3>Market checks</h3><ul class='checks'>" + r.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" : "") +
+      "<h3>The comps behind it</h3><p class='small'>The 12 closest of " + r.n + " comparable deals. \"Adjusted\" moves each one to this production level and age, the market checks, and the " + t.year + " market.</p>" +
       "<div class='table-wrap'><table><thead><tr><th>Player</th><th>Team</th><th class='num'>Signed</th><th>Type</th><th class='num'>Age</th><th class='num'>Prod.</th><th class='num'>APY</th><th class='num'>% cap</th><th class='num'>Adjusted</th><th>Closeness</th></tr></thead><tbody>" +
       rows + "</tbody></table></div>";
   }
@@ -120,8 +191,13 @@
       prod: parseFloat(document.getElementById("b-prod").value),
       type: document.getElementById("b-type").value,
       year: parseInt(document.getElementById("b-year").value, 10),
-      cap: parseFloat(document.getElementById("b-cap").value)
+      cap: parseFloat(document.getElementById("b-cap").value),
+      band: 2, first: document.getElementById("b-type").value === "rookie_ext", elite: false, prior: null, priorAgo: null, anchor: null
     };
+    if (picked && picked[0] === t.name) {
+      t.elite = !!picked[4]; t.band = picked[5]; t.prior = picked[6]; t.priorAgo = picked[7]; t.anchor = picked[8];
+      t.first = picked[6] == null;
+    }
     render(t, compute(t));
   });
 

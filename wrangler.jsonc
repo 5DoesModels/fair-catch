@@ -1,0 +1,12 @@
+// Cloudflare Workers config for Fair Catch: a static site, no server code.
+// Build first:  python pipeline/build.py --fetch --cache cache --out site/public
+// Then deploy:  npx wrangler deploy
+{
+  "name": "fair-catch",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site/public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

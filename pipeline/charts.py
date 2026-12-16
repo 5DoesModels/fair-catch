@@ -273,7 +273,7 @@ def score_tracks(rows, *, w=720, aria=""):
         parts.append(f'<g class="slam" style="transform-origin:{xs(final):.1f}px {y}px">'
                      f'<circle cx="{xs(final):.1f}" cy="{y}" r="11" fill="{RED}" stroke="{SURFACE}" stroke-width="2"/>'
                      f'<text x="{xs(final):.1f}" y="{y + 4}" text-anchor="middle" class="dot-label">{final:.0f}</text>'
-                     f'<text x="{xs(final):.1f}" y="{y + 32}" text-anchor="middle" class="hl-label">{esc(let)}</text></g>')
+                     f'<text x="{xs(final) + (16 if final < 90 else -16):.1f}" y="{y - 14}" text-anchor="{"start" if final < 90 else "end"}" class="hl-label">{esc(let)}</text></g>')
         parts.append(f'<rect x="{l}" y="{y - 20}" width="{w - l - r}" height="40" fill="transparent"/></g>')
         parts.append(f'<text x="0" y="{y + 24}" class="tick">money {base:.0f}, structure {nudge:+.0f}</text>')
     defs = (f'<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'

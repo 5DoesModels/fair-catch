@@ -5,3 +5,8 @@ deals.parquet
 node_modules/
 .wrangler/
 .DS_Store
+site/public/
+deals.parquet
+backtest.parquet
+.wrangler/
+node_modules/
