@@ -70,7 +70,8 @@ def age_at(dob, year):
 SEASON_W = (0.6, 0.4)      # last season, the one before
 REACH_BACK_W = 0.25        # the season before those, when one of them was cut short by injury
 STARTER_MIN_STARTS = 0     # starts needed last season to count as the starter
-QB_SEASON_W = None         # quarterbacks: a longer track record (three seasons), None = same as everyone
+PRIOR_SKIP_POS = ("QB",)   # positions where a one-year prove-it deal doesn't count as his last price
+QB_SEASON_W = (0.75, 0.25)  # quarterbacks: the market pays for last season, so it counts 75%
 ELITE_RATE = 88            # per-game percentile that counts as elite for the top-of-market rule
 CHRONIC_SHARE = 0.70       # a season under 70% of games played counts as a missed-time season
 CHRONIC_SEASONS = 2        # ...and 2 of the last 3 makes an injury history
@@ -106,10 +107,10 @@ def production_for(table, g, y, long=False):
                             "season_pct": float(pp) if not pd.isna(pp) else None,
                             "games": int(gm), "of": int(sg), "hurt": int(ij or 0)})
     num = den = 0.0
-    use = list(zip(seasons[:3], QB_SEASON_W)) if long and QB_SEASON_W else list(zip(seasons[:2], SEASON_W))
+    use = list(zip(seasons, QB_SEASON_W)) if long and QB_SEASON_W else list(zip(seasons[:2], SEASON_W))
     # An injury-shortened season (under half the games) says little about how
     # good he is. Reach back one more season so one injury doesn't define him.
-    if len(use) == 2 and any(sd["games"] < 0.5 * sd["of"] for sd in seasons[:2]):
+    if any(sd["games"] < 0.5 * sd["of"] for sd in seasons[:2]):
         use.append((seasons[2], REACH_BACK_W))
     for sd, w in use:
         if sd["rate"] is not None:
@@ -283,7 +284,7 @@ def prior_signal(row):
         return np.nan, np.nan
     # A one-year prove-it deal is priced low by design; it says little about
     # what he's worth once he has proved it.
-    if PRIOR_SKIP_ONE_YEAR and (h.get("yrs") or 1) <= 1 and h["contract_type"] not in ("Franchise", "Transition"):
+    if (PRIOR_SKIP_ONE_YEAR or getattr(row, "position", None) in PRIOR_SKIP_POS) and (h.get("yrs") or 1) <= 1 and h["contract_type"] not in ("Franchise", "Transition"):
         return np.nan, np.nan
     return (h["apy"] or 0) / cap * 100, row.year_signed - y
 
@@ -359,14 +360,14 @@ def prepare(contracts, players, prod):
 def market_growth(c):
     """Yearly growth of each position's top of market, in % of cap.
 
-    Uses the average of the 5 biggest deals signed each league year since
-    2019 and fits a trend line. Older comps are moved forward by this rate
+    Uses the average of the 5 biggest deals signed each of the last eight
+    league years and fits a trend line. Older comps are moved forward by this rate
     so a 2022 deal is compared in 2025 terms. Capped at -3% to +3% a year.
     """
     v = comp_pool(c)
     out = {}
     for pos, g in v.groupby("position"):
-        t = g[g.year_signed >= 2019].groupby("year_signed").apply(
+        t = g[g.year_signed >= v.year_signed.max() - 7].groupby("year_signed").apply(
             lambda x: math.log(x.apy_pct.nlargest(5).mean()))
         if len(t) >= 4:
             b = np.polyfit(t.index.values.astype(float), t.values, 1)[0]

@@ -46,14 +46,17 @@ def run(c, prod, growth):
     table = V.season_table(prod)
     last_season = int(prod.season.max())
     targets = pool[pool.year_signed.isin(PRICE_TEST_YEARS)]
+    # No peeking: each test year's market growth is fit only on the years before it.
+    growth = {y: V.market_growth(c[c.year_signed < y]) for y in PRICE_TEST_YEARS}
     _BT["ctx"] = (targets, pool, growth, table, last_season)
     rows = [r for r in V.pmap(_one, len(targets)) if r is not None]
     return pd.DataFrame(rows)
 
 
 def _one(i):
-    targets, pool, growth, table, last_season = _BT["ctx"]
+    targets, pool, growth_by, table, last_season = _BT["ctx"]
     t = targets.iloc[i]
+    growth = growth_by[int(t.year_signed)]
     if True:
         got = V.fair_for(t, pool, growth, prior_only=True)
         if got is None:
