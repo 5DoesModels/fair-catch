@@ -369,7 +369,7 @@ def zone_bar(cuts, markers, *, w=720, fmt=lambda v: f"${v:.1f}M", aria=""):
                      f'<text x="{(a + b) / 2:.1f}" y="{y0 + bh + 16}" text-anchor="middle" class="tick">{esc(v.title()) if b - a > 70 else ""}</text></g>')
     for v in cuts:
         parts.append(f'<text x="{xs(v):.1f}" y="{y0 + bh + 32}" text-anchor="middle" class="val">{esc(fmt(v))}</text>')
-    styles = {"mid": (INK, "fair middle"), "smart": (V_BAR, ""), "ask": (V_OVER, ""), "now": (INK3, "")}
+    styles = {"mid": (INK, "fair middle"), "smart": (V_BAR, ""), "ask": (V_OVER, ""), "now": (INK2, "")}
     used = []
     for v, label, st in sorted(markers, key=lambda m: m[0]):
         col = styles.get(st, (INK, ""))[0]
