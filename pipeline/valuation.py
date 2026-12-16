@@ -68,6 +68,7 @@ def age_at(dob, year):
 
 # ---------------------------------------------------------------- production
 SEASON_W = (0.6, 0.4)      # last season, the one before
+REACH_BACK_W = 0.25        # the season before those, when one of them was cut short by injury
 ELITE_RATE = 88            # per-game percentile that counts as elite for the top-of-market rule
 CHRONIC_SHARE = 0.70       # a season under 70% of games played counts as a missed-time season
 CHRONIC_SEASONS = 2        # ...and 2 of the last 3 makes an injury history
@@ -101,7 +102,12 @@ def production_for(table, g, y):
                             "season_pct": float(pp) if not pd.isna(pp) else None,
                             "games": int(gm), "of": int(sg)})
     num = den = 0.0
-    for sd, w in zip(seasons[:2], SEASON_W):
+    use = list(zip(seasons[:2], SEASON_W))
+    # An injury-shortened season (under half the games) says little about how
+    # good he is. Reach back one more season so one injury doesn't define him.
+    if any(sd["games"] < 0.5 * sd["of"] for sd in seasons[:2]):
+        use.append((seasons[2], REACH_BACK_W))
+    for sd, w in use:
         if sd["rate"] is not None:
             share = min(1.0, sd["games"] / sd["of"])
             num += w * share * sd["rate"]
@@ -304,8 +310,10 @@ def comp_pool(c):
              & ~c.is_minimum & c.age.notna() & c.prod_pct.notna() & (c.prod_pct > 0)]
 
 
-def fair_for(t, pool, growth, prior_only=False, min_comps=5):
-    """Comps and fair range for one target. Returns (comps, fair, widened) or None."""
+SMOOTH = ((-8, 1.0), (-4, 2.0), (0, 3.0), (4, 2.0), (8, 1.0))  # production offsets and weights
+
+
+def _fair_at(t, pool, growth, prior_only, min_comps):
     comps = comp_weights(t, pool, prior_only=prior_only)
     widened = False
     if len(comps) < min_comps:
@@ -315,6 +323,41 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5):
     if len(comps) < min_comps:
         return None
     return comps, market_checks(t, fair_range(t, comps, growth)), widened
+
+
+def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
+    """Comps and fair range for one target. Returns (comps, fair, widened) or None.
+
+    Smoothing: some markets have gaps (quarterbacks are paid as starters or
+    as backups, with few deals in between), so a few production points can
+    swing the comps and double the price. The fair middle is the weighted
+    average (on a log scale) of the prices at his production and at 4 and 8
+    points either side, so the price moves gradually with production."""
+    got = _fair_at(t, pool, growth, prior_only, min_comps)
+    if got is None or not smooth:
+        return got
+    comps, fr, widened = got
+    logs, ws = [], []
+    for d, w in SMOOTH:
+        if d == 0:
+            mid = fr["apy_pct_mid"]
+        else:
+            t2 = t.copy()
+            t2["prod_pct"] = float(min(100.0, max(1.0, t.prod_pct + d)))
+            g2 = _fair_at(t2, pool, growth, prior_only, min_comps)
+            if g2 is None:
+                continue
+            mid = g2[1]["apy_pct_mid"]
+        if mid and mid > 0:
+            logs.append(math.log(mid)); ws.append(w)
+    if logs and fr["apy_pct_mid"] > 0:
+        k = math.exp(sum(l * w for l, w in zip(logs, ws)) / sum(ws)) / fr["apy_pct_mid"]
+        for key in ("apy_pct_lo", "apy_pct_mid", "apy_pct_hi"):
+            fr[key] = fr[key] * k
+        if "apy_pct_adj" in fr:
+            fr["apy_pct_adj"] = np.asarray(fr["apy_pct_adj"]) * k
+        fr["smooth_k"] = k
+    return comps, fr, widened
 
 
 def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False):
@@ -540,41 +583,61 @@ def grade(target, comps, fr):
     }
 
 
+def pmap(fn, n_items):
+    """Run fn(i) for i in range(n_items) on every CPU (fork shares memory, so
+    workers read the module globals set before the call). Falls back to a
+    plain loop where fork isn't available."""
+    import multiprocessing as mp
+    import os
+    procs = os.cpu_count() or 1
+    if procs < 2 or "fork" not in mp.get_all_start_methods():
+        return [fn(i) for i in range(n_items)]
+    with mp.get_context("fork").Pool(procs) as p:
+        return p.map(fn, range(n_items), chunksize=max(1, n_items // (procs * 8)))
+
+
+_RUN = {}
+
+
+def _grade_row(i):
+    graded, pool, growth, min_comps = _RUN["ctx"]
+    t = graded.iloc[i]
+    rec = {"status": None}
+    if t.deal_type == "tag":
+        rec["status"] = "TAG"
+    elif t.deal_type == "tender":
+        rec["status"] = "TENDER"
+    elif t.deal_type in (None, "rookie_or_min"):
+        rec["status"] = "ROOKIE" if t.otc_type == "Drafted" else "MINIMUM"
+    elif t.is_minimum:
+        rec["status"] = "MINIMUM"
+    elif pd.isna(t.age) or pd.isna(t.prod_pct) or t.prod_pct == 0:
+        # no age, or he didn't play in either of the two seasons before
+        # signing (a return from retirement, a long injury): nothing to grade on
+        rec["status"] = "NO_DATA"
+    else:
+        got = fair_for(t, pool, growth, min_comps=min_comps)
+        if got is None:
+            rec["status"] = "THIN"
+        else:
+            comps, fr, widened = got
+            rec["widened"] = widened
+            g = grade(t, comps, fr)
+            rec.update(g)
+            rec["status"] = "GRADED"
+            rec["fair"] = {k: v for k, v in fr.items() if k != "apy_pct_adj"}
+            adj = fr["apy_pct_adj"]
+            order = np.argsort(-comps.weight.values)
+            rec["comps"] = [[comps.deal_id.values[i], float(comps.weight.values[i]), float(adj[i])]
+                            for i in order[:40]]
+            rec["dots"] = [round(float(adj[i]), 3) for i in order[:60]]
+            rec["n_comps"] = int(len(comps))
+    return t.deal_id, rec
+
+
 def run(c, min_comps=5, growth=None):
     pool = comp_pool(c)
     growth = growth if growth is not None else market_growth(c)
     graded = c[(c.year_signed >= GRADED_FROM)].copy()
-    results = {}
-    for _, t in graded.iterrows():
-        rec = {"status": None}
-        if t.deal_type == "tag":
-            rec["status"] = "TAG"
-        elif t.deal_type == "tender":
-            rec["status"] = "TENDER"
-        elif t.deal_type in (None, "rookie_or_min"):
-            rec["status"] = "ROOKIE" if t.otc_type == "Drafted" else "MINIMUM"
-        elif t.is_minimum:
-            rec["status"] = "MINIMUM"
-        elif pd.isna(t.age) or pd.isna(t.prod_pct) or t.prod_pct == 0:
-            # no age, or he didn't play in either of the two seasons before
-            # signing (a return from retirement, a long injury): nothing to grade on
-            rec["status"] = "NO_DATA"
-        else:
-            got = fair_for(t, pool, growth, min_comps=min_comps)
-            if got is None:
-                rec["status"] = "THIN"
-            else:
-                comps, fr, widened = got
-                rec["widened"] = widened
-                g = grade(t, comps, fr)
-                rec.update(g)
-                rec["status"] = "GRADED"
-                rec["fair"] = {k: v for k, v in fr.items() if k != "apy_pct_adj"}
-                adj = fr["apy_pct_adj"]
-                order = np.argsort(-comps.weight.values)
-                rec["comps"] = [[comps.deal_id.values[i], float(comps.weight.values[i]), float(adj[i])]
-                                for i in order[:40]]
-                rec["dots"] = [round(float(adj[i]), 3) for i in order[:60]]
-                rec["n_comps"] = int(len(comps))
-        results[t.deal_id] = rec
-    return results
+    _RUN["ctx"] = (graded, pool, growth, min_comps)
+    return dict(pmap(_grade_row, len(graded)))

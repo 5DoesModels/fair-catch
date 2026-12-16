@@ -380,3 +380,8 @@ section.smart h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 12p
 ul.why { list-style: none; padding: 0; }
 ul.why li { padding: 4px 0; border-bottom: 1px solid var(--line); }
 ul.why .pts { display: inline-block; width: 34px; font-family: var(--mono); font-weight: 700; }
+details.pos-group { border-top: 1px solid var(--line); padding: 6px 0; }
+details.pos-group summary { cursor: pointer; list-style: none; }
+details.pos-group summary h3 { display: inline; margin: 0; }
+details.pos-group summary::before { content: "+ "; font-family: var(--mono); color: var(--red); }
+details.pos-group[open] summary::before { content: "\2212 "; }

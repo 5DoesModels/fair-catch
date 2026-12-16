@@ -37,16 +37,26 @@ def _status_of(row):
     return None, None
 
 
+_BT = {}
+
+
 def run(c, prod, growth):
     pool = V.comp_pool(c)
     table = V.season_table(prod)
     last_season = int(prod.season.max())
-    rows = []
     targets = pool[pool.year_signed.isin(PRICE_TEST_YEARS)]
-    for _, t in targets.iterrows():
+    _BT["ctx"] = (targets, pool, growth, table, last_season)
+    rows = [r for r in V.pmap(_one, len(targets)) if r is not None]
+    return pd.DataFrame(rows)
+
+
+def _one(i):
+    targets, pool, growth, table, last_season = _BT["ctx"]
+    t = targets.iloc[i]
+    if True:
         got = V.fair_for(t, pool, growth, prior_only=True)
         if got is None:
-            continue
+            return None
         comps, fr, _ = got
         g = V.grade(t, comps, fr)
 
@@ -80,8 +90,7 @@ def run(c, prod, growth):
             hfr = V.market_checks(ht, V.fair_range(ht, comps, growth))
             rec["hindsight_fair"] = hfr["apy_pct_mid"]
             rec["hindsight_value"] = hfr["apy_pct_mid"] / t.apy_pct
-        rows.append(rec)
-    return pd.DataFrame(rows)
+        return rec
 
 
 def summarize(bt):

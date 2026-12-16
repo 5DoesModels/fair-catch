@@ -145,17 +145,14 @@ FILLIN_PROD = 50      # a starting-level veteran a team can sign to replace him
 FILLIN_AGE = 28
 
 
-def open_market(pos, age, prod, year, pool, growth, elite=False, draft_round=None):
-    """His fair open-market APY (% of cap) at this age and production."""
+def open_market(pos, age, prod, year, pool, growth, elite=False, draft_round=None, kind="free_agent"):
+    """His fair APY (% of cap) at this age and production: on the open market,
+    or as a rookie extension (kind="rookie_ext", priced by draft round)."""
     t = pd.Series({"deal_id": "target", "position": pos, "year_signed": year, "draft_round": draft_round,
-                   "deal_type": "free_agent", "age": age, "prod_pct": prod, "released_recent": False,
+                   "deal_type": kind, "age": age, "prod_pct": prod, "released_recent": False,
                    "anchor_pct": None, "proven_elite": elite, "prior_pct": None, "prior_ago": None})
-    comps = V.comp_weights(t, pool)
-    if len(comps) < 5:
-        comps = V.comp_weights(t, pool, age_bw=5.0, prod_bw=V.PROD_BW * 1.5)
-    if len(comps) < 5:
-        return None
-    return V.market_checks(t, V.fair_range(t, comps, growth))["apy_pct_mid"]
+    got = V.fair_for(t, pool, growth)
+    return got[1]["apy_pct_mid"] if got else None
 
 
 def cut_decisions(team, bd, pool, growth, next_year, cap_m):
@@ -255,12 +252,46 @@ def outcome(row):
     return "-"
 
 
-def future_classes(contracts, bd, pool, growth, next_year, cap_m, end_fn, pos_names, ahead=(1, 2)):
-    """Players whose deals end after later seasons: what they'd be worth on
-    the open market at today's production and their age then."""
+# ------------------------------------------------------------------ 5th-year option
+def option_prices(cap, year):
+    """Estimated 5th-year option for first-round picks, % of the cap, by tag
+    group: the average of the 3rd to 25th highest cap numbers at the position
+    (basic), or the 3rd to 20th if he met the playing-time bar. One Pro Bowl
+    lifts it to the transition tag, two to the franchise tag."""
+    cap = cap.drop_duplicates(["season", "otc_id"])
+    cy = max(s for s in cap.season.unique() if s <= year)
+    out = {}
+    for g in TAG_2026:
+        pos = [p for p, gg in TAG_GROUP.items() if gg == g]
+        x = cap[(cap.season == cy) & cap.position.isin(pos)].cap.sort_values(ascending=False).values
+        if len(x) >= 25 and cy in V.CAP:
+            out[g] = (float(x[2:25].mean()) / V.CAP[cy] * 100, float(x[2:20].mean()) / V.CAP[cy] * 100)
+    return out
+
+
+def playing_time(shares):
+    """The option's playing-time bar: 75% of snaps in two of his first three
+    seasons, or 75% on average, or 50% in each."""
+    s = [v for v in shares if v is not None]
+    if not s:
+        return False
+    return sum(v >= 0.75 for v in s) >= 2 or (len(s) == 3 and (np.mean(s) >= 0.75 or all(v >= 0.5 for v in s)))
+
+
+def future_classes(contracts, bd, pool, growth, next_year, cap_m, end_fn, pos_names, prod=None, cap=None, ahead=(1, 2)):
+    """Players whose deals end after later seasons. Veterans: what they'd be
+    worth on the open market at today's production and their age then.
+    Players on rookie deals: what an extension is worth now (priced against
+    other rookie extensions from the same draft range), plus the 5th-year
+    option for first-round picks who haven't had it picked up yet."""
     a = contracts[contracts.gsis_id.notna()].copy()
     a = a.sort_values("year_signed").groupby("gsis_id").tail(1)
     a["end"] = a.apply(end_fn, axis=1)
+    opts = option_prices(cap, next_year - 1) if cap is not None else {}
+    shares = {}
+    if prod is not None:
+        for g, s, o_, d_ in prod[["gsis_id", "season", "off_share", "def_share"]].itertuples(index=False):
+            shares[(g, int(s))] = max(o_ or 0, d_ or 0)
     out = {}
     for k in ahead:
         fy = next_year + k
@@ -274,12 +305,34 @@ def future_classes(contracts, bd, pool, growth, next_year, cap_m, end_fn, pos_na
             age = b[2] + k
             if b[3] < 40 or age > 34:
                 continue
-            v = open_market(r.position, age, b[3], next_year, pool, growth, elite=bool(b[5]))
+            ctype = cur[-1].get("contract_type") if cur else None
+            rookie = ctype in ("Drafted", "UDFA")
+            dr = r.draft_round if pd.notna(r.draft_round) else None
+            row = {"player": r.player, "position": r.position, "team": str(r.team).split("/")[-1], "age": age,
+                   "prod": b[3], "apy": r.apy, "rookie": rookie, "war": W.get(r.gsis_id, next_year - 1), "gsis": r.gsis_id,
+                   "draft_round": dr, "option": None, "note": ""}
+            if rookie:
+                v = open_market(r.position, b[2], b[3], next_year, pool, growth, elite=bool(b[5]), draft_round=dr, kind="rookie_ext")
+                row["kind"] = "Extension now"
+                dy = int(r.draft_year) if pd.notna(r.draft_year) else None
+                if dr == 1 and dy and fy - 1 == dy + 3:
+                    g = TAG_GROUP.get(r.position)
+                    pt = playing_time([shares.get((r.gsis_id, s)) for s in (dy, dy + 1, dy + 2)])
+                    if g in opts:
+                        row["option"] = opts[g][1 if pt else 0] * cap_m / 100
+                        row["option_basis"] = "playing-time level" if pt else "basic level"
+                    row["note"] = (f"First-round pick: the team can pick up a 5th-year option for {fy} (decision by May {fy - 1}), "
+                                   f"pushing free agency to {fy + 1}.")
+                elif dy and next_year >= dy + 3:
+                    row["note"] = "Eligible to extend now (after his third season)."
+                elif dy:
+                    row["note"] = f"Eligible to extend after the {dy + 2} season."
+            else:
+                v = open_market(r.position, age, b[3], next_year, pool, growth, elite=bool(b[5]))
+                row["kind"] = "Open market"
             if v is None:
                 continue
-            ctype = cur[-1].get("contract_type") if cur else None
-            rows.append({"player": r.player, "position": r.position, "team": str(r.team).split("/")[-1], "age": age,
-                         "prod": b[3], "apy": r.apy, "value": v * cap_m / 100, "rookie": ctype in ("Drafted", "UDFA"),
-                         "war": W.get(r.gsis_id, next_year - 1), "gsis": r.gsis_id})
-        out[fy] = sorted(rows, key=lambda x: -x["value"])[:150]
+            row["value"] = v * cap_m / 100
+            rows.append(row)
+        out[fy] = sorted(rows, key=lambda x: -x["value"])
     return out

@@ -24,7 +24,7 @@
     nameIn.value = p[0];
     document.getElementById("b-pos").value = p[1];
     document.getElementById("b-age").value = p[2];
-    document.getElementById("b-prod").value = Math.round(p[3]);
+    document.getElementById("b-prod").value = (+p[3]).toFixed(1);
   }
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -106,6 +106,23 @@
       if (w > 0.01) comps.push({ d: d, w: w });
     });
     return comps;
+  }
+
+  // Same smoothing as valuation.fair_for: average (log scale) the fair middle
+  // at his production and 4 and 8 points either side, weights 1-2-3-2-1.
+  function computeSmooth(t) {
+    var r = compute(t);
+    if (!r || !(r.mid > 0)) return r;
+    var offs = [[-8, 1], [-4, 2], [4, 2], [8, 1]], sl = 3 * Math.log(r.mid), sw = 3;
+    offs.forEach(function (o) {
+      var t2 = Object.assign({}, t, { prod: Math.min(100, Math.max(1, t.prod + o[0])) });
+      var r2 = compute(t2);
+      if (r2 && r2.mid > 0) { sl += o[1] * Math.log(r2.mid); sw += o[1]; }
+    });
+    var k = Math.exp(sl / sw) / r.mid;
+    r.lo *= k; r.mid *= k; r.hi *= k;
+    r.adj = r.adj.map(function (v) { return v * k; });
+    return r;
   }
 
   function compute(t) {
@@ -221,7 +238,7 @@
       t.elite = !!picked[4]; t.band = picked[5]; t.prior = picked[6]; t.priorAgo = picked[7]; t.anchor = picked[8]; t.scarce = picked[9] || 1;
       t.first = picked[6] == null;
     }
-    render(t, compute(t));
+    render(t, computeSmooth(t));
   });
 
   nameIn.addEventListener("input", function () {

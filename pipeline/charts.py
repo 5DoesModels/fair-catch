@@ -419,3 +419,32 @@ def age_curve(level, age, years, *, w=720, h=220, pos_label="", aria=""):
     parts.append(f'<text x="14" y="{(t + h - b) / 2:.1f}" text-anchor="middle" class="axis-label" transform="rotate(-90 14 {(t + h - b) / 2:.1f})">Points vs peak</text>')
     return (f'<figure class="chart"><svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(aria)}">'
             f'{"".join(parts)}</svg></figure>')
+
+
+# ------------------------------------------------------------------ price vs production
+def price_curve(points, his_prod, his_val, *, w=720, h=260, aria="Fair price by production"):
+    """points: [(production, $M)]. Draws how the fair price moves with
+    production for a player like him, with his spot marked."""
+    l, r, t, b = 64, 24, 20, 44
+    xs = lambda v: l + (v - 30) / 70 * (w - l - r)
+    top = max([v for _, v in points] + [his_val]) * 1.12 or 1
+    ticks = nice_ticks(0, top, 5)
+    top = max(top, ticks[-1])
+    ys = lambda v: h - b - v / top * (h - t - b)
+    parts = []
+    for v in ticks:
+        parts.append(f'<line x1="{l}" x2="{w - r}" y1="{ys(v):.1f}" y2="{ys(v):.1f}" stroke="{GRID}"/>'
+                     f'<text x="{l - 8}" y="{ys(v) + 4:.1f}" text-anchor="end" class="tick">${fmt_num(v)}M</text>')
+    for p in range(30, 101, 10):
+        parts.append(f'<text x="{xs(p):.1f}" y="{h - b + 18}" text-anchor="middle" class="tick">{p}</text>')
+    parts.append(f'<text x="{(l + w - r) / 2:.1f}" y="{h - 6}" text-anchor="middle" class="axis-label">Production</text>')
+    path = " ".join(f"{'M' if i == 0 else 'L'}{xs(p):.1f},{ys(v):.1f}" for i, (p, v) in enumerate(points))
+    parts.append(f'<path class="draw" d="{path}" fill="none" stroke="{V_FAIR}" stroke-width="3" stroke-linejoin="round"/>')
+    for p, v in points:
+        parts.append(f'<g class="pt" data-tip="Production {p:.0f}|Fair price {v:.1f}M" tabindex="0"><circle cx="{xs(p):.1f}" cy="{ys(v):.1f}" r="4" fill="{V_FAIR}"/>'
+                     f'<rect x="{xs(p) - 18:.1f}" y="{t}" width="36" height="{h - t - b}" fill="transparent"/></g>')
+    parts.append(f'<g class="pt" data-tip="Him|Production {his_prod:.0f}|Fair price {his_val:.1f}M" tabindex="0">'
+                 f'<line x1="{xs(his_prod):.1f}" x2="{xs(his_prod):.1f}" y1="{t}" y2="{h - b}" stroke="{RED}" stroke-dasharray="5 4"/>'
+                 f'<circle cx="{xs(his_prod):.1f}" cy="{ys(his_val):.1f}" r="7" fill="{RED}" stroke="{SURFACE}" stroke-width="2"/>'
+                 f'<text x="{xs(his_prod) + 10:.1f}" y="{ys(his_val) - 10:.1f}" class="val red">him: ${his_val:.1f}M</text></g>')
+    return f'<figure class="chart"><svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(aria)}">{"".join(parts)}</svg></figure>'

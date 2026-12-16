@@ -140,7 +140,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
     links = f'<p><a class="button" href="/builder/?player={esc(x["player"])}">Open him in the deal builder</a></p>'
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
-    body = head + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
+    body = head + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
                   description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
 
@@ -169,6 +169,57 @@ def similar_section(x, meta, deals, url_of):
 {('<h3>Recent: the comps behind his price</h3><div class="table-wrap"><table>' + head + '<tbody>' + recent + '</tbody></table></div>') if recent else ''}
 {('<h3>From past years</h3><p class="small">Older deals don\'t set his price (markets move), but they show how deals like this have worked out.</p><div class="table-wrap"><table>' + head + '<tbody>' + hist + '</tbody></table></div>') if hist else ''}
 </section>"""
+
+
+def math_panel(x, meta, table):
+    """How his production and price were built, step by step."""
+    pf = V.production_for(table, x["gsis"], meta["next_year"])
+    ss = pf["seasons"]
+    use = list(zip(ss[:2], V.SEASON_W))
+    reach = any(sd["games"] < 0.5 * sd["of"] for sd in ss[:2])
+    if reach:
+        use.append((ss[2], V.REACH_BACK_W))
+    rows, den = [], 0.0
+    parts = []
+    for sd, w in use:
+        if sd["rate"] is None:
+            rows.append(f"<tr><td>{sd['season']}</td><td class='num'>&ndash;</td><td class='num'>0 of {sd['of']}</td><td class='num'>{w * 100:.0f}%</td><td class='num'>0%</td></tr>")
+            continue
+        share = min(1.0, sd["games"] / sd["of"])
+        parts.append((sd, w * share))
+        den += w * share
+    for sd, ww in parts:
+        rows.append(f"<tr><td>{sd['season']}{' (in progress)' if sd['season'] == meta['last_season'] and meta['in_progress'] else ''}</td>"
+                    f"<td class='num'>{sd['rate']:.0f}</td><td class='num'>{sd['games']} of {sd['of']}</td>"
+                    f"<td class='num'>{dict(zip([s['season'] for s, _ in use], [w for _, w in use]))[sd['season']] * 100:.0f}%</td>"
+                    f"<td class='num'><strong>{ww / den * 100:.0f}%</strong></td></tr>")
+    chronic = " He has missed 30%+ of a season in two of the last three, so the number is trimmed for availability." if pf["chronic"] else ""
+    reach_txt = (" One of his last two seasons was cut short (under half the games), so the season before that counts too: one injury shouldn't define him."
+                 if reach else "")
+    cap = meta["cap_guess"]
+    fa = x["detail"].get("free_agent", {}).get("fr", {})
+    checks = []
+    if fa.get("smooth_k") and abs(fa["smooth_k"] - 1) >= 0.03:
+        checks.append(f"Smoothed {'down' if fa['smooth_k'] < 1 else 'up'} {abs(fa['smooth_k'] - 1) * 100:.0f}%: the price is averaged with players 4 and 8 production points either side, so a small gap can't swing it.")
+    if fa.get("floor"):
+        checks.append("Top-of-market floor: a proven star in his prime can't be priced below most of the top deal at his position.")
+    if fa.get("anchor"):
+        checks.append("Recently released: the deal he signed after counts toward the price.")
+    elif fa.get("prior"):
+        checks.append(f"His last veteran deal ({fa['prior']:.1f}% of the cap) counts {fa['prior_w'] * 100:.0f}%.")
+    if x.get("scarce", 1) > 1:
+        checks.append(f"Top {O.SCARCE_TOP} at his position in this class: +{(x['scarce'] - 1) * 100:.0f}% on the open market.")
+    curve = ""
+    if x.get("curve"):
+        curve = (f"<h3>How the price moves with production</h3><p>The gold line is the open-market price for a {esc(POS_NAME.get(x['position'], x['position']).lower())} his age at each production level, "
+                 f"before any player-specific checks. The red dot is him{' (after his checks)' if checks else ''}. A steep stretch means a few points of production matter a lot there.</p>"
+                 + C.price_curve(x["curve"], x["prod"], x["free_agent"][1] * cap / 100))
+    return f"""<section class="panel reveal"><h2>How his number is built</h2>
+<p><strong>Production {x['prod']:.0f}</strong> is how well he played per game, as a percentile against every {esc(POS_NAME.get(x['position'], x['position']).lower())} that season (0 to 100). Each season counts by its weight times the share of games he played.{reach_txt}{chronic} <a href="/guide/#production">What goes into it</a>.</p>
+<div class="table-wrap"><table><thead><tr><th>Season</th><th class="num">Per-game production</th><th class="num">Games</th><th class="num">Base weight</th><th class="num">Counts</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<p><strong>Price.</strong> Fair Catch finds the deals signed by players at his position closest to him in age and production (and, for an extension, draft range), moves each to the {meta['next_year']} market, and takes the weighted middle. Then the checks:</p>
+{'<ul class="checks">' + ''.join(f'<li>{esc(c)}</li>' for c in checks) + '</ul>' if checks else '<p class="small">No special checks applied.</p>'}
+{curve}</section>"""
 
 
 def fa_wins_tag(x, meta):

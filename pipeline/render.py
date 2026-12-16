@@ -475,7 +475,9 @@ def guide_page(graded, url_of, meta):
 <dt id="dead-money">Dead money</dt><dd>Cap space charged for a player who's no longer on the team: bonus money already paid plus salary that was guaranteed.</dd>
 <dt id="june-1">June 1 release</dt><dd>A release after June 1 (or designated as one) splits the dead money over this year and next, so it saves more cap now.</dd>
 <dt id="franchise-tag">Franchise tag</dt><dd>A one-year salary a team can use to keep one of its own free agents, set by the top salaries at his position. <a href="/free-agents/#franchise-tag">How it works and when it makes sense</a>.</dd>
-<dt id="production">Production</dt><dd>How well he played per game, as a percentile among players at his position, 0 to 100. Built from the stats that matter for each position, plus All-Pro selections. Regular starters rank about 30 to 100.</dd>
+<dt id="production">Production</dt><dd>How well he played per game, as a percentile among players at his position, 0 to 100. Built from the stats that matter for each position, plus All-Pro selections. Regular starters rank about 30 to 100. A deal is priced on his last two seasons (60% the latest, 40% the one before, each weighted by games played); if one was cut short by injury, the season before counts too.
+<details><summary>What counts at each position</summary><div class="table-wrap"><table><tbody>{"".join(f"<tr><td>{esc(g)}</td><td>{esc(', '.join(production.LABELS[c] + ' ' + str(int(w * 100)) + '%' for c, w, _ in rec))}</td></tr>" for g, rec in production.RECIPES.items())}</tbody></table></div>
+<p class="small">Offensive linemen have no good public stats, so their production leans on snaps, penalties and All-Pro picks. That's the weakest spot in the method.</p></details></dd>
 <dt id="comps">Comps</dt><dd>Comparable deals: same position, similar age and production, same kind of deal, signed in the last four league years. Closer comps count more.</dd>
 <dt id="war">WAR (wins above replacement)</dt><dd>How many wins a player added over a fill-in a team could sign for the minimum. Football has no box score for a guard's wins, so Fair Catch puts every position on one scale using the market: what teams pay for each level of production at each position. A team of fill-ins wins about 3 games in 17, so the whole league's WAR adds up to about 176 a season. In {full} a win above replacement cost about {money(price)}; the top player was worth about {lead[0][0]:.1f} WAR. Most good starters are worth 0.3 to 1 WAR; top quarterbacks 1.5 to 2. Because it's built from pay, it shows positions the way the market values them.</dd>
 <dt id="scarcity">Scarcity premium</dt><dd>The best few free agents at a position sign for more than comparable deals suggest, because every team with cap space bids on them. Fair Catch measures it on past classes and adds it to their open-market price.</dd>
@@ -580,7 +582,7 @@ def builder_page(meta):
     <input type="text" id="b-player" placeholder="Start typing a name"><ul id="b-suggest" hidden></ul></div>
   <div><label for="b-pos">Position</label><select id="b-pos">{popts}</select></div>
   <div><label for="b-age">Age at signing</label><input type="number" id="b-age" min="21" max="42" step="0.1" value="27"></div>
-  <div><label for="b-prod">Production percentile</label><input type="number" id="b-prod" min="0" max="100" step="1" value="80"></div>
+  <div><label for="b-prod">Production percentile</label><input type="number" id="b-prod" min="0" max="100" step="0.1" value="80"></div>
   <div><label for="b-type">Kind of deal</label><select id="b-type"><option value="rookie_ext">Rookie extension</option><option value="re_sign" selected>Re-sign / extension</option><option value="free_agent">Free agent</option></select></div>
   <div><label for="b-role">Role on the team</label><select id="b-role"><option value="any">Any</option><option value="starter" selected>Starter</option><option value="rotation">Rotation player</option><option value="backup">Backup</option></select></div>
   <div><label for="b-dir">Team direction</label><select id="b-dir"><option value="contend">Contending now</option><option value="middle" selected>In the middle</option><option value="rebuild">Rebuilding</option></select></div>
@@ -776,12 +778,10 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
                            "deal_type": kind, "age": b[2], "prod_pct": b[3],
                            "released_recent": released, "anchor_pct": anchor, "proven_elite": b[5],
                            "prior_pct": prior_pct, "prior_ago": prior_ago})
-            comps = V.comp_weights(t, pool)
-            if len(comps) < 5:
-                comps = V.comp_weights(t, pool, age_bw=5.0, prod_bw=V.PROD_BW * 1.5)
-            if len(comps) < 5:
+            got = V.fair_for(t, pool, growth)
+            if got is None:
                 break
-            fr = V.market_checks(t, V.fair_range(t, comps, growth))
+            comps, fr, _ = got
             key = "stay" if kind != "free_agent" else kind
             out[key] = (fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"])
             out["detail"][key] = {"kind": kind, "fr": {k: v for k, v in fr.items() if k != "apy_pct_adj"},
@@ -821,26 +821,47 @@ def tag_explainer(meta):
 
 
 def future_page(future, meta):
-    secs, nav = [], []
+    ny = meta["next_year"]
+    def row(x):
+        opt = f"{money(x['option'])}<br><span class='small'>{esc(x.get('option_basis', ''))}</span>" if x.get("option") else "&ndash;"
+        tag = '<span class="small">rookie deal</span>' if x["rookie"] else '<span class="small">veteran deal</span>'
+        return (f"<tr><td><strong>{esc(x['player'])}</strong><br>{tag}</td><td>{esc(x['team'])}</td><td class='num'>{x['age']:.1f}</td>"
+                f"<td class='num'>{x['prod']:.0f}</td><td class='num'>{W.fmt(x['war'])}</td><td class='num'>{money(x['apy'])}</td>"
+                f"<td class='num'><strong>{money(x['value'])}</strong><br><span class='small'>{esc(x['kind'].lower())}</span></td><td class='num'>{opt}</td>"
+                f"<td class='small'>{esc(x['note'])}</td></tr>")
+    head = lambda fy: (f"<thead><tr><th>Player</th><th>Team</th><th class='num'>Age in {fy}</th><th class='num'>Prod.</th><th class='num'>WAR {meta['last_season']}</th>"
+                       "<th class='num'>Current APY</th><th class='num'>Fair now</th><th class='num'>5th-year option</th><th>Timing</th></tr></thead>")
+    secs, ynav = [], []
     for fy, rows in future.items():
-        nav.append(f'<a href="#class-{fy}">{fy}</a>')
-        body_rows = "".join(
-            f"""<tr data-pos="{x['position']}"><td data-v="{esc(x['player'])}"><strong>{esc(x['player'])}</strong>{'<br><span class="small">rookie deal: option or extension likely</span>' if x['rookie'] else ''}</td>
-<td>{esc(x['position'])}</td><td>{esc(x['team'])}</td><td class="num">{x['age']:.1f}</td><td class="num">{x['prod']:.0f}</td><td class="num" data-v="{x['war'] if x['war'] is not None else -1:.3f}">{W.fmt(x['war'])}</td>
-<td class="num" data-v="{x['apy']:.3f}">{money(x['apy'])}</td><td class="num" data-v="{x['value']:.3f}"><strong>{money(x['value'])}</strong></td></tr>""" for x in rows)
+        ynav.append(f'<a href="#class-{fy}">{fy} class</a>')
+        by = {}
+        for x in rows:
+            by.setdefault(x["position"], []).append(x)
+        pnav = "".join(f'<a href="#c{fy}-{slug(p)}">{esc(p)} <span class="small">{len(by[p])}</span></a>' for p, _ in POSITIONS if p in by)
+        top = sorted(rows, key=lambda x: -x["value"])[:10]
+        groups = "".join(f"""<details class="pos-group" id="c{fy}-{slug(p)}"><summary><h3>{esc(n)} <span class="small">{len(by[p])} players</span></h3></summary>
+<div class="table-wrap"><table>{head(fy)}<tbody>{''.join(row(x) for x in by[p])}</tbody></table></div></details>"""
+                         for p, n in POSITIONS if p in by)
         secs.append(f"""<section class="panel reveal" id="class-{fy}"><h2>The {fy} class</h2>
-<p>{len(rows)} players whose deals run out after the {fy - 1} season. "Worth today" is what he'd sign for on the open market if he were a free agent now, at his current production and the age he'll be in {fy}.</p>
-<div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th>Team</th><th class="num">Age in {fy}</th><th class="num">Prod.</th><th class="num">WAR {meta['last_season']}</th><th class="num">Current APY</th><th class="num">Worth today</th></tr></thead>
-<tbody>{body_rows}</tbody></table></div></section>""")
+<p>{len(rows)} players whose deals run out after the {fy - 1} season. Open a position to see everyone.</p>
+<h3>The ten most valuable</h3>
+<div class="table-wrap"><table>{head(fy).replace('<th>Team</th>', '<th>Pos</th><th>Team</th>')}<tbody>{''.join(row(x).replace('</td><td>', '</td><td>' + esc(x['position']) + '</td><td>', 1) for x in top)}</tbody></table></div>
+<h3>By position</h3><nav class="team-pick">{pnav}</nav>
+{groups}</section>""")
     body = f"""<p class="kicker"><a href="/free-agents/">Free agents</a> &middot; looking ahead</p>
 <h1>Future free agent classes</h1>
-<p class="lede">Who's up after the {meta['next_year']} class, and what they'd be worth if they hit the market today. Many will sign extensions, get option years picked up or get tagged first. That's the point: these are the decisions coming.</p>
-<nav class="years">{''.join(nav)}</nav>
+<p class="lede">Who's up after the {ny} class, and what they're worth now. Many will sign extensions, get a 5th-year option picked up or get tagged first. That's the point: these are the decisions coming.</p>
+<div class="how">
+  <div><b>Veterans</b>"Fair now" is what he'd sign for on the open market at his current production and the age he'll be when his deal ends.</div>
+  <div><b>Rookie deals</b>"Fair now" is an extension, priced against other rookie extensions by players drafted in the same range. Teams can extend after a player's third season.</div>
+  <div><b>5th-year option</b>First-round picks only. One more year at a set price, decided by May of his fourth season. The price shown is the basic or playing-time level; one Pro Bowl lifts it to the transition tag, two to the franchise tag.</div>
+</div>
+<nav class="years">{''.join(ynav)}</nav>
 {''.join(secs)}
-<p class="small">Values use the {meta['next_year'] - 1} cap and production through {meta['last_season']}. A player's production will change before then, so treat these as a starting point. Players under 40 production or over 34 are left out.</p>
+<p class="small">Values use the {ny - 1} cap and production through {meta['last_season']}. Production will change before then, so treat these as a starting point. Players under 40 production or over 34 are left out. Option prices are estimates from this season's cap numbers.</p>
 <p class="opinion">Projections are opinion and analysis.</p>"""
     return layout("Future free agents", body, active="/free-agents/",
-                  description="Who's up for free agency after next year, and what they'd be worth today.")
+                  description="Who's up for free agency after next year, what they're worth now, and their 5th-year options.")
 
 
 def fa_page(rows, meta):
@@ -1057,11 +1078,21 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         write(out, "free-agents/index.html", fa_page(fa, meta))
         bdp = {r_[4]: r_ for r_ in builder_data(c, prod, players, growth, next_year, contracts)["players"]}
         pool = V.comp_pool(c)
+        curve_cache = {}
         for x in fa:
+            key = (x["position"], round(x["age"]))
+            if key not in curve_cache:
+                pts = []
+                for pr in range(30, 101, 10):
+                    v = O.open_market(x["position"], round(x["age"]), pr, next_year, pool, growth)
+                    if v:
+                        pts.append((pr, v * meta["cap_guess"] / 100))
+                curve_cache[key] = pts
+            x["curve"] = curve_cache[key]
             recent_ids = {deals[d].gsis_id for d, _ in (x["detail"].get("free_agent") or {}).get("comps", []) if d in deals}
             sim = O.similar_deals(x["position"], x["age"], x["prod"], pool, next_year - V.COMP_YEARS, n=8, exclude=recent_ids | {x["gsis"]})
             x["similar"] = list(sim.deal_id) if len(sim) else []
-        future = O.future_classes(contracts, bdp, pool, growth, next_year, meta["cap_guess"], contract_end, POS_NAME)
+        future = O.future_classes(contracts, bdp, pool, growth, next_year, meta["cap_guess"], contract_end, POS_NAME, prod=prod, cap=T["cap"])
         write(out, "free-agents/future/index.html", future_page(future, meta))
         for t in T["teams"]:
             O.cut_decisions(t, bdp, pool, growth, next_year, meta["cap_guess"])
