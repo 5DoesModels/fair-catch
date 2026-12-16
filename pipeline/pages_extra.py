@@ -386,6 +386,7 @@ def team_page(t, T, url_of, fa_url, year=None):
   <div><dt>QB cap hit</dt><dd>{m['qb_pct']:.1f}%</dd></div>
   <div><dt>On players they drafted</dt><dd>{m['own_share']:.0f}%</dd></div>
   {f"<div><dt>Committed for {now + 1}</dt><dd>{money(t['next_committed'])}</dd></div>" if is_now else ''}
+  {f"<div><dt>{now + 1} room at today's cap</dt><dd>{money(V.CAP[max(V.CAP)] - t['next_committed'])}</dd></div>" if is_now else ''}
 </dl>"""
     war_html = f"""<section class="panel reveal"><h2>Wins above replacement</h2>
 <p>Add up every player's <a href="/guide/#war">WAR</a> and you get what this roster gave above a team of minimum-salary fill-ins, which would win about 3 games in 17. This roster: <span class="money">{twar:.1f}</span> WAR{', so far this season' if not full else ''}, so about <span class="money">{3.0 * games / 17 + twar:.1f}</span> wins expected{(' against ' + str(int(rec['w'])) + ' actual') if rec else ''}. Players on rookie deals gave <span class="money">{rookie_war:.1f}</span> of it.</p>

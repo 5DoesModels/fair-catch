@@ -658,6 +658,7 @@ def builder_page(meta):
   <div><label for="b-cap">Cap that year ($M)</label><input type="number" id="b-cap" step="0.1" value="{meta['cap_guess']:.1f}"></div>
   <div><button type="submit">Find the fair deal</button></div>
 </form>
+<p class="small">More tools: <a href="/tools/">rookie scale, tag or long-term, restructure and incentive calculators</a>.</p>
 <p class="small" id="b-help">Role leans the comps toward players in the same kind of role (starters are compared mostly with starters). Contract length leans them toward deals of the same length: a one-year deal pays less per year than a long one. Team direction doesn't change what's fair; it changes the smart deal: a contender should keep it short, a rebuilding team should only go long for a young player. Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
 </div>
 <div id="b-result" aria-live="polite"></div>
@@ -1215,6 +1216,8 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         import tools as TL
         write(out, "free-agents/extensions/index.html",
               TL.extension_page(TL.extension_watch(fa, future, contracts, prod, T["cap"], meta), meta))
+        write(out, "tools/index.html", TL.calculators_page(contracts, meta))
+        search.append(["Contract calculators", "Tool", "/tools/"])
         write(out, "data/calls-current.json", json.dumps(TL.calls_snapshot(fa, meta), separators=(",", ":")))
         cp = TL.calls_page(TL.load_calls(next_year), contracts, meta, {x["gsis"]: f"/free-agents/{x['slug']}/" for x in fa})
         if cp:
