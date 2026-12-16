@@ -174,8 +174,10 @@ select, input[type=text], input[type=number], button {
 button { cursor: pointer; background: var(--ink); color: var(--paper); border-color: var(--ink); letter-spacing: .04em; }
 button:hover { background: var(--red); border-color: var(--red); }
 
-.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
-@media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+@media (max-width: 760px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+/* grid and flex children may shrink below their content, so wide tables scroll inside .table-wrap instead of widening the page on phones */
+.grid-2 > *, .sides > *, .deal-head > *, .deal-cards > *, .clause > * { min-width: 0; }
 .pos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 24px; }
 .pos-grid a { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .pos-grid a span { font-family: var(--mono); color: var(--ink-3); font-size: 13px; }
@@ -385,3 +387,15 @@ details.pos-group summary { cursor: pointer; list-style: none; }
 details.pos-group summary h3 { display: inline; margin: 0; }
 details.pos-group summary::before { content: "+ "; font-family: var(--mono); color: var(--red); }
 details.pos-group[open] summary::before { content: "\2212 "; }
+
+/* sortable board headers are keyboard-reachable */
+th[data-sort] { cursor: pointer; }
+th[data-sort]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+
+/* player pages: one tab per contract */
+.player-tabs .tabpanel { padding: 8px 0 4px; }
+.player-tabs .stamps { margin: 12px 0 10px; }
+.player-tabs .stamp.verdict { font-size: 14px; padding: 6px 10px; border-width: 3px; }
+
+/* the stamp "slam" animation starts at 1.9x size; keep it from widening the page on phones for that moment */
+.deal-head { overflow-x: clip; }

@@ -25,13 +25,20 @@
     rows.forEach(function (r) { tbody.appendChild(r); });
     for (var j = 0; j < heads.length; j++) heads[j].classList.remove("sorted-asc", "sorted-desc");
     heads[i].classList.add(state.dir === 1 ? "sorted-asc" : "sorted-desc");
+    for (j = 0; j < heads.length; j++) heads[j].removeAttribute("aria-sort");
+    heads[i].setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
   }
   for (var i = 0; i < heads.length; i++) {
     if (heads[i].hasAttribute("data-sort")) {
-      (function (i) { heads[i].addEventListener("click", function () { sort(i); }); })(i);
+      (function (i) {
+        heads[i].tabIndex = 0;
+        heads[i].addEventListener("click", function () { sort(i); });
+        heads[i].addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sort(i); } });
+      })(i);
     }
   }
   heads[def].classList.add("sorted-desc");
+  heads[def].setAttribute("aria-sort", "descending");
 
   // Filters: any <select data-filter="attr"> matches the row's data-attr
   var sels = Array.prototype.slice.call(document.querySelectorAll("select[data-filter]"));

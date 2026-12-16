@@ -587,7 +587,7 @@ def builder_page(meta):
   <div><label for="b-role">Role on the team</label><select id="b-role"><option value="any">Any</option><option value="starter" selected>Starter</option><option value="rotation">Rotation player</option><option value="backup">Backup</option></select></div>
   <div><label for="b-len">Contract length</label><select id="b-len"><option value="0" selected>Any length</option><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="4">4 years</option><option value="5">5+ years</option></select></div>
   <div><label for="b-dir">Team direction</label><select id="b-dir"><option value="contend">Contending now</option><option value="middle" selected>In the middle</option><option value="rebuild">Rebuilding</option></select></div>
-  <div><label for="b-year">Signing league year</label><input type="number" id="b-year" min="2023" max="{meta['next_year']}" value="{meta['next_year']}"></div>
+  <div><label for="b-year">Signing league year</label><input type="number" id="b-year" min="2023" max="{meta['next_year']}" value="{meta['next_year']}" data-caps='{json.dumps({y: c for y, c in V.CAP.items() if y >= 2023})}'></div>
   <div><label for="b-cap">Cap that year ($M)</label><input type="number" id="b-cap" step="0.1" value="{meta['cap_guess']:.1f}"></div>
   <div><button type="submit">Find the fair deal</button></div>
 </form>
@@ -1117,9 +1117,13 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     write(out, "methods/index.html", methods_page(meta, growth))
     write(out, "guide/index.html", guide_page(graded, url_of, meta))
     search.append(["Start here", "Guide and glossary", "/guide/"])
-    write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     bd = builder_data(c, prod, players, growth, next_year, contracts)
     sc_by = {x["gsis"]: x.get("scarce", 1.0) for x in (fa if contracts is not None else [])}
-    bd["players"] = [p + [round(sc_by.get(g, 1.0), 4)] for p, g in zip(bd.pop("players_public"), bd.pop("players_gsis"))]
+    bd_gsis = bd.pop("players_gsis")
+    bd["players"] = [p + [round(sc_by.get(g, 1.0), 4)] for p, g in zip(bd.pop("players_public"), bd_gsis)]
+    import players as PL  # one search entry and one page per player (pipeline/players.py)
+    search = PL.build(out, search, c, url_of, fa if contracts is not None else [],
+                      lambda x: f"/free-agents/{x['slug']}/", contracts)
+    write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     write(out, "data/builder.json", json.dumps(bd, separators=(",", ":")))
     return {"pages": len(graded) + len(POSITIONS) + 5, "url_of": url_of}

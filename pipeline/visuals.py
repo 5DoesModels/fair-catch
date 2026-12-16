@@ -13,6 +13,11 @@ import valuation as V
 import war as W
 
 
+def _nz(x, d=1):
+    """Round to d places so a tiny negative prints as +0.0, not -0.0."""
+    return round(x, d) + 0.0
+
+
 def _m(v):
     if v is None or (isinstance(v, float) and math.isnan(v)):
         return "-"
@@ -224,9 +229,9 @@ def inputs_panel(r, rec):
         ("Per-game quality", f"{r.prod_quality:.0f}" if pd.notna(r.prod_quality) else "-", "last season 60%, the one before 40%"),
         ("Availability", f"{r.availability * 100:.0f}%" if pd.notna(r.availability) else "-", "games played, last 3 seasons"),
         ("Comparable deals", f"{rec['n_comps']}", f"worth about {fair['n_eff']:.0f} exact matches"),
-        ("Pay per production point", f"{(math.exp(slope) - 1) * 100:+.1f}%", "from the comps"),
-        ("Pay per year of age", f"{(math.exp(age_slope) - 1) * 100:+.1f}%", "from the comps"),
-        ("Market growth", f"{fair.get('growth', 0) * 100:+.1f}%/yr", f"top of the {r.position} market"),
+        ("Pay per production point", f"{_nz((math.exp(slope) - 1) * 100):+.1f}%", "from the comps"),
+        ("Pay per year of age", f"{_nz((math.exp(age_slope) - 1) * 100):+.1f}%", "from the comps"),
+        ("Market growth", f"{_nz(fair.get('growth', 0) * 100):+.1f}%/yr", f"top of the {r.position} market"),
         ("Spread of comps", f"&plusmn;{(math.exp(fair['spread']) - 1) * 100:.0f}%", "one unit on the money scale"),
         ("Richest comp", f"{fair['ceiling_raw']:.1f}%", "of cap, as signed"),
     ]
