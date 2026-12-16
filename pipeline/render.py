@@ -207,7 +207,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     dir_word = "above" if diff >= 0 else "below"
     money_body = f"""<p><span class="money">{money(r.apy)}</span> a year is <span class="money">{pct(r.apy_pct)}</span> of the {r.year_signed} salary cap (<span class="money">${cap:.1f}M</span>). Comparable deals put a fair price at <span class="money">{money(to_m(lo))}</span> to <span class="money">{money(to_m(hi))}</span>, with the middle at <span class="money">{money(to_m(mid))}</span>.</p>
 {range_strip(r.apy_pct, lo, mid, hi, rec.get("dots", []))}
-<p class="legend">Gold band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
+<p class="legend">Green band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
     if abs(diff) < 4:
         money_note = f"Right on the market. He signed within {abs(diff):.0f}% of the middle of the fair range."
     else:
@@ -467,7 +467,7 @@ def home(graded, url_of, summary=None, next_year=None):
   <div><b>2. Two stamps</b>A letter grade, A+ to F, for each side: <span class="stamp sm"><span class="grade">B+</span></span> for the player, <span class="stamp sm team"><span class="grade">C</span></span> for the team. Money counts most; guarantees, cash timing and length count too.</div>
   <div><b>3. Wins</b>Each deal shows the wins above replacement (WAR) it pays for, and how many the player has actually given since he signed.</div>
 </div>
-<p class="small">Blue &#9650; leans to the player, gold &#9679; is fair, purple &#9660; leans to the team. Grades are opinion and analysis, judged at signing.</p></section>
+<p class="small">Blue &#9650; leans to the player, green &#9679; is fair, black &#9660; leans to the team. Grades are opinion and analysis, judged at signing.</p></section>
 {home_kpis(graded, summary)}
 {VZ.market_map(big[big.year_signed >= latest - 1], url_of, f"{latest - 1} and {latest}")}
 <h2>The biggest deals of {latest}</h2>

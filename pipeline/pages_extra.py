@@ -237,7 +237,7 @@ def math_panel(x, meta, table):
         checks.append(f"Top {O.SCARCE_TOP} at his position in this class: +{(x['scarce'] - 1) * 100:.0f}% on the open market.")
     curve = ""
     if x.get("curve"):
-        curve = (f"<h3>How the price moves with production</h3><p>The gold line is the open-market price for a {esc(POS_NAME.get(x['position'], x['position']).lower())} his age at each production level, "
+        curve = (f"<h3>How the price moves with production</h3><p>The green line is the open-market price for a {esc(POS_NAME.get(x['position'], x['position']).lower())} his age at each production level, "
                  f"before any player-specific checks. The red dot is him{' (after his checks)' if checks else ''}. A steep stretch means a few points of production matter a lot there.</p>"
                  + C.price_curve(x["curve"], x["prod"], x["free_agent"][1] * cap / 100))
     return f"""<section class="panel reveal"><h2>How his number is built</h2>
@@ -393,7 +393,7 @@ def team_page(t, T, url_of, fa_url, year=None):
 <div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">WAR</th><th class="num">Cap hit</th><th></th></tr></thead><tbody>{war_rows}</tbody></table></div>
 <p class="small">A win above replacement cost about {money(price)} in {year} on the open market. WAR is spread across positions the way the market pays them, so it's a guide, not a box score.</p></section>"""
     build_html = f"""<section class="panel reveal"><h2>Built like a winner?</h2>
-<p>Each row compares the {year} roster with the middle half of the final-four teams since {TM.FIRST} (gold band, with the median marked). The dot is this team: inside the band is a check. Build grade: {bg} ({sum(1 for c in S['checks'] if c[-1])} of {len(S['checks'])} checks).</p>
+<p>Each row compares the {year} roster with the middle half of the final-four teams since {TM.FIRST} (green band, with the median marked). The dot is this team: inside the band is a check. Build grade: {bg} ({sum(1 for c in S['checks'] if c[-1])} of {len(S['checks'])} checks).</p>
 {chk}</section>"""
     money_html = f"""<section class="panel reveal"><h2>Where the money went in {year}</h2>
 <p>Cap hits by position for players on the roster. The red part went to players the team drafted. Dead money for players who'd left isn't in the free data, so totals run below the cap.</p>
@@ -526,7 +526,7 @@ def blueprint_chart(rows, w=720):
                      f'<text x="0" y="{y + 4:.1f}" class="row-label">{mark} {esc(label)}</text>'
                      f'<line x1="{l}" x2="{w - r}" y1="{y:.1f}" y2="{y:.1f}" stroke="{C.GRID}"/>'
                      f'<rect class="grow-x" x="{xs(lo):.1f}" y="{y - 8:.1f}" width="{max(xs(hi) - xs(lo), 2):.1f}" height="16" rx="4" fill="{C.V_FAIR}" fill-opacity="0.3"/>'
-                     f'<line x1="{xs(med):.1f}" x2="{xs(med):.1f}" y1="{y - 8:.1f}" y2="{y + 8:.1f}" stroke="#8f6d00" stroke-width="2"/>'
+                     f'<line x1="{xs(med):.1f}" x2="{xs(med):.1f}" y1="{y - 8:.1f}" y2="{y + 8:.1f}" stroke="#2e6b3c" stroke-width="2"/>'
                      f'<circle cx="{xs(v):.1f}" cy="{y:.1f}" r="7" fill="{C.INK if ok else C.RED}" stroke="{C.SURFACE}" stroke-width="2"/>'
                      f'<text x="{w - r + 6}" y="{y + 4:.1f}" class="val">{v:.0f}</text>'
                      f'<rect x="0" y="{y - rh / 2:.1f}" width="{w}" height="{rh}" fill="transparent"/></g>')

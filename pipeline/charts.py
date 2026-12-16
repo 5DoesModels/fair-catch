@@ -25,11 +25,11 @@ GREEN_L = "#8fbf9c"
 NEUTRAL = "#8a8478"
 SURFACE = "#f5efe0"
 
-# Verdict colors: blue for the player's side, gold for fair (the gold
-# standard: both sides did fine), purple for the team's side. Neither side
+# Verdict colors: blue for the player's side, green for fair (the green
+# standard: both sides did fine), black for the team's side. Neither side
 # reads as good or bad news. Checked with the dataviz palette validator;
 # shape carries the side as well (up = player's side, down = team's side).
-V_OVER, V_PF, V_FAIR, V_TF, V_BAR = "#2a5ea8", "#5b93e0", "#c29a12", "#b277d0", "#7a3399"
+V_OVER, V_PF, V_FAIR, V_TF, V_BAR = "#2a5ea8", "#5b93e0", "#3f8f5a", "#6b6f76", "#1d1b18"
 VERDICT_STYLE = {   # color, shape
     "OVERPAID": (V_OVER, "tri-up"),
     "PLAYER-FRIENDLY": (V_PF, "tri-up"),
