@@ -25,8 +25,8 @@ GROUP = {
 
 # (column, weight, higher_is_better)
 RECIPES = {
-    "QB": [("total_epa", .30, True), ("epa_per_play_shrunk", .25, True),
-           ("cpoe", .15, True), ("off_share", .30, True)],
+    "QB": [("total_epa", .20, True), ("epa_per_play_shrunk", .40, True),
+           ("cpoe", .25, True), ("off_share", .15, True)],
     "RB": [("scrimmage_yds", .35, True), ("rb_epa", .15, True),
            ("touches", .15, True), ("off_share", .35, True)],
     "WR": [("receiving_yards", .35, True), ("receiving_epa", .15, True),
