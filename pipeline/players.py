@@ -44,6 +44,11 @@ def build(out, search, c, url_of, fa, fa_url, contracts):
           .drop_duplicates("deal_id"))
 
     rows_by_id = {r.deal_id: r for r in c.itertuples()}
+    # traded players carry a two-team code ("NE/PHI"): show the team that signed the deal
+    import valuation as V
+    graded_team = dict(zip(c.deal_id, c.team))
+    k["team"] = [graded_team.get(d) or (V.signing_team(r) if "/" in str(r.team) else None) or r.team
+                 for d, r in zip(k.deal_id, k.itertuples())]
     gsis_to_otc = dict(zip(k.gsis_id, k.otc_id))
     fa_by_otc = {}
     for x in fa:
@@ -122,6 +127,5 @@ three ways: re-signing with his team, the open market, and the franchise tag.</p
 {tabs}
 <section class="panel"><h2>Price him now</h2>
 <p>The deal builder fills in his age and production and finds the comparable deals behind a fair price.</p>
-<p><a class="button" href="/builder/?player={quote(name)}">Open the deal builder for {R.esc(name)}</a></p></section>
-<p class="opinion">Grades are opinion and analysis, judged at signing.</p>"""
+<p><a class="button" href="/builder/?player={quote(name)}">Open the deal builder for {R.esc(name)}</a></p></section>"""
     return R.layout(name, body, description=f"Every contract for {name}, with both grades where graded.")

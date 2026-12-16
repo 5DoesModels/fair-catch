@@ -3,7 +3,7 @@
   var D = JSON.parse(document.getElementById("calc-data").textContent);
   var $ = function (id) { return document.getElementById(id); };
   var num = function (id) { var v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
-  var m = function (v) { if (Math.abs(v) < 0.0005) return "$0"; return v >= 1 ? "$" + v.toFixed(1) + "M" : "$" + Math.round(v * 1000) + "K"; };
+  var m = function (v) { if (!isFinite(v)) return "&ndash;"; if (Math.abs(v) < 0.0005) return "$0"; var s = v < 0 ? "&minus;" : ""; v = Math.abs(v); return s + (v >= 1 ? "$" + v.toFixed(1) + "M" : "$" + Math.round(v * 1000) + "K"); };
   var cell = function (k, v, note) { return "<div><span>" + k + "</span><b class='money'>" + v + "</b><em>" + (note || "&nbsp;") + "</em></div>"; };
   function on(ids, fn) { ids.forEach(function (i) { $(i).addEventListener("input", fn); $(i).addEventListener("change", fn); }); fn(); }
 

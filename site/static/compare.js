@@ -25,12 +25,20 @@
       list.innerHTML = hits.map(function (r) {
         return "<li data-u='" + esc(r[16]) + "'>" + esc(r[0]) + " <span class='small'>" + esc(r[1]) + ", " + r[3] + " " + esc(r[2].split("/").pop()) + ", " + money(r[4]) + "/yr</span></li>";
       }).join("");
-      list.hidden = hits.length === 0;
+      if (!hits.length) list.innerHTML = "<li class='small'>No graded deal for that name. Players on rookie or minimum deals aren't graded.</li>";
+      list.hidden = false;
     });
     list.addEventListener("click", function (e) {
-      var li = e.target.closest("li"); if (!li) return;
+      var li = e.target.closest("li[data-u]"); if (!li) return;
       var r = D.filter(function (x) { return x[16] === li.getAttribute("data-u"); })[0];
       picked[i - 1] = r; inp.value = label(r); list.hidden = true; render();
+    });
+  });
+  // close a suggestion list when clicking anywhere else
+  document.addEventListener("click", function (e) {
+    [1, 2].forEach(function (i) {
+      var box = document.getElementById("cmp-" + i), list = document.getElementById("cmp-" + i + "-list");
+      if (e.target !== box && !list.contains(e.target)) list.hidden = true;
     });
   });
   function bar(r) {
@@ -48,7 +56,7 @@
       ["Share of the cap", function (r) { return r[5].toFixed(1) + "%"; }],
       ["Years", function (r) { return r[6] == null ? "–" : r[6]; }],
       ["Guaranteed", function (r) { return r[7] == null ? "–" : r[7] + "% of total"; }],
-      ["Age, production", function (r) { return r[15] + ", " + r[14]; }],
+      ["Age, production", function (r) { return (+r[15]).toFixed(1) + ", " + Math.round(r[14]); }],
       ["Fair range (cap share)", function (r) { return r[12].toFixed(1) + "–" + r[13].toFixed(1) + "%, middle " + r[11].toFixed(1) + "%"; }],
       ["vs fair middle", function (r) { var d = (r[5] / r[11] - 1) * 100; return (d >= 0 ? "+" : "") + d.toFixed(0) + "%"; }],
       ["Where it landed", function (r) { return bar(r); }],

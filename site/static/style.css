@@ -422,3 +422,6 @@ table.cmp td { min-width: 200px; }
   .brief h1 { font-size: 22px; }
   .brief a { color: inherit; text-decoration: none; }
 }
+
+/* negotiation brief tables scroll inside themselves on phones instead of widening the page */
+@media (max-width: 720px) { table.brief-table { display: block; overflow-x: auto; white-space: nowrap; } }

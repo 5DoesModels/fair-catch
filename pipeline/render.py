@@ -59,9 +59,11 @@ def money(m):
     """$ millions -> '$60.0M' or '$850K'."""
     if m is None or (isinstance(m, float) and math.isnan(m)):
         return "&ndash;"
-    if abs(m) >= 1:
-        return f"${m:,.1f}M"
-    return f"${m * 1000:,.0f}K"
+    sign = "-" if m < 0 and round(abs(m), 1 if abs(m) >= 1 else 3) > 0 else ""  # "-$60.9M", never "$-60.9M"
+    m = abs(m)
+    if m >= 1:
+        return f"{sign}${m:,.1f}M"
+    return f"{sign}${m * 1000:,.0f}K"
 
 
 def pct(x, d=1):
