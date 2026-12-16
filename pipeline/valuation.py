@@ -313,9 +313,23 @@ def comp_pool(c):
 SMOOTH = ((-8, 1.0), (-4, 2.0), (0, 3.0), (4, 2.0), (8, 1.0))  # production offsets and weights
 
 
+THIN_N = 4.0   # fewer effective comps than this is a thin market
+
+
+def _n_eff(comps):
+    w = comps.weight.values
+    return float(w.sum() ** 2 / (w ** 2).sum()) if len(w) else 0.0
+
+
 def _fair_at(t, pool, growth, prior_only, min_comps):
     comps = comp_weights(t, pool, prior_only=prior_only)
     widened = False
+    if len(comps) and _n_eff(comps) < THIN_N:
+        # Thin market (a handful of deals decide it, like young quarterback
+        # extensions): look back two more league years and let other kinds of
+        # deals at his level count more, so two contracts can't set the price.
+        comps = comp_weights(t, pool, prior_only=prior_only, years=COMP_YEARS + 2, mix=0.4)
+        widened = True
     if len(comps) < min_comps:
         # rare ages or roles: loosen age and production closeness once
         comps = comp_weights(t, pool, age_bw=5.0, prod_bw=PROD_BW * 1.5, prior_only=prior_only)
@@ -360,14 +374,15 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
     return comps, fr, widened
 
 
-def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False):
+def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years=None, mix=0.15):
     """prior_only: use only deals from earlier league years (the backtest's
     "as if we'd published it before he signed" mode)."""
     y = target.year_signed
+    yrs = years or COMP_YEARS
     if prior_only:
-        m = (pool.year_signed < y) & (pool.year_signed >= y - COMP_YEARS)
+        m = (pool.year_signed < y) & (pool.year_signed >= y - yrs)
     else:
-        m = (pool.year_signed <= y) & (pool.year_signed > y - COMP_YEARS) & (pool.deal_id != target.deal_id)
+        m = (pool.year_signed <= y) & (pool.year_signed > y - yrs) & (pool.deal_id != target.deal_id)
     m &= pool.position.isin([target.position, SIBLINGS.get(target.position, target.position)])
     cand = pool[m].copy()
     if cand.empty:
@@ -378,7 +393,7 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False):
     # Rookie extensions are their own market; free agent and re-sign deals overlap
     same = cand.deal_type == target.deal_type
     rookie_mix = (cand.deal_type == "rookie_ext") != (target.deal_type == "rookie_ext")
-    type_w = np.where(same, 1.0, np.where(rookie_mix, 0.15, 0.4))
+    type_w = np.where(same, 1.0, np.where(rookie_mix, mix, 0.4))
     rec_w = RECENCY ** (y - cand.year_signed)
     # Rookie extensions: draft pedigree matters (a 1st-rounder's extension is
     # a different market from a 6th-rounder's). Bands: round 1, rounds 2-3, 4+/undrafted.

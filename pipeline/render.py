@@ -932,7 +932,7 @@ def _num(v, d=3):
 
 def builder_data(c, prod, players, growth, next_year, contracts=None):
     pool = V.comp_pool(c)
-    pool = pool[pool.year_signed >= next_year - V.COMP_YEARS - 1]
+    pool = pool[pool.year_signed >= next_year - V.COMP_YEARS - 6]  # builder years go back 4, thin markets look back 2 more
     deals = [[r.player, r.position, int(r.year_signed), r.deal_type, round(r.age, 1),
               round(r.prod_pct, 1), round(r.apy_pct, 3), round(r.gtd_share, 1),
               int(r.years) if pd.notna(r.years) else 1, r.team, round(r.apy, 3),
@@ -967,7 +967,7 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
     rows.sort(key=lambda r: r[0])
     return {"deals": deals, "players": rows,
             "players_public": [r[:4] + [int(r[5])] + r[6:] for r in rows], "players_gsis": [r[4] for r in rows], "growth": growth,
-            "params": {"COMP_YEARS": V.COMP_YEARS, "RECENCY": V.RECENCY, "PROD_BW": V.PROD_BW,
+            "params": {"THIN_N": V.THIN_N, "COMP_YEARS": V.COMP_YEARS, "RECENCY": V.RECENCY, "PROD_BW": V.PROD_BW,
                        "MAX_SLOPE": V.MAX_SLOPE, "MAX_AGE_SLOPE": V.MAX_AGE_SLOPE, "MAX_SHIFT": V.MAX_SHIFT,
                        "MIN_SPREAD": V.MIN_SPREAD, "MAX_SPREAD": V.MAX_SPREAD, "FIRST_DEAL_W": V.FIRST_DEAL_W,
                        "TOP_FLOOR_FROM": V.TOP_FLOOR_FROM, "TOP_FLOOR_MAX_AGE": V.TOP_FLOOR_MAX_AGE,

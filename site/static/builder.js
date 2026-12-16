@@ -85,13 +85,13 @@
   }
   function band(r) { return r == null ? 2 : r; }
 
-  function weights(t, P, ageBw, prodBw) {
-    var comps = [];
+  function weights(t, P, ageBw, prodBw, years, mix) {
+    var comps = [], yrs = years || P.COMP_YEARS, mx = mix || 0.15;
     D.deals.forEach(function (d) {
       var pos = d[1], year = d[2];
-      if (year > t.year || year <= t.year - P.COMP_YEARS) return;
+      if (year > t.year || year <= t.year - yrs) return;
       if (pos !== t.pos && pos !== P.SIBLINGS[t.pos]) return;
-      var typeW = d[3] === t.type ? 1 : ((d[3] === "rookie_ext") !== (t.type === "rookie_ext") ? 0.15 : 0.4);
+      var typeW = d[3] === t.type ? 1 : ((d[3] === "rookie_ext") !== (t.type === "rookie_ext") ? mx : 0.4);
       var gap = Math.abs(band(d[11]) - band(t.band));
       if (t.type === "rookie_ext" && d[3] === "rookie_ext") typeW *= gap === 0 ? 1 : (gap === 1 ? 0.5 : 0.25);
       if (t.first) typeW *= d[12] ? (gap === 0 ? 1 : (gap === 1 ? 0.6 : 0.35)) : P.FIRST_DEAL_W;
@@ -128,6 +128,13 @@
   function compute(t) {
     var P = D.params, g = D.growth[t.pos] || 0, notes = [];
     var comps = weights(t, P, 2.5, P.PROD_BW);
+    var sw0 = 0, sq0 = 0;
+    comps.forEach(function (c) { sw0 += c.w; sq0 += c.w * c.w; });
+    if (comps.length && sw0 * sw0 / sq0 < P.THIN_N) {
+      // thin market: two more league years, other deal types count more (valuation._fair_at)
+      comps = weights(t, P, 2.5, P.PROD_BW, P.COMP_YEARS + 2, 0.4);
+      notes.push("Thin market: only a few close deals, so the search looked back two more years and leaned more on other kinds of deals.");
+    }
     if (comps.length < 5) { comps = weights(t, P, 5, P.PROD_BW * 1.5); if (comps.length >= 5) notes.push("Thin market: the comp search was widened."); }
     if (comps.length < 5) return null;
     comps.sort(function (a, b) { return b.w - a.w; });
