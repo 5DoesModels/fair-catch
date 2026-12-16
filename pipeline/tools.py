@@ -363,7 +363,7 @@ def calculators_page(contracts, meta):
 <p class="small">From {rs['year']} draft contracts as reported by Over The Cap via nflverse; a slot without a signed deal is filled in from the picks around it. (CBA Art. 7, Sec. 3 and 4; option: Art. 7, Sec. 7)</p></section>
 
 <section class="panel" id="tag"><h2>Tag or long-term?</h2>
-<p>The franchise tag is one fully guaranteed year. Tag the same player again and it costs 120% of the first tag, then 144%. Compare that with a long-term offer over the same years.</p>
+<p>The franchise tag is one fully guaranteed year. Tag the same player again and it costs 120% of the first tag; a third costs 144% of the second (or the quarterback tag, if that's more). Compare that with a long-term offer over the same years.</p>
 <div class="card builder-form calc">
 <div><label for="tg-pos">Position</label><select id="tg-pos">{tag_opts}</select></div>
 <div><label for="tg-prev">His cap number last year ($M)</label><input type="number" id="tg-prev" step="0.1" value="0"></div>
@@ -397,3 +397,53 @@ def calculators_page(contracts, meta):
 <script id="calc-data" type="application/json">{data}</script>
 <script src="/static/calc.js" defer></script>"""
     return layout("Contract calculators", body, active="/builder/", description="Rookie scale, franchise tag vs long-term, restructure and incentive calculators.")
+
+
+# ------------------------------------------------------------------ franchise tags
+def tag_page(fa, meta):
+    """Who's on the tag now, what tagging him again costs, and who should
+    (and shouldn't) be tagged before free agency."""
+    ny, cap = meta["next_year"], meta["cap_guess"]
+    url = lambda x: f"/free-agents/{x['slug']}/"
+    mid = lambda x: x["free_agent"][1] * cap / 100
+    one_yr = lambda x: mid(x) * (x.get("by_len") or {}).get(1, (x.get("by_len") or {}).get("1", 1.0))
+    # On the tag now
+    now_rows = []
+    for x in sorted([x for x in fa if x.get("times_tagged")], key=lambda x: -(x.get("tag") or 0)):
+        again, open_mid, yr1 = x.get("tag") or 0, mid(x), one_yr(x)
+        if again <= yr1 * 1.05:
+            call = "Tagging again is fair: it costs about what one year on the open market would."
+        elif again <= open_mid * 1.10:
+            call = "A second tag costs more than a one-year deal would, but about his long-term market price. Buys time; a long deal is the better use of the money."
+        else:
+            call = "A second tag pays well over his market. Sign him long-term or let him test free agency."
+        now_rows.append(f"<tr><td><a href='{url(x)}'><strong>{esc(x['player'])}</strong></a><br><span class='small'>{esc(x['position'])} &middot; {esc(x['team'])}</span></td>"
+                        f"<td class='num'>{money(x['apy'])}</td><td class='num'>{money(yr1)}</td><td class='num'>{money(open_mid)}</td>"
+                        f"<td class='num'>{money(again)}</td><td class='small'>{esc(call)}</td></tr>")
+    now_html = ("<div class='table-wrap'><table><thead><tr><th>Player</th><th class='num'>Tag now</th><th class='num'>Fair, one year</th>"
+                "<th class='num'>Fair, long-term</th><th class='num'>Tag again</th><th>The call</th></tr></thead><tbody>" + "".join(now_rows) + "</tbody></table></div>"
+                if now_rows else f"<p>No {ny} free agent is playing on a franchise tag right now.</p>")
+    # Should / shouldn't
+    pool = [x for x in fa if x.get("tag") and not x.get("times_tagged") and x["prod"] >= 60]
+    should = sorted([x for x in pool if x.get("tag_label") == "Tag works"], key=lambda x: -mid(x))[:12]
+    shouldnt = sorted([x for x in pool if x.get("tag_label") == "Tag is too pricey" and mid(x) >= 10], key=lambda x: -mid(x))[:12]
+    row = lambda x: (f"<tr><td><a href='{url(x)}'>{esc(x['player'])}</a></td><td>{esc(x['position'])}</td><td>{esc(x['team'])}</td>"
+                     f"<td class='num'>{money(x['tag'])}</td><td class='num'>{money(mid(x))}</td></tr>")
+    head = "<thead><tr><th>Player</th><th>Pos</th><th>Team</th><th class='num'>Tag</th><th class='num'>Open market</th></tr></thead>"
+    tbl = lambda xs: f"<div class='table-wrap'><table>{head}<tbody>{''.join(row(x) for x in xs)}</tbody></table></div>" if xs else "<p>None this year.</p>"
+    from render import tag_explainer
+    body = f"""<p class="kicker"><a href="/free-agents/">Free agents</a> &middot; franchise tag</p>
+<h1>The franchise tag, {ny}</h1>
+<p class="lede">What the tag costs at each position, who is playing on one now and what tagging him again would cost, and which {ny} free agents are worth tagging.</p>
+<section class="panel reveal"><h2>On the tag now</h2>
+<p>These players are on a one-year franchise tag this season, so they're free agents again in {ny}. A tag isn't a negotiated deal, so Fair Catch doesn't grade it. Instead it compares the tag with what he'd get on the open market for one year and long-term. A second straight tag costs 120% of the first.</p>
+{now_html}</section>
+<section class="panel reveal"><h2>Who should get tagged</h2>
+<p>Starters whose tag costs no more than his open-market price: the team keeps him for a year at a fair price with no long-term risk.</p>
+{tbl(should)}
+<h2>Who shouldn't</h2>
+<p>Good players whose tag pays well over their market, usually because one number covers a whole position group (every lineman gets a tackle's price).</p>
+{tbl(shouldnt)}</section>
+{tag_explainer(meta)}
+<p class="opinion">Projections are opinion and analysis. Tag rules: CBA Art. 10.</p>"""
+    return layout(f"Franchise tag {ny}", body, active="/free-agents/", description=f"{ny} franchise tag prices by position, who's on the tag now, and who should be tagged.")

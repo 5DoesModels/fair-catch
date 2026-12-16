@@ -9,14 +9,14 @@
     fetch("/data/search.json").then(function (r) { return r.json(); }).then(function (d) { data = d; run(); })
       .catch(function () { loading = false; });  // a failed load can be retried on the next keystroke
   }
-  function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, ""); }
+  function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/-/g, " ").replace(/[^a-z0-9 ]/g, "").replace(/ +/g, " "); }
   function run() {
     var q = norm(input.value.trim());
     if (!data || q.length < 2) { list.hidden = true; return; }
     var hits = [];
     for (var i = 0; i < data.length && hits.length < 10; i++) {
       var n = norm(data[i][0]);
-      if (n.indexOf(q) === 0 || n.indexOf(" " + q) !== -1) hits.push(data[i]);
+      if (n.indexOf(q) === 0 || n.indexOf(" " + q) !== -1 || n.replace(/ /g, "").indexOf(q.replace(/ /g, "")) === 0) hits.push(data[i]);
     }
     list.textContent = "";
     hits.forEach(function (h) {

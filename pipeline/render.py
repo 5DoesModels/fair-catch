@@ -207,7 +207,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     dir_word = "above" if diff >= 0 else "below"
     money_body = f"""<p><span class="money">{money(r.apy)}</span> a year is <span class="money">{pct(r.apy_pct)}</span> of the {r.year_signed} salary cap (<span class="money">${cap:.1f}M</span>). Comparable deals put a fair price at <span class="money">{money(to_m(lo))}</span> to <span class="money">{money(to_m(hi))}</span>, with the middle at <span class="money">{money(to_m(mid))}</span>.</p>
 {range_strip(r.apy_pct, lo, mid, hi, rec.get("dots", []))}
-<p class="legend">Green band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
+<p class="legend">Gray band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
     if abs(diff) < 4:
         money_note = f"Right on the market. He signed within {abs(diff):.0f}% of the middle of the fair range."
     else:
@@ -467,7 +467,7 @@ def home(graded, url_of, summary=None, next_year=None):
   <div><b>2. Two stamps</b>A letter grade, A+ to F, for each side: <span class="stamp sm"><span class="grade">B+</span></span> for the player, <span class="stamp sm team"><span class="grade">C</span></span> for the team. Money counts most; guarantees, cash timing and length count too.</div>
   <div><b>3. Wins</b>Each deal shows the wins above replacement (WAR) it pays for, and how many the player has actually given since he signed.</div>
 </div>
-<p class="small">Blue &#9650; leans to the player, green &#9679; is fair, black &#9660; leans to the team. Grades are opinion and analysis, judged at signing.</p></section>
+<p class="small">Blue &#9650; leans to the player, gray &#9679; is fair, copper &#9660; leans to the team. Grades are opinion and analysis, judged at signing.</p></section>
 {home_kpis(graded, summary)}
 {VZ.market_map(big[big.year_signed >= latest - 1], url_of, f"{latest - 1} and {latest}")}
 <h2>The biggest deals of {latest}</h2>
@@ -840,6 +840,10 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
     a = contracts[(contracts.is_active == True) & contracts.gsis_id.notna()].copy()  # noqa: E712
     a = a.sort_values("year_signed").groupby("gsis_id").tail(1)
     a["end"] = a.apply(contract_end, axis=1)
+    # A brand-new multi-year deal may not have its later seasons in Over The
+    # Cap's year-by-year table yet: trust its length instead.
+    fresh = (a.end.isna() | (a.end <= a.year_signed)) & (a.years.fillna(1) > 1)
+    a.loc[fresh, "end"] = a.year_signed[fresh] + a.years[fresh] - 1
     a = a[a.end == next_year - 1]
     bd = {r[4]: r for r in builder_data(c, prod, players, growth, next_year, contracts)["players"]}
     rookie = set(c[c.otc_type.isin(["Drafted", "UDFA"])].deal_id) if "otc_type" in c else set()
@@ -850,7 +854,9 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
         if b is None or r.position not in POS_NAME or b[2] > 36 or b[3] < 30:
             continue
         on_rookie = _contract_type(r) in ("Drafted", "UDFA")
-        out = {"player": r.player, "position": r.position, "team": r.team, "age": b[2], "prod": b[3],
+        import teams as TM
+        cur_team = TM.ABBR.get(r.team.split("/")[-1], r.team) if "/" in str(r.team) else r.team
+        out = {"player": r.player, "position": r.position, "team": cur_team, "age": b[2], "prod": b[3],
                "apy": r.apy, "rookie": on_rookie, "gsis": r.gsis_id, "years": r.years, "value": r.value,
                "guaranteed": r.guaranteed, "year_signed": r.year_signed, "player_page": r.player_page,
                "elite": b[5], "detail": {}}
@@ -908,7 +914,7 @@ def tag_explainer(meta):
 <li><strong>The tag costs about what he'd get on the open market.</strong> The team pays a fair price for one year and takes no long-term risk.</li>
 <li><strong>The two sides need more time.</strong> The tag holds his rights while they work on a long deal (the deadline is mid-July).</li>
 <li><strong>Not at a position the tag overprices.</strong> Every lineman shares one number, so a guard or center costs a tackle's price. Running backs are cheap to tag but rarely worth it.</li>
-<li><strong>Not twice.</strong> A second straight tag costs 120% of the first and a third 144%, so tagging the same player again gets expensive fast.</li>
+<li><strong>Not twice.</strong> A second straight tag costs 120% of the first and a third 144% of the second (or the quarterback tag), so tagging the same player again gets expensive fast.</li>
 </ul></div>
 <div><h3>Tag prices</h3>
 <div class="table-wrap"><table><thead><tr><th>Position</th><th class="num">{O.TAG_BASE_YEAR} (actual)</th><th class="num">{meta['next_year']} (est.)</th><th class="num">% of cap</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -971,16 +977,20 @@ def fa_page(rows, meta):
         now = money(x["apy"]) + ('<br><span class="small">rookie deal</span>' if x["rookie"] else "")
         if fa[1] * cap / 100 > 5 * max(x["apy"], 0.5):
             now += '<br><span class="small red">breakout: wide range</span>'
+        if x.get("times_tagged"):
+            now += '<br><span class="small">on the franchise tag</span>'
         if x.get("released"):
             now += '<br><span class="small">released recently</span>'
         top = f'<br><span class="small gold-t">&#9733; top {O.SCARCE_TOP} {esc(x["position"])}</span>' if x.get("scarce", 1) > 1 else ""
         wl = x.get("war_last")
+        bl = x.get("by_len") or {}
+        one = f'<br><span class="small">1-yr deal: {m(fa[1] * bl[1])}</span>' if 1 in bl else ""
         body_rows.append(f"""<tr data-pos="{x['position']}">
 <td data-v="{esc(x['player'])}"><a href="/free-agents/{x['slug']}/"><strong>{esc(x['player'])}</strong></a></td><td>{esc(x['position'])}</td><td>{esc(x['team'])}</td>
 <td class="num">{x['age']:.1f}</td><td class="num">{x['prod']:.0f}</td><td class="num" data-v="{wl if wl is not None else -1:.3f}">{W.fmt(wl)}</td>
 <td class="num" data-v="{x['apy']:.3f}">{now}</td>
 <td class="num" data-v="{rs[1] if rs else 0:.3f}">{m(rs[1]) if rs else '&ndash;'}<br><span class="small">{m(rs[0]) + ' &ndash; ' + m(rs[2]) if rs else ''}</span></td>
-<td class="num" data-v="{fa[1]:.3f}"><strong>{m(fa[1])}</strong><br><span class="small">{m(fa[0])} &ndash; {m(fa[2])}</span>{top}</td>
+<td class="num" data-v="{fa[1]:.3f}"><strong>{m(fa[1])}</strong><br><span class="small">{m(fa[0])} &ndash; {m(fa[2])}</span>{one}{top}</td>
 <td class="num" data-v="{x.get('tag') or 0:.3f}">{tag_cell(x)}</td></tr>""")
     popts = "".join(f'<option value="{p}">{esc(n)}</option>' for p, n in POSITIONS)
     cands = [x for x in rows if x.get("tag_label") == "Tag works" and x["prod"] >= 60]
@@ -999,7 +1009,7 @@ def fa_page(rows, meta):
   <div><span>&#9733; Top {O.SCARCE_TOP}</span><b class="money">+{(sc['factor'] - 1) * 100:.0f}%</b><em>the best few at each position get bid up</em></div>
   <div><span>Tag</span><b>One year</b><em>the franchise tag's price for him</em></div>
 </div>
-<p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Players on rookie deals: <a href="/free-agents/extensions/">extension watch and 5th-year option calls</a>.{' <a href="/free-agents/calls/">Our calls, frozen and scored</a>.' if meta.get('calls_live') else ''} Jump to: <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
+<p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Players on rookie deals: <a href="/free-agents/extensions/">extension watch and 5th-year option calls</a>.{' <a href="/free-agents/calls/">Our calls, frozen and scored</a>.' if meta.get('calls_live') else ''} <a href="/free-agents/franchise-tag/">Franchise tags: who's tagged now, who should be</a>. Jump to: <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
 <h2 id="class">The whole class</h2>
 <div class="filters">
   <label>Position <select id="f-pos" data-filter="pos"><option value="">All positions</option>{popts}</select></label>
@@ -1010,7 +1020,7 @@ def fa_page(rows, meta):
 <th class="num" data-sort="num" title="Wins above replacement in {ly}">WAR {ly}</th>
 <th class="num" data-sort="num">Current APY</th><th class="num" data-sort="num">Stay (re-sign)</th><th class="num" data-sort="num">Open market</th><th class="num" data-sort="num">Tag</th>
 </tr></thead><tbody>{''.join(body_rows)}</tbody></table></div>
-{('<p class="small"><strong>How close are these?</strong> Tested on ' + format(meta['fa_blind_n'], ',') + ' past free agent signings, a price made before the length is known missed by ' + f"{meta['fa_blind_miss'] * 100:.0f}%" + ' in a typical case; once the length is known (each player page lists a price per length) the typical miss was ' + f"{meta['fa_known_miss'] * 100:.0f}%" + '. Free agency is the hardest market to call: these are a starting point for a negotiation, not a forecast.</p>') if meta.get('fa_blind_miss') else ''}
+{('<p class="small"><strong>How close are these?</strong> Tested on ' + format(meta['fa_blind_n'], ',') + ' past free agent signings, a price made before the length is known missed by ' + f"{meta['fa_blind_miss'] * 100:.0f}%" + ' in a typical case; once the length is known (each player page lists a price per length) the typical miss was ' + f"{meta['fa_known_miss'] * 100:.0f}%" + '.' + (f" For the top of the market (players priced at 4% of the cap or more before signing, {meta['fa_top_n']} deals) the typical miss was {meta['fa_top_miss'] * 100:.0f}% before the length was known." if meta.get('fa_top_miss') else '') + ' Most of the miss is in the middle of the market, where a player can take a one-year prove-it deal or a multi-year one. Free agency is the hardest market to call: these are a starting point for a negotiation, not a forecast.</p>') if meta.get('fa_blind_miss') else ''}
 <section class="panel reveal" id="scarcity"><h2>Why the best free agents cost more</h2>
 <p>Every team with cap space chases the same few players at the top of a class. When we price past free agents with comparable deals, the top {O.SCARCE_TOP} at each position (by production) signed for <span class="money">{(sc['factor'] - 1) * 100:.1f}%</span> more, relative to their fair price, than everyone else in their class ({sc['n']} top deals vs {sc['n_rest']} others since {V.BACKTEST_FROM}). So the open-market price for the top {O.SCARCE_TOP} at each position this year includes that premium. Re-signing prices don't: his own team isn't bidding against anyone yet.</p></section>
 {tag_explainer(meta)}
@@ -1167,6 +1177,10 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             meta["fa_blind_miss"] = float(np.expm1(e.median()))
             meta["fa_known_miss"] = float(np.expm1(ek.median()))
             meta["fa_blind_n"] = int(len(fb))
+            top = fb.fair_mid_open >= 4  # priced at 4%+ of the cap before signing: the names people follow
+            if top.sum() >= 50:
+                meta["fa_top_miss"] = float(np.expm1(e[top].median()))
+                meta["fa_top_n"] = int(top.sum())
     write(out, "builder/index.html", builder_page(meta))
     write(out, "404.html", layout("Not found", '<h1>No such page</h1><p class="lede">That page isn\'t in the file. Try the <a href="/positions/">position boards</a>.</p>'))
 
@@ -1235,6 +1249,8 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
                   PX.fa_player_page(x, meta, curves, team, deals, url_of, table, all_pro))
             write(out, f"free-agents/{x['slug']}/brief/index.html", TL.brief_page(x, meta, deals))
             search.append([x["player"], f"{x['position']} · {meta['next_year']} free agent", fa_url(x)])
+        write(out, "free-agents/franchise-tag/index.html", TL.tag_page(fa, meta))
+        search.append(["Franchise tag", "Who's tagged, tag prices by position", "/free-agents/franchise-tag/"])
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
             write(out, f"teams/{slug(t['team'])}/index.html", PX.team_page(t, T, url_of, fa_url))

@@ -18,6 +18,11 @@ Z_FAIR = 0.497   # money score 34-66: FAIR
 Z_FRIENDLY = 1.30  # money score 15-85: TEAM-/PLAYER-FRIENDLY
 
 
+def _yr_range(y):
+    lo, hi = f"{y[0]:.0f}", f"{y[2]:.0f}"
+    return (lo if lo == hi else f"{lo}&ndash;{hi}") + (" yr" if hi == "1" else " yrs")
+
+
 def zones(fr):
     """The four price points (as % of cap) between the five verdicts, from the
     fair middle and the spread of comparable deals. Same cut points the
@@ -95,7 +100,7 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
 <div class="facts">
   <div><span>Fair middle</span><b class="money">{money(mid)}</b><em>{pct(fr['apy_pct_mid'])} of the cap</em></div>
   <div><span>Guarantee</span><b class="money">{g25:.0f}&ndash;{g75:.0f}%</b><em>of total value, comps' middle half</em></div>
-  <div><span>Length, comps</span><b class="money">{fr['years'][0]:.0f}&ndash;{fr['years'][2]:.0f} yrs</b><em>smart length {yrs}</em></div>
+  <div><span>Length, comps</span><b class="money">{_yr_range(fr['years'])}</b><em>smart length {yrs}</em></div>
   <div><span>Comparable deals</span><b class="money">{d['n']}</b><em>{'checks: ' + str(len(checks)) if checks else 'no special checks'}</em></div>
 </div>
 {length_table(x, mid, fr, yrs) if key == "free_agent" else ''}
@@ -137,7 +142,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
 <p class="lede">{esc(x['team'])}. Age {x['age']:.1f} next season. Production {x['prod']:.0f} at his position, from his last two seasons.</p></div></div>
 <p class="opinion">Projections are opinion and analysis, published before he signs. Dollar figures use the {meta['next_year'] - 1} cap (${cap:.1f}M).</p>
 <dl class="terms">
-  <div><dt>Current deal</dt><dd>{money(x['apy'])}/yr</dd></div>
+  <div><dt>Current deal</dt><dd>{money(x['apy'])}/yr{'<br><a class="small" href="/free-agents/franchise-tag/">on the franchise tag</a>' if x.get('times_tagged') else ''}</dd></div>
   <div><dt>Signed</dt><dd>{int(x['year_signed'])}</dd></div>
   <div><dt>Years</dt><dd>{int(x['years']) if pd.notna(x['years']) else '&ndash;'}</dd></div>
   <div><dt>Open-market middle</dt><dd>{money(x['free_agent'][1] * cap / 100)}</dd></div>
@@ -237,7 +242,7 @@ def math_panel(x, meta, table):
         checks.append(f"Top {O.SCARCE_TOP} at his position in this class: +{(x['scarce'] - 1) * 100:.0f}% on the open market.")
     curve = ""
     if x.get("curve"):
-        curve = (f"<h3>How the price moves with production</h3><p>The green line is the open-market price for a {esc(POS_NAME.get(x['position'], x['position']).lower())} his age at each production level, "
+        curve = (f"<h3>How the price moves with production</h3><p>The gray line is the open-market price for a {esc(POS_NAME.get(x['position'], x['position']).lower())} his age at each production level, "
                  f"before any player-specific checks. The red dot is him{' (after his checks)' if checks else ''}. A steep stretch means a few points of production matter a lot there.</p>"
                  + C.price_curve(x["curve"], x["prod"], x["free_agent"][1] * cap / 100))
     return f"""<section class="panel reveal"><h2>How his number is built</h2>
@@ -393,7 +398,7 @@ def team_page(t, T, url_of, fa_url, year=None):
 <div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">WAR</th><th class="num">Cap hit</th><th></th></tr></thead><tbody>{war_rows}</tbody></table></div>
 <p class="small">A win above replacement cost about {money(price)} in {year} on the open market. WAR is spread across positions the way the market pays them, so it's a guide, not a box score.</p></section>"""
     build_html = f"""<section class="panel reveal"><h2>Built like a winner?</h2>
-<p>Each row compares the {year} roster with the middle half of the final-four teams since {TM.FIRST} (green band, with the median marked). The dot is this team: inside the band is a check. Build grade: {bg} ({sum(1 for c in S['checks'] if c[-1])} of {len(S['checks'])} checks).</p>
+<p>Each row compares the {year} roster with the middle half of the final-four teams since {TM.FIRST} (gray band, with the median marked). The dot is this team: inside the band is a check. Build grade: {bg} ({sum(1 for c in S['checks'] if c[-1])} of {len(S['checks'])} checks).</p>
 {chk}</section>"""
     money_html = f"""<section class="panel reveal"><h2>Where the money went in {year}</h2>
 <p>Cap hits by position for players on the roster. The red part went to players the team drafted. Dead money for players who'd left isn't in the free data, so totals run below the cap.</p>
@@ -526,7 +531,7 @@ def blueprint_chart(rows, w=720):
                      f'<text x="0" y="{y + 4:.1f}" class="row-label">{mark} {esc(label)}</text>'
                      f'<line x1="{l}" x2="{w - r}" y1="{y:.1f}" y2="{y:.1f}" stroke="{C.GRID}"/>'
                      f'<rect class="grow-x" x="{xs(lo):.1f}" y="{y - 8:.1f}" width="{max(xs(hi) - xs(lo), 2):.1f}" height="16" rx="4" fill="{C.V_FAIR}" fill-opacity="0.3"/>'
-                     f'<line x1="{xs(med):.1f}" x2="{xs(med):.1f}" y1="{y - 8:.1f}" y2="{y + 8:.1f}" stroke="#2e6b3c" stroke-width="2"/>'
+                     f'<line x1="{xs(med):.1f}" x2="{xs(med):.1f}" y1="{y - 8:.1f}" y2="{y + 8:.1f}" stroke="#5e594f" stroke-width="2"/>'
                      f'<circle cx="{xs(v):.1f}" cy="{y:.1f}" r="7" fill="{C.INK if ok else C.RED}" stroke="{C.SURFACE}" stroke-width="2"/>'
                      f'<text x="{w - r + 6}" y="{y + 4:.1f}" class="val">{v:.0f}</text>'
                      f'<rect x="0" y="{y - rh / 2:.1f}" width="{w}" height="{rh}" fill="transparent"/></g>')
