@@ -151,4 +151,5 @@ def wins_for_prod(pos, prod_pct, games_share=1.0, year=None):
 def fmt(w, sign=False):
     if w is None or (isinstance(w, float) and np.isnan(w)):
         return "-"
+    w = round(w, 1) + 0.0  # no "-0.0"
     return f"{w:+.1f}" if sign else f"{w:.1f}"

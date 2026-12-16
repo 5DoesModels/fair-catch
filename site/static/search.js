@@ -6,7 +6,8 @@
   function load() {
     if (data || loading) return;
     loading = true;
-    fetch("/data/search.json").then(function (r) { return r.json(); }).then(function (d) { data = d; run(); });
+    fetch("/data/search.json").then(function (r) { return r.json(); }).then(function (d) { data = d; run(); })
+      .catch(function () { loading = false; });  // a failed load can be retried on the next keystroke
   }
   function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, ""); }
   function run() {
@@ -27,7 +28,7 @@
     if (!hits.length) { var li = document.createElement("li"); li.className = "small"; li.textContent = "No matches"; list.appendChild(li); }
     sel = -1; list.hidden = false;
   }
-  input.addEventListener("focus", load);
+  input.addEventListener("focus", function () { load(); if (data && input.value.trim().length >= 2) run(); });
   input.addEventListener("input", function () { load(); run(); });
   input.addEventListener("keydown", function (e) {
     var items = list.querySelectorAll("a");

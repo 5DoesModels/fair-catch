@@ -408,7 +408,7 @@ def age_curve(level, age, years, *, w=720, h=220, pos_label="", aria=""):
     d = " ".join(f"{'M' if i == 0 else 'L'}{xs(a):.1f},{ys(level[a]):.1f}" for i, a in enumerate(ages))
     parts.append(f'<path class="draw" d="{d}" fill="none" stroke="{INK}" stroke-width="2"/>')
     for a in ages:
-        parts.append(f'<g class="pt" data-tip="Age {a}|{level[a]:+.1f} points vs peak{" (" + pos_label + ")" if pos_label else ""}" tabindex="0">'
+        parts.append(f'<g class="pt" data-tip="Age {a}|{round(level[a], 1) + 0.0:+.1f} points vs peak{" (" + pos_label + ")" if pos_label else ""}" tabindex="0">'
                      f'<circle cx="{xs(a):.1f}" cy="{ys(level[a]):.1f}" r="3" fill="{INK2}"/>'
                      f'<rect x="{xs(a) - 12:.1f}" y="{t}" width="24" height="{h - t - b}" fill="transparent"/></g>')
     aa = min(max(age, ages[0]), ages[-1])

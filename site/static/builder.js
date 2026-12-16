@@ -6,6 +6,12 @@
   var nameIn = document.getElementById("b-player");
   var list = document.getElementById("b-suggest");
   var TYPE = { rookie_ext: "Rookie extension", free_agent: "Free agent", re_sign: "Re-sign / extension" };
+  var yearIn = document.getElementById("b-year"), capIn = document.getElementById("b-cap");
+  // Changing the league year fills in that year's cap (the coming year keeps the default estimate).
+  yearIn.addEventListener("change", function () {
+    var caps = JSON.parse(yearIn.getAttribute("data-caps") || "{}"), y = parseInt(yearIn.value, 10);
+    capIn.value = caps[y] ? (+caps[y]).toFixed(1) : capIn.defaultValue;
+  });
   var POS = {};
   Array.prototype.forEach.call(document.getElementById("b-pos").options, function (o) { POS[o.value] = o.text; });
 
@@ -244,6 +250,15 @@
       dir: document.getElementById("b-dir").value,
       band: 2, first: document.getElementById("b-type").value === "rookie_ext", elite: false, prior: null, priorAgo: null, anchor: null, scarce: 1
     };
+    if (isNaN(t.age) || isNaN(t.prod)) {
+      out.innerHTML = '<p class="note">Enter an age and a production percentile (0 to 100), or pick a player.</p>';
+      return;
+    }
+    if (!(t.cap > 0)) {  // blank or zero cap: use the known cap for that year, or the newest one
+      var caps = JSON.parse(yearIn.getAttribute("data-caps") || "{}");
+      t.cap = caps[t.year] || +capIn.defaultValue;
+      capIn.value = t.cap.toFixed(1);
+    }
     if (picked && picked[0] === t.name) {
       t.elite = !!picked[4]; t.band = picked[5]; t.prior = picked[6]; t.priorAgo = picked[7]; t.anchor = picked[8]; t.scarce = picked[9] || 1;
       t.first = picked[6] == null;
