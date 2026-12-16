@@ -6,7 +6,7 @@
   --margin-rule: rgba(179, 38, 30, 0.28);
   --ink: #1d1b18;
   --ink-2: #4a463f;
-  --ink-3: #7a7368;
+  --ink-3: #6e685d;   /* 4.8:1 on the paper (was #7a7368, 4.1:1, under the 4.5:1 small-text minimum) */
   --red: #b3261e;
   --green: #2e6b3c;
   --line: #d9ceb4;
@@ -100,7 +100,7 @@ h3 { font-size: 19px; margin: 26px 0 6px; }
 .stamp.verdict { font-size: 20px; padding: 10px 18px; --rot: -6deg; border-width: 4px; }
 .stamp.verdict.v-over { --c: var(--v-over); }
 .stamp.verdict.v-pf { --c: var(--v-pf); }
-.stamp.verdict.v-fair { --c: var(--gold); }
+.stamp.verdict.v-fair { --c: var(--v-fair); }
 .stamp.verdict.v-tf { --c: var(--v-tf); }
 .stamp.verdict.v-bar { --c: var(--v-bar); }
 .stamp.sm { min-width: 0; padding: 2px 8px; border-width: 2px; transform: rotate(-2deg); box-shadow: none; }
@@ -112,7 +112,7 @@ h3 { font-size: 19px; margin: 26px 0 6px; }
 }
 .chip i { font-style: normal; font-size: 8px; margin-right: 4px; vertical-align: 1px; }
 /* verdict colors (JC's pick): player side blue, fair green, team side black */
-:root { --v-over: #2a5ea8; --v-pf: #5b93e0; --v-fair: #2e6b3c; --v-tf: #6b6f76; --v-bar: #1d1b18; --gold: #3f8f5a; }
+:root { --v-over: #2a5ea8; --v-pf: #3d74c4; --v-fair: #2e6b3c; --v-tf: #6b6f76; --v-bar: #1d1b18; --gold: #3f8f5a; }
 .chip.v-over { color: #fff; background: var(--v-over); border-color: var(--v-over); }
 .chip.v-pf { color: var(--v-over); border-color: var(--v-pf); }
 .chip.v-fair { color: var(--v-fair); border-color: var(--gold); background: rgba(63, 143, 90, .12); }
