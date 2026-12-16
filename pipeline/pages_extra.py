@@ -241,7 +241,7 @@ def team_page(t, T, url_of, fa_url, year=None):
 <p>Each row compares the {year} roster with the middle half of the final-four teams since {TM.FIRST} (gold band, with the median marked). The dot is this team: inside the band is a check. Build grade: {bg}.</p>
 {chk}</section>
 <section class="panel reveal"><h2>Where the money went in {year}</h2>
-<p>Cap hits by position for players on the roster. The red part went to players the team drafted.</p>
+<p>Cap hits by position for players on the roster. The red part went to players the team drafted. Dead money for players who'd left isn't in the free data, so totals run below the cap.</p>
 {spend_svg}
 <div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">Cap hit</th><th class="num">% of cap</th><th></th></tr></thead><tbody>{top_rows}</tbody></table></div></section>""")
     if is_now:
@@ -265,6 +265,12 @@ def team_page(t, T, url_of, fa_url, year=None):
                   description=f"How the {t['team']} roster was built in {year}.")
 
 
+def _sv(v):
+    if abs(v) < 0.05:
+        return "$0"
+    return ("+" if v > 0 else "&minus;") + money(abs(v))
+
+
 def cut_section(t, now):
     rows = []
     for x in t["cuts"][:15]:
@@ -279,8 +285,8 @@ def cut_section(t, now):
         else:
             call, cls = "Costs more to cut", "v-pf"
         rows.append(f"<tr><td>{esc(x['player'])}</td><td>{esc(x['position'])}</td><td class='num'>{money(x['cap'])}</td>"
-                    f"<td class='num'>{money(x['dead'])}</td><td class='num'>{'+' if x['save'] >= 0 else '&minus;'}{money(abs(x['save']))}</td>"
-                    f"<td class='num'>{'+' if x['save_post'] >= 0 else '&minus;'}{money(abs(x['save_post']))}</td><td><span class='chip {cls}'>{call}</span></td></tr>")
+                    f"<td class='num'>{money(x['dead'])}</td><td class='num'>{_sv(x['save'])}</td>"
+                    f"<td class='num'>{_sv(x['save_post'])}</td><td><span class='chip {cls}'>{call}</span></td></tr>")
     if not rows:
         return ""
     return f"""<section class="panel reveal"><h2>Cut or keep: {now + 1}</h2>

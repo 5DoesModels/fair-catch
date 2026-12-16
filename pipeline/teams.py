@@ -55,7 +55,6 @@ METRICS = [
     ("sec_pct", "Secondary", "% of cap"),
     ("own_share", "Spent on players they drafted", "% of spending"),
     ("top5_share", "Top 5 players' share of spending", "%"),
-    ("dead_pct", "Dead money (players no longer on the team)", "% of cap"),
 ]
 
 
