@@ -425,3 +425,6 @@ table.cmp td { min-width: 200px; }
 
 /* negotiation brief tables scroll inside themselves on phones instead of widening the page */
 @media (max-width: 720px) { table.brief-table { display: block; overflow-x: auto; white-space: nowrap; } }
+/* small team-side stamp: copper border, darker copper text for contrast */
+.stamp.sm.verdict.v-tf { color: var(--v-bar); }
+td.call { min-width: 16em; }

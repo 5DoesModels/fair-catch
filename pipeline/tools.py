@@ -419,7 +419,7 @@ def tag_page(fa, meta):
             call = "A second tag pays well over his market. Sign him long-term or let him test free agency."
         now_rows.append(f"<tr><td><a href='{url(x)}'><strong>{esc(x['player'])}</strong></a><br><span class='small'>{esc(x['position'])} &middot; {esc(x['team'])}</span></td>"
                         f"<td class='num'>{money(x['apy'])}</td><td class='num'>{money(yr1)}</td><td class='num'>{money(open_mid)}</td>"
-                        f"<td class='num'>{money(again)}</td><td class='small'>{esc(call)}</td></tr>")
+                        f"<td class='num'>{money(again)}</td><td class='small call'>{esc(call)}</td></tr>")
     now_html = ("<div class='table-wrap'><table><thead><tr><th>Player</th><th class='num'>Tag now</th><th class='num'>Fair, one year</th>"
                 "<th class='num'>Fair, long-term</th><th class='num'>Tag again</th><th>The call</th></tr></thead><tbody>" + "".join(now_rows) + "</tbody></table></div>"
                 if now_rows else f"<p>No {ny} free agent is playing on a franchise tag right now.</p>")
