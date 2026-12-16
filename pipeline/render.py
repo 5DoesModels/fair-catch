@@ -914,7 +914,7 @@ def tag_explainer(meta):
 <li><strong>The tag costs about what he'd get on the open market.</strong> The team pays a fair price for one year and takes no long-term risk.</li>
 <li><strong>The two sides need more time.</strong> The tag holds his rights while they work on a long deal (the deadline is mid-July).</li>
 <li><strong>Not at a position the tag overprices.</strong> Every lineman shares one number, so a guard or center costs a tackle's price. Running backs are cheap to tag but rarely worth it.</li>
-<li><strong>Not twice.</strong> A second straight tag costs 120% of the first and a third 144%, so tagging the same player again gets expensive fast.</li>
+<li><strong>Not twice.</strong> A second straight tag costs 120% of the first and a third 144% of the second (or the quarterback tag), so tagging the same player again gets expensive fast.</li>
 </ul></div>
 <div><h3>Tag prices</h3>
 <div class="table-wrap"><table><thead><tr><th>Position</th><th class="num">{O.TAG_BASE_YEAR} (actual)</th><th class="num">{meta['next_year']} (est.)</th><th class="num">% of cap</th></tr></thead><tbody>{rows}</tbody></table></div>

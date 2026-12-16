@@ -270,7 +270,7 @@
       "<div class='grid-2'><div><p class='kicker'>APY</p><p class='result-figure'>" + m(r.lo) + " &ndash; " + m(r.hi) + "</p>" +
       "<p>Middle: <span class='money'>" + m(r.mid) + "</span> (<span class='money'>" + r.mid.toFixed(1) + "%</span> of the cap)</p></div>" +
       "<div><p class='kicker'>Full guarantee at signing</p><p class='result-figure'>" + r.gtd[0].toFixed(0) + "% &ndash; " + r.gtd[2].toFixed(0) + "%</p>" +
-      "<p>of total value. Length: <span class='money'>" + r.yrs[0].toFixed(0) + "&ndash;" + r.yrs[2].toFixed(0) + "</span> years.</p></div></div>" +
+      "<p>of total value. Length: <span class='money'>" + (r.yrs[0].toFixed(0) === r.yrs[2].toFixed(0) ? r.yrs[0].toFixed(0) : r.yrs[0].toFixed(0) + "&ndash;" + r.yrs[2].toFixed(0)) + "</span> " + (r.yrs[2].toFixed(0) === "1" ? "year" : "years") + ".</p></div></div>" +
       (r.notes.length ? "<h3>Market checks</h3><ul class='checks'>" + r.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" : "") +
       "<h3>The comps behind it</h3><p class='small'>The 12 closest of " + r.n + " comparable deals. \"Adjusted\" moves each one to this production level and age, the market checks, and the " + t.year + " market.</p>" +
       "<div class='table-wrap'><table><thead><tr><th>Player</th><th>Team</th><th class='num'>Signed</th><th>Type</th><th class='num'>Age</th><th class='num'>Prod.</th><th class='num'>APY</th><th class='num'>% cap</th><th class='num'>Adjusted</th><th>Closeness</th></tr></thead><tbody>" +
