@@ -256,6 +256,9 @@ def prepare(contracts, players, prod):
     n3 = c.years.clip(upper=3).fillna(1)
     c["cash3_share"] = c.cash3 / (n3 * c.apy) * 100  # >100 means front-loaded
     c["is_minimum"] = c.apy < 1.10 * c.year_signed.map(VET_MIN_7)
+    # Length for comp matching. An extension adds years to a deal he's already
+    # under, so the team is committed one year longer than the new years alone.
+    c["term"] = (c.years.fillna(1) + (c.otc_type == "Extension").astype(int)).clip(upper=5)
 
     table = season_table(prod)
     info = [production_for(table, g, y) if isinstance(g, str) else None
@@ -411,10 +414,18 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
         gap = (cand.draft_round.map(draft_band) - tb).abs()
         band_w = np.where(gap == 0, 1.0, np.where(gap == 1, 0.6, 0.35))
         type_w = type_w * np.where(first, band_w, FIRST_DEAL_W)
-    cand["weight"] = pos_w * age_w * prod_w * type_w * rec_w
+    # Contract length: a one-year prove-it deal and a five-year commitment are
+    # different markets, so lean on comps of a similar length when we know it.
+    len_w = 1.0
+    ty = getattr(target, "term", np.nan)
+    if LEN_DECAY < 1 and ty == ty and ty and "term" in cand:
+        gap = (cand.term - min(ty, 5)).abs()
+        len_w = np.power(LEN_DECAY, gap.to_numpy())
+    cand["weight"] = pos_w * age_w * prod_w * type_w * rec_w * len_w
     return cand[cand.weight > 0.01].sort_values("weight", ascending=False)
 
 
+LEN_DECAY = 0.40  # a comp one contract year longer or shorter counts 40%, two years 16%
 MAX_AGE_SLOPE = 0.10  # at most 10% less pay per year older
 
 

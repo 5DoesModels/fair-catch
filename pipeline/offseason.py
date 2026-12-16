@@ -111,7 +111,9 @@ def scarcity(bt):
         return {"factor": 1.0, "top": float("nan"), "rest": float("nan"), "n": 0}
     b = bt[(bt.deal_type == "free_agent") & bt.fair_mid.notna() & (bt.fair_mid > 0)].copy()
     b["rk"] = b.groupby(["position", "year_signed"]).prod_pct.rank(ascending=False, method="first")
-    b["gap"] = np.log(b.apy_pct / b.fair_mid)
+    # projections don't know the length, so compare with the length-blind price
+    ref = b.fair_mid_open.where(b.fair_mid_open > 0, b.fair_mid) if "fair_mid_open" in b else b.fair_mid
+    b["gap"] = np.log(b.apy_pct / ref)
     top = float(b[b.rk <= SCARCE_TOP].gap.median())
     rest = float(b[b.rk > SCARCE_TOP].gap.median())
     f = float(np.clip(math.exp(top - rest), 1.0, SCARCE_MAX))

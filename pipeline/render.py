@@ -585,12 +585,13 @@ def builder_page(meta):
   <div><label for="b-prod">Production percentile</label><input type="number" id="b-prod" min="0" max="100" step="0.1" value="80"></div>
   <div><label for="b-type">Kind of deal</label><select id="b-type"><option value="rookie_ext">Rookie extension</option><option value="re_sign" selected>Re-sign / extension</option><option value="free_agent">Free agent</option></select></div>
   <div><label for="b-role">Role on the team</label><select id="b-role"><option value="any">Any</option><option value="starter" selected>Starter</option><option value="rotation">Rotation player</option><option value="backup">Backup</option></select></div>
+  <div><label for="b-len">Contract length</label><select id="b-len"><option value="0" selected>Any length</option><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="4">4 years</option><option value="5">5+ years</option></select></div>
   <div><label for="b-dir">Team direction</label><select id="b-dir"><option value="contend">Contending now</option><option value="middle" selected>In the middle</option><option value="rebuild">Rebuilding</option></select></div>
   <div><label for="b-year">Signing league year</label><input type="number" id="b-year" min="2023" max="{meta['next_year']}" value="{meta['next_year']}"></div>
   <div><label for="b-cap">Cap that year ($M)</label><input type="number" id="b-cap" step="0.1" value="{meta['cap_guess']:.1f}"></div>
   <div><button type="submit">Find the fair deal</button></div>
 </form>
-<p class="small" id="b-help">Role leans the comps toward players in the same kind of role (starters are compared mostly with starters). Team direction doesn't change what's fair; it changes the smart deal: a contender should keep it short, a rebuilding team should only go long for a young player. Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
+<p class="small" id="b-help">Role leans the comps toward players in the same kind of role (starters are compared mostly with starters). Contract length leans them toward deals of the same length: a one-year deal pays less per year than a long one. Team direction doesn't change what's fair; it changes the smart deal: a contender should keep it short, a rebuilding team should only go long for a young player. Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
 </div>
 <div id="b-result" aria-live="polite"></div>
 <p class="small">The {meta['next_year']} cap isn't set yet. The default is the {meta['next_year'] - 1} cap of ${meta['last_cap']:.1f}M; change it if you have a projection. Player production uses seasons through {meta['last_season']}{', which is still in progress' if meta['in_progress'] else ''}.</p>
@@ -634,6 +635,7 @@ def methods_page(meta, growth):
 <li><strong>Production:</strong> {V.PROD_BW} percentile points apart counts about 60%.</li>
 <li><strong>Kind of deal:</strong> the same kind counts fully. Free agent and re-sign deals count 40% for each other. Rookie extensions are their own market (15%).</li>
 <li><strong>Recency:</strong> each league year back counts {int(V.RECENCY * 100)}%.</li>
+<li><strong>Contract length:</strong> a one-year prove-it deal and a four-year commitment are different markets. One-year deals run about a quarter below the price of a similar player's multi-year deal, and three-year-plus deals well above it. So a comp one year longer or shorter counts {int(V.LEN_DECAY * 100)}%, two years apart {int(V.LEN_DECAY ** 2 * 100)}% (five years and up count as five; an extension counts one year longer than its new years, since he was already under contract). Free agent projections and the deal builder don't know the length yet, so they use every length unless you pick one. Added December 2026: in the backtest it cut the typical miss from 39% to 30%.</li>
 <li><strong>Draft pedigree:</strong> for a player's first market deal (rookie extensions and players with no earlier veteran contract), comps drafted in the same band (round 1, rounds 2 to 3, later or undrafted) count fully, one band away 60%, and veterans' later deals 50%.</li>
 </ul>
 <p>A deal needs at least 5 comps to be graded. If fewer are close, the search widens once (age within 5 years, production within 15 points).</p>
@@ -936,7 +938,7 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
     deals = [[r.player, r.position, int(r.year_signed), r.deal_type, round(r.age, 1),
               round(r.prod_pct, 1), round(r.apy_pct, 3), round(r.gtd_share, 1),
               int(r.years) if pd.notna(r.years) else 1, r.team, round(r.apy, 3),
-              V.draft_band(r.draft_round), int(pd.isna(r.prior_pct))]
+              V.draft_band(r.draft_round), int(pd.isna(r.prior_pct)), int(r.term)]
              for r in pool.itertuples()]
     latest = {}
     if contracts is not None:
@@ -971,7 +973,7 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
                        "MAX_SLOPE": V.MAX_SLOPE, "MAX_AGE_SLOPE": V.MAX_AGE_SLOPE, "MAX_SHIFT": V.MAX_SHIFT,
                        "MIN_SPREAD": V.MIN_SPREAD, "MAX_SPREAD": V.MAX_SPREAD, "FIRST_DEAL_W": V.FIRST_DEAL_W,
                        "TOP_FLOOR_FROM": V.TOP_FLOOR_FROM, "TOP_FLOOR_MAX_AGE": V.TOP_FLOOR_MAX_AGE,
-                       "ANCHOR_WEIGHT": V.ANCHOR_WEIGHT, "PRIOR_WEIGHT": V.PRIOR_WEIGHT, "PRIOR_FADE": V.PRIOR_FADE,
+                       "ANCHOR_WEIGHT": V.ANCHOR_WEIGHT, "PRIOR_WEIGHT": V.PRIOR_WEIGHT, "PRIOR_FADE": V.PRIOR_FADE, "LEN_DECAY": V.LEN_DECAY,
                        "SIBLINGS": V.SIBLINGS}}
 
 

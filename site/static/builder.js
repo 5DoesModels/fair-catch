@@ -103,6 +103,8 @@
         Math.exp(-0.5 * Math.pow((d[4] - t.age) / ageBw, 2)) *
         Math.exp(-0.5 * Math.pow((d[5] - t.prod) / prodBw, 2)) *
         typeW * Math.pow(P.RECENCY, t.year - year);
+      // contract length (valuation.comp_weights): same length counts fully
+      if (t.len && P.LEN_DECAY < 1) w *= Math.pow(P.LEN_DECAY, Math.abs(d[13] - Math.min(t.len, 5)));
       if (w > 0.01) comps.push({ d: d, w: w });
     });
     return comps;
@@ -238,6 +240,7 @@
       year: parseInt(document.getElementById("b-year").value, 10),
       cap: parseFloat(document.getElementById("b-cap").value),
       role: document.getElementById("b-role").value,
+      len: parseInt(document.getElementById("b-len").value, 10) || 0,
       dir: document.getElementById("b-dir").value,
       band: 2, first: document.getElementById("b-type").value === "rookie_ext", elite: false, prior: null, priorAgo: null, anchor: null, scarce: 1
     };

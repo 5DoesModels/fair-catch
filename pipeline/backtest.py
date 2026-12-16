@@ -71,6 +71,14 @@ def _one(i):
                "baseline": base, "verdict": g["verdict"], "player_grade": g["player_grade"],
                "team_grade": g["team_grade"], "money_z": g["money_z"]}
 
+        # Free agent projections don't know the length yet, so the scarcity
+        # premium is measured against a length-blind fair price too.
+        if t.deal_type == "free_agent":
+            t2 = t.copy()
+            t2["term"] = np.nan
+            g2 = V.fair_for(t2, pool, growth, prior_only=True)
+            rec["fair_mid_open"] = g2[1]["apy_pct_mid"] if g2 else np.nan
+
         # what happened next
         if t.year_signed in HELD_UP_YEARS:
             after = V.production_for(table, t.gsis_id, int(t.year_signed) + 2)
