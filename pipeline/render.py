@@ -275,7 +275,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     played = r.year_signed <= last_season
     prod_html = f"""<section class="panel reveal">
 <h2>Production, before{' and after' if played else ''} he signed</h2>
-<p>Per-game production percentile at his position, 0 to 100 (regular starters rank 30 to 100). The model priced this deal on <span class="money">{r.prod_pct:.0f}</span>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played.{' Seasons after the red line came later and did not affect the grade.' if played else ''}</p>
+<p>Per-game production percentile at his position, 0 to 100 (regular starters rank 30 to 100). The model priced this deal on <span class="money">{r.prod_pct:.0f}</span>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. Quarterbacks are the exception: their market pays for last season, so it counts 75% and the one before 25%, and a one-year prove-it deal isn't used as a quarterback's last price (Baker Mayfield and Sam Darnold each broke out on one). This costs a little accuracy across all quarterbacks but stops the method from pricing a breakout starter like a backup.{' Seasons after the red line came later and did not affect the grade.' if played else ''}</p>
 {VZ.production_timeline(r, table, last_season, all_pro)}
 {VZ.since_signed(r, last_season, table)}
 {VZ.war_panel(r, last_season)}
@@ -696,7 +696,7 @@ def methods_page(meta, growth):
 <p>Each season, each player gets a production percentile at his position. Each ingredient below is ranked within the position, the ranks are blended with these weights, and the blend is ranked again. Regular starters are ranked among themselves from 30 to 100, and part-timers fill 0 to 30, so the scale separates stars from ordinary starters.</p>
 <div class="table-wrap"><table><thead><tr><th>Group</th><th>Ingredients</th></tr></thead><tbody>{''.join(rec_rows)}</tbody></table></div>
 <p>Box scores say little about linemen and specialists, so Associated Press All-Pro selections add a bonus, worth the most for offensive linemen, long snappers, kickers and punters.</p>
-<p>For a contract, production is measured <strong>per game he played</strong>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. One injury doesn't wreck the number. A real injury history does: if he was out hurt (on injured reserve or PUP, or ruled out or doubtful on the injury report) for 30% or more of a season in two of his last three, his production is cut by up to 30%, depending on how much he missed. Games a healthy backup spent on the bench don't count as missed time. Injuries can't be predicted, so a single bad-luck season never counts against him.</p>
+<p>For a contract, production is measured <strong>per game he played</strong>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. Quarterbacks are the exception: their market pays for last season, so it counts 75% and the one before 25%, and a one-year prove-it deal isn't used as a quarterback's last price (Baker Mayfield and Sam Darnold each broke out on one). This costs a little accuracy across all quarterbacks but stops the method from pricing a breakout starter like a backup. One injury doesn't wreck the number. A real injury history does: if he was out hurt (on injured reserve or PUP, or ruled out or doubtful on the injury report) for 30% or more of a season in two of his last three, his production is cut by up to 30%, depending on how much he missed. Games a healthy backup spent on the bench don't count as missed time. Injuries can't be predicted, so a single bad-luck season never counts against him.</p>
 
 <h2>4. Comparable deals</h2>
 <p>Comps are deals at the same position (left and right tackles and guards count half for each other), signed in the same league year or the three before it. Each comp is weighted by how close it is:</p>
@@ -865,7 +865,7 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
         out["war_last"] = W.get(r.gsis_id, next_year - 1)
         out["war_prev"] = W.get(r.gsis_id, next_year - 2)
         prior_pct, prior_ago = V.prior_signal(SimpleNamespace(
-            contract_history=r.contract_history, year_signed=next_year))
+            contract_history=r.contract_history, year_signed=next_year, position=r.position))
         for kind in (("rookie_ext" if on_rookie else "re_sign"), "free_agent"):
             t = pd.Series({"deal_id": "target", "position": r.position, "year_signed": next_year,
                            "draft_round": r.draft_round,
@@ -1051,7 +1051,7 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
         from types import SimpleNamespace
         cc = contracts[contracts.gsis_id.notna()].sort_values("year_signed").groupby("gsis_id").tail(1)
         for r in cc.itertuples():
-            ns = SimpleNamespace(contract_history=r.contract_history, year_signed=next_year, apy=-1)
+            ns = SimpleNamespace(contract_history=r.contract_history, year_signed=next_year, apy=-1, position=r.position)
             rel, anchor = V.release_signal(ns)
             pp, ago = V.prior_signal(ns)
             latest[r.gsis_id] = (V.draft_band(r.draft_round), _num(pp), _num(ago, 0), _num(anchor) if rel else None)
@@ -1065,7 +1065,7 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
     rows = []
     for g, grp in recent.groupby("gsis_id"):
         pos = grp.sort_values("season").position.iloc[-1]
-        info = V.production_for(table, g, next_year)
+        info = V.production_for(table, g, next_year, long=(pos == "QB"))
         pr = info["prod_pct"] if info["quality"] is not None else None
         age = V.age_at(dob.get(g), next_year)
         if pr is None or age is None or g not in names:

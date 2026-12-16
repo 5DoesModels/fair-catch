@@ -199,7 +199,7 @@ def similar_section(x, meta, deals, url_of):
 
 def math_panel(x, meta, table):
     """How his production and price were built, step by step."""
-    pf = V.production_for(table, x["gsis"], meta["next_year"])
+    pf = V.production_for(table, x["gsis"], meta["next_year"], long=(x["position"] == "QB"))
     ss = pf["seasons"]
     use = list(zip(ss[:2], V.SEASON_W))
     reach = any(sd["games"] < 0.5 * sd["of"] for sd in ss[:2])
