@@ -55,6 +55,7 @@ METRICS = [
     ("sec_pct", "Secondary", "% of cap"),
     ("own_share", "Spent on players they drafted", "% of spending"),
     ("top5_share", "Top 5 players' share of spending", "%"),
+    ("dead_pct", "Dead money (players no longer on the team)", "% of cap"),
 ]
 
 
@@ -91,10 +92,18 @@ def records(games):
     return reg
 
 
-def cap_rows(contracts):
+GONE = ("Terminated", "June 1 Terminated", "Reserve", "Retired", "Deceased", "Claimed", "Inactive")
+
+
+def cap_rows(contracts, games_played=None):
     """One row per player per season: team, position, cap number, drafted by
-    that team, on a rookie deal. Each player's season table repeats on every
+    that team, on a rookie deal, and whether he was still on the roster.
+
+    A cap hit for a player who's gone is dead money: he signed with another
+    team, or his deal was ended (released, retired) and he didn't play for
+    the team that season. Each player's season table repeats on every
     contract row, so we keep one row per player."""
+    games_played = games_played or {}
     c = contracts.sort_values("year_signed").groupby("otc_id").tail(1)
     out = []
     for r in c.itertuples():
@@ -109,16 +118,21 @@ def cap_rows(contracts):
                 continue
             if y < FIRST or not s.get("team") or not s.get("cap_number"):
                 continue
+            team = s["team"]
             deal = [h for h in hist if h["year_signed"] <= y]
-            ctype = deal[-1]["contract_type"] if deal else None
-            out.append((y, s["team"], r.player, r.position, float(s["cap_number"]), r.gsis_id,
-                        r.draft_team == s["team"], ctype in ROOKIE, r.otc_id, r.date_of_birth))
+            cur = deal[-1] if deal else None
+            ctype = cur["contract_type"] if cur else None
+            moved = any(h["year_signed"] <= y and str(h["team"]).split("/")[-1] != team
+                        and h["year_signed"] > max([d["year_signed"] for d in deal if str(d["team"]).split("/")[-1] == team] or [0])
+                        for h in hist)
+            ended = cur is not None and cur["status"] in GONE and games_played.get((r.gsis_id, y), 0) == 0
+            out.append((y, team, r.player, r.position, float(s["cap_number"]), r.gsis_id,
+                        r.draft_team == team, ctype in ROOKIE, r.otc_id, r.date_of_birth, not (moved or ended)))
     # Over The Cap's year-by-year table can lag for the current season (a
     # player who just signed has no row yet). Fill those with the new deal's
-    # APY, on the team that signed him.
+    # APY, on the team that signed him, if the deal is still active.
     now = max(V.CAP)
-    have = {(o, y) for y, _, _, _, _, _, _, _, o, _ in out}
-    # each player's newest deal (the file lists newest first within a year)
+    have = {(row[8], row[0]) for row in out}
     act = contracts.reset_index(drop=True)
     act = act.loc[act.groupby("otc_id").year_signed.transform("max") == act.year_signed].groupby("otc_id").head(1)
     for r in act.itertuples():
@@ -127,15 +141,81 @@ def cap_rows(contracts):
             continue
         hist = r.contract_history if r.contract_history is not None else []
         cur = [h for h in hist if h["year_signed"] == r.year_signed]
-        ctype = cur[-1]["contract_type"] if cur else None
-        if ctype == "Practice":
+        if not cur or cur[-1]["status"] != "Active" or cur[-1]["contract_type"] == "Practice":
             continue
         team = str(r.team).split("/")[-1]
         out.append((now, team, r.player, r.position, float(r.apy), r.gsis_id, r.draft_team == team,
-                    ctype in ROOKIE, r.otc_id, r.date_of_birth))
+                    cur[-1]["contract_type"] in ROOKIE, r.otc_id, r.date_of_birth, True))
     d = pd.DataFrame(out, columns=["season", "team", "player", "position", "cap", "gsis_id", "own", "rookie",
-                                   "otc_id", "dob"])
+                                   "otc_id", "dob", "on_roster"])
     return d[d.team.isin(set(ABBR.values()))]
+
+
+def cut_math(contracts, season):
+    """For each player under contract next season: his cap hit, the dead money
+    if he's cut before June 1, and what cutting him saves. From Over The Cap's
+    year-by-year table: remaining signing-bonus proration plus any salary
+    that's guaranteed."""
+    c = contracts.sort_values("year_signed").groupby("otc_id").tail(1)
+    nxt = season + 1
+    out = {}
+    for r in c.itertuples():
+        if r.season_history is None:
+            continue
+        fut = {}
+        for s in r.season_history:
+            try:
+                y = int(s["year"])
+            except (TypeError, ValueError):
+                continue
+            if y >= nxt:
+                fut[y] = s
+        if nxt not in fut or not fut[nxt].get("cap_number"):
+            continue
+        cap = float(fut[nxt]["cap_number"])
+        pro = sum(float(s.get("prorated_bonus") or 0) for s in fut.values())
+        gtd = sum(float(s.get("guaranteed_salary") or 0) for s in fut.values())
+        dead = pro + gtd
+        dead_post = float(fut[nxt].get("prorated_bonus") or 0) + float(fut[nxt].get("guaranteed_salary") or 0)
+        out[(r.otc_id, fut[nxt]["team"])] = {"player": r.player, "position": r.position, "cap": cap, "dead": dead,
+                                             "save": cap - dead, "save_post": cap - dead_post,
+                                             "years_left": len(fut)}
+    return out
+
+
+def gone_players(contracts, cap, season):
+    """Veteran deals a team ended early (release, retirement) that would still
+    be running this season. The free data has no dead-money table, so the
+    estimate is the guarantee he hadn't earned yet when the deal ended."""
+    c = contracts.sort_values("year_signed").groupby("otc_id").tail(1)
+    on = set(zip(cap[cap.season == season].otc_id, cap[cap.season == season].team))
+    out = []
+    for r in c.itertuples():
+        for h in (r.contract_history if r.contract_history is not None else []):
+            if not h["year_signed"] or h["status"] not in GONE:
+                continue
+            team = str(h["team"]).split("/")[-1]
+            end = int(h["year_signed"]) + int(h.get("yrs") or 1) - 1
+            if end < season or (h["apy"] or 0) < 3 or (r.otc_id, team) in on or team not in CITY:
+                continue
+            gtd, earned, total = h.get("guarantees") or 0, h.get("amount_earned") or 0, h.get("total") or 0
+            # Over a deal's life, cap charges add up to the cash paid. So the
+            # dead money left behind is roughly the cash he earned (plus any
+            # guarantee still owed) minus the cap hits the team already took.
+            charged = 0.0
+            for sh in (r.season_history if r.season_history is not None else []):
+                try:
+                    yy = int(sh["year"])
+                except (TypeError, ValueError):
+                    continue
+                if sh.get("team") == team and int(h["year_signed"]) <= yy < season:
+                    charged += float(sh.get("cap_number") or 0)
+            dead_est = max(0.0, earned + max(0.0, gtd - earned) - charged)
+            out.append({"team": team, "player": r.player, "position": r.position, "signed": int(h["year_signed"]),
+                        "apy": h["apy"], "years": int(h.get("yrs") or 1), "total": total, "gtd": gtd,
+                        "earned": earned, "unpaid_gtd": max(0.0, gtd - earned), "dead_est": dead_est, "status": h["status"],
+                        "left": end - season + 1})
+    return pd.DataFrame(out)
 
 
 def team_metrics(cap):
@@ -144,12 +224,17 @@ def team_metrics(cap):
         capy = V.CAP.get(y)
         if not capy:
             continue
+        dead = g[~g.on_roster].cap.sum()
+        g = g[g.on_roster]
         tot = g.cap.sum()
+        if tot <= 0:
+            continue
         qb = g[g.position == "QB"].sort_values("cap", ascending=False)
         rb = g[g.position == "RB"].cap.max() if (g.position == "RB").any() else 0.0
         top = g.cap.nlargest(5).sum()
         rows.append({
-            "season": y, "team": t, "spent": tot, "spent_pct": 100 * tot / capy,
+            "season": y, "team": t, "spent": tot, "spent_pct": 100 * tot / capy, "dead": dead,
+            "dead_pct": 100 * dead / capy,
             "qb_pct": 100 * qb.cap.iloc[0] / capy if len(qb) else 0.0,
             "qb_name": qb.player.iloc[0] if len(qb) else "",
             "qb_rookie": 100.0 * bool(qb.rookie.iloc[0]) if len(qb) else 0.0,
@@ -162,6 +247,11 @@ def team_metrics(cap):
             "top5_share": 100 * top / tot,
         })
     return pd.DataFrame(rows)
+
+
+TIERS = [("champ", "Champions", lambda d: d.champion), ("final4", "Final four", lambda d: d.reached >= 3),
+         ("won1", "Won a playoff game", lambda d: d.reached >= 2), ("playoffs", "Made the playoffs", lambda d: d.reached >= 1),
+         ("missed", "Missed the playoffs", lambda d: d.reached == 0)]
 
 
 def blueprint(tm, rec, upto):
@@ -178,6 +268,9 @@ def blueprint(tm, rec, upto):
             continue
         out[k] = {"label": label, "unit": unit, "win": final4[k].median(), "rest": rest[k].median(),
                   "lo": final4[k].quantile(0.25), "hi": final4[k].quantile(0.75)}
+    for k in out:
+        out[k]["tiers"] = {key: (d[f(d)][k].mean() if k == "qb_rookie" else d[f(d)][k].median()) for key, _, f in TIERS}
+        out[k]["tier_n"] = {key: int(f(d).sum()) for key, _, f in TIERS}
     champs = d[d.champion].sort_values("season")
     return out, final4, champs, d
 
@@ -202,42 +295,81 @@ def window(rec_now, rec_prev, m):
     return label, note
 
 
-def build(contracts, cache, fa_rows, graded):
+def checks_for(m, bp):
+    out = []
+    for k, info in bp.items():
+        if k == "qb_rookie" or info["lo"] is None:
+            continue
+        v = m[k]
+        ok = v <= info["hi"] if k == "dead_pct" else info["lo"] <= v <= info["hi"]
+        out.append((k, info["label"], v, info["lo"], info["hi"], info["win"], ok))
+    return out
+
+
+def build_grade(checks):
+    """Letter for how closely the money matches the final-four pattern."""
+    if not checks:
+        return "&ndash;", float("nan")
+    score = 100 * sum(1 for c in checks if c[-1]) / len(checks)
+    return V.letter(score), score
+
+
+RESULT = {0: "Missed the playoffs", 1: "Lost in the wild card round", 2: "Lost in the divisional round",
+          3: "Lost in the conference title game", 4: "Lost the title game"}
+
+
+def build(contracts, cache, fa_rows, graded, prod=None):
     games = load_games(cache)
     rec = records(games)
-    cap = cap_rows(contracts)
+    played = {}
+    if prod is not None:
+        played = {(g, int(s)): int(n) for g, s, n in prod[["gsis_id", "season", "games"]].itertuples(index=False)}
+    cap = cap_rows(contracts, played)
     tm = team_metrics(cap)
     season_now = int(rec.season.max())
     done = season_now - 1  # last finished season
     bp, final4, champs, all_years = blueprint(tm, rec, done)
+    cuts = cut_math(contracts, season_now)
+    gone = gone_players(contracts, cap, season_now)
     teams = sorted(set(ABBR.values()))
     out = []
     for t in teams:
-        m = tm[(tm.team == t) & (tm.season == season_now)]
-        if m.empty:
-            continue
-        m = m.iloc[0].to_dict()
-        r_now = rec[(rec.team == t) & (rec.season == season_now)]
-        r_prev = rec[(rec.team == t) & (rec.season == done)]
-        r_now = r_now.iloc[0].to_dict() if len(r_now) else None
-        r_prev = r_prev.iloc[0].to_dict() if len(r_prev) else None
-        label, note = window(r_now, r_prev, m)
-        checks = []
-        for k, info in bp.items():
-            v = m[k]
-            if k == "qb_rookie":
+        seasons = {}
+        for y in sorted(tm[tm.team == t].season.unique()):
+            if y > season_now:
                 continue
-            ok = info["lo"] <= v <= info["hi"]
-            checks.append((k, info["label"], v, info["lo"], info["hi"], info["win"], ok))
-        # front office: average team score on deals signed since 2022
+            m = tm[(tm.team == t) & (tm.season == y)].iloc[0].to_dict()
+            r = rec[(rec.team == t) & (rec.season == y)]
+            r = r.iloc[0].to_dict() if len(r) else None
+            ck = checks_for(m, bp)
+            rows = cap[(cap.team == t) & (cap.season == y)].sort_values("cap", ascending=False)
+            if r is None:
+                result = "Season not played yet"
+            elif r.get("champion"):
+                result = "Won the title"
+            elif y == season_now and r["reached"] == 0:
+                result = "Season in progress"
+            else:
+                result = RESULT.get(int(r["reached"]), "")
+            seasons[int(y)] = {"metrics": m, "record": r, "checks": ck, "grade": build_grade(ck),
+                               "roster": rows[rows.on_roster], "dead": rows[~rows.on_roster], "result": result}
+        if season_now not in seasons:
+            continue
+        cur = seasons[season_now]
+        r_prev = seasons.get(done, {}).get("record")
+        label, note = window(cur["record"], r_prev, cur["metrics"])
         g = graded[graded.team == t]
         fo = g.team_score.mean() if len(g) else float("nan")
         hist = rec[rec.team == t].sort_values("season")
-        roster = cap[(cap.team == t) & (cap.season == season_now)].sort_values("cap", ascending=False)
-        nxt = cap[(cap.team == t) & (cap.season == season_now + 1)].cap.sum()
+        nxt = cap[(cap.team == t) & (cap.season == season_now + 1) & cap.on_roster].cap.sum()
+        team_cuts = sorted([v for (o, tm_), v in cuts.items() if tm_ == t], key=lambda v: -v["cap"])
         fas = [x for x in fa_rows if x["team"].split("/")[-1] == t or x["team"] == t]
-        out.append({"team": t, "city": CITY.get(t, ""), "metrics": m, "record": r_now, "prev": r_prev,
-                    "window": label, "window_note": note, "checks": checks, "fo_score": fo, "deals": g,
-                    "history": hist, "roster": roster, "next_committed": nxt, "fas": fas})
+        out.append({"team": t, "city": CITY.get(t, ""), "metrics": cur["metrics"], "record": cur["record"],
+                    "prev": r_prev, "window": label, "window_note": note, "checks": cur["checks"],
+                    "build_grade": cur["grade"], "fo_score": fo,
+                    "fo_grade": V.letter(fo) if fo == fo else "&ndash;", "deals": g, "history": hist,
+                    "roster": cur["roster"], "dead": cur["dead"], "next_committed": nxt, "fas": fas,
+                    "cuts": team_cuts, "seasons": seasons,
+                    "gone": gone[gone.team == t].sort_values("unpaid_gtd", ascending=False) if len(gone) else gone})
     return {"teams": out, "blueprint": bp, "final4": final4, "champs": champs, "season": season_now, "done": done,
             "all": all_years, "rec": rec}

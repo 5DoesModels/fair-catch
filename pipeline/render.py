@@ -353,8 +353,9 @@ def mini_table(rows, url_of):
     out = []
     for r in rows.itertuples():
         out.append(f"""<tr><td><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><br><span class="small">{esc(r.position)} &middot; {esc(r.team)} &middot; {r.year_signed}</span></td>
-<td class="num">{money(r.apy)}</td><td class="num">{(r.money_ratio - 1) * 100:+.0f}%</td><td>{chip(r.verdict)}</td></tr>""")
-    return f"""<div class="table-wrap"><table><thead><tr><th>Deal</th><th class="num">APY</th><th class="num">vs fair</th><th>Verdict</th></tr></thead><tbody>{''.join(out)}</tbody></table></div>"""
+<td class="num">{money(r.apy)}</td><td class="num">{(r.money_ratio - 1) * 100:+.0f}%</td>
+<td><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span></td><td><span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td></tr>""")
+    return f"""<div class="table-wrap"><table><thead><tr><th>Deal</th><th class="num">APY</th><th class="num">vs fair</th><th>Player</th><th>Team</th><th>Verdict</th></tr></thead><tbody>{''.join(out)}</tbody></table></div>"""
 
 
 def home(graded, url_of, summary=None):
@@ -824,7 +825,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             x["slug"] = sl
         write(out, "free-agents/index.html", fa_page(fa, meta))
         curves = aging.curves(prod, players)
-        T = TM.build(contracts, os.environ.get("FC_CACHE", "cache"), fa, graded)
+        T = TM.build(contracts, os.environ.get("FC_CACHE", "cache"), fa, graded, prod)
         tinfo = {t["team"]: t for t in T["teams"]}
         fa_url = lambda x: f"/free-agents/{x['slug']}/"
         for x in fa:
@@ -835,6 +836,9 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
             write(out, f"teams/{slug(t['team'])}/index.html", PX.team_page(t, T, url_of, fa_url))
+            for y in t["seasons"]:
+                if y != T["season"]:
+                    write(out, f"teams/{slug(t['team'])}/{y}/index.html", PX.team_page(t, T, url_of, fa_url, y))
             search.append([f"{t['city']} {t['team']}", "Team", f"/teams/{slug(t['team'])}/"])
     write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     bd = builder_data(c, prod, players, growth, next_year, contracts)

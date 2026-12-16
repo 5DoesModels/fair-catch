@@ -325,3 +325,8 @@ nav.main a:hover::after, nav.main a[aria-current]::after { right: 0; }
 .deal-card p { margin: 4px 0; }
 @media (max-width: 720px) { .deal-cards { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .deal-card { animation: none; } }
+nav.years { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; }
+nav.years a { font: 13px var(--mono); padding: 3px 9px; border: 1px solid var(--line); border-radius: 14px; text-decoration: none; background: rgba(255,252,244,.8); transition: background .15s; }
+nav.years a:hover { background: rgba(194,154,18,.16); }
+nav.years a[aria-current] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.team-card .letters { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
