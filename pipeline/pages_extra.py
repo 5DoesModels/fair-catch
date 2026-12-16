@@ -18,6 +18,11 @@ Z_FAIR = 0.497   # money score 34-66: FAIR
 Z_FRIENDLY = 1.30  # money score 15-85: TEAM-/PLAYER-FRIENDLY
 
 
+def _yr_range(y):
+    lo, hi = f"{y[0]:.0f}", f"{y[2]:.0f}"
+    return (lo if lo == hi else f"{lo}&ndash;{hi}") + (" yr" if hi == "1" else " yrs")
+
+
 def zones(fr):
     """The four price points (as % of cap) between the five verdicts, from the
     fair middle and the spread of comparable deals. Same cut points the
@@ -95,7 +100,7 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
 <div class="facts">
   <div><span>Fair middle</span><b class="money">{money(mid)}</b><em>{pct(fr['apy_pct_mid'])} of the cap</em></div>
   <div><span>Guarantee</span><b class="money">{g25:.0f}&ndash;{g75:.0f}%</b><em>of total value, comps' middle half</em></div>
-  <div><span>Length, comps</span><b class="money">{fr['years'][0]:.0f}&ndash;{fr['years'][2]:.0f} yrs</b><em>smart length {yrs}</em></div>
+  <div><span>Length, comps</span><b class="money">{_yr_range(fr['years'])}</b><em>smart length {yrs}</em></div>
   <div><span>Comparable deals</span><b class="money">{d['n']}</b><em>{'checks: ' + str(len(checks)) if checks else 'no special checks'}</em></div>
 </div>
 {length_table(x, mid, fr, yrs) if key == "free_agent" else ''}

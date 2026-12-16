@@ -363,7 +363,7 @@ def calculators_page(contracts, meta):
 <p class="small">From {rs['year']} draft contracts as reported by Over The Cap via nflverse; a slot without a signed deal is filled in from the picks around it. (CBA Art. 7, Sec. 3 and 4; option: Art. 7, Sec. 7)</p></section>
 
 <section class="panel" id="tag"><h2>Tag or long-term?</h2>
-<p>The franchise tag is one fully guaranteed year. Tag the same player again and it costs 120% of the first tag, then 144%. Compare that with a long-term offer over the same years.</p>
+<p>The franchise tag is one fully guaranteed year. Tag the same player again and it costs 120% of the first tag; a third costs 144% of the second (or the quarterback tag, if that's more). Compare that with a long-term offer over the same years.</p>
 <div class="card builder-form calc">
 <div><label for="tg-pos">Position</label><select id="tg-pos">{tag_opts}</select></div>
 <div><label for="tg-prev">His cap number last year ($M)</label><input type="number" id="tg-prev" step="0.1" value="0"></div>

@@ -20,7 +20,7 @@
   // Tag vs long-term
   on(["tg-pos", "tg-prev", "tg-apy", "tg-gtd"], function () {
     var base = D.tags[$("tg-pos").value] || 0, prev = num("tg-prev");
-    var t1 = Math.max(base, 1.2 * prev), t2 = 1.2 * t1, t3 = 1.44 * t1;
+    var t1 = Math.max(base, 1.2 * prev), t2 = 1.2 * t1, t3 = Math.max(1.44 * t2, D.tags.Quarterback || 0);  // CBA Art. 10: third tag is 144% of the second, or the QB tag
     var apy = num("tg-apy"), gtd = num("tg-gtd");
     var rows = [[1, t1, t1], [2, t2, t1 + t2], [3, t3, t1 + t2 + t3]].map(function (r) {
       var lt = apy * r[0], diff = r[2] - lt;

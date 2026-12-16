@@ -56,13 +56,13 @@ def build(out, search, c, url_of, fa, fa_url, contracts):
         if o:
             fa_by_otc[o] = x
 
-    # order players like the old search: newest graded deals first, then the rest by newest contract
-    order = {}
-    graded = c[c.status == "GRADED"].sort_values("year_signed", ascending=False)
-    for o in graded.otc_id.astype(int).astype(str):
-        order.setdefault(o, len(order))
-    for o in k.groupby("otc_id").year_signed.max().sort_values(ascending=False).index:
-        order.setdefault(o, len(order))
+    # search order: biggest current names first, so "josh" finds Josh Allen before a long snapper.
+    # Rank by the player's best cap share on any deal from the last few years, then by newest contract.
+    recent = k[k.year_signed >= FIRST_YEAR]
+    best = recent.groupby("otc_id").apy_cap_pct.max().fillna(0)
+    newest = k.groupby("otc_id").year_signed.max()
+    rank = pd.DataFrame({"best": best, "newest": newest}).fillna({"best": 0})
+    order = {o: i for i, o in enumerate(rank.sort_values(["best", "newest"], ascending=False).index)}
 
     used, rows = set(), []
     for o, g in sorted(k.groupby("otc_id"), key=lambda kv: order.get(kv[0], 1e9)):
