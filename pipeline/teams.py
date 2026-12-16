@@ -359,7 +359,8 @@ def build(contracts, cache, fa_rows, graded, prod=None, cap=None):
         r_prev = seasons.get(done, {}).get("record")
         label, note = window(cur["record"], r_prev, cur["metrics"])
         g = graded[graded.team == t]
-        fo = g.team_score.mean() if len(g) else float("nan")
+        # dollar-weighted: a $40M deal says more about a front office than a $2M one
+        fo = float(np.average(g.team_score, weights=g.apy.clip(lower=1))) if len(g) else float("nan")
         hist = rec[rec.team == t].sort_values("season")
         nxt = cap[(cap.team == t) & (cap.season == season_now + 1) & cap.on_roster].cap.sum()
         team_cuts = sorted([v for (o, tm_), v in cuts.items() if tm_ == t], key=lambda v: -v["cap"])
@@ -371,5 +372,15 @@ def build(contracts, cache, fa_rows, graded, prod=None, cap=None):
                     "roster": cur["roster"], "dead": cur["dead"], "next_committed": nxt, "fas": fas,
                     "cuts": team_cuts, "seasons": seasons,
                     "gone": gone[gone.team == t].sort_values("unpaid_gtd", ascending=False) if len(gone) else gone})
+    # Averages of hundreds of deals all land near the middle (a B), so the
+    # Deals grade is graded on a curve: each team against the other 31.
+    sc = pd.Series({x["team"]: x["fo_score"] for x in out}).dropna()
+    rk = sc.rank(pct=True, method="average")
+    for x in out:
+        if x["team"] in rk:
+            x["fo_pct"] = float((rk[x["team"]] - 1 / (2 * len(sc))) * 100)
+            x["fo_rank"] = int(sc.rank(ascending=False, method="min")[x["team"]])
+            x["fo_grade"] = V.letter(x["fo_pct"])
+            x["fo_avg_grade"] = V.letter(x["fo_score"])
     return {"teams": out, "cap": cap, "blueprint": bp, "final4": final4, "champs": champs, "season": season_now, "done": done,
             "all": all_years, "rec": rec}

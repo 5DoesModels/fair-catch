@@ -21,8 +21,15 @@ import render  # noqa: E402
 import valuation  # noqa: E402
 
 
+NAME_FIX = {"Matt Stafford": "Matthew Stafford"}
+
+
 def analyse(cache):
     contracts = pd.read_parquet(os.path.join(cache, "contracts.parquet"))
+    # One spelling per player: "Michael Pittman, Jr." and "Michael Pittman Jr."
+    # are the same man, and he is better known by his full first name.
+    contracts["player"] = (contracts.player.str.replace(r",\s*(Jr\.|Sr\.|II|III|IV)$", r" \1", regex=True)
+                           .replace(NAME_FIX))
     players = pd.read_parquet(os.path.join(cache, "players.parquet"))
     seasons = range(fetch.FIRST_SEASON, fetch.LAST_SEASON + 1)
     ap = os.path.join(os.path.dirname(__file__), "..", "data", "all_pro.csv")

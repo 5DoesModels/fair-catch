@@ -129,7 +129,7 @@ TERMS = {
 
 # Short notes for the margins of deal and free agent pages: (key, text)
 NOTES = {
-    "tag": "Franchise tag: one year at the top-5 average for his position, or 120% of his last salary. A long-term deal must be signed by mid-July. (CBA Art. 10)",
+    "tag": "Franchise tag: one year at a price set from the top salaries at his position (the non-exclusive tag uses a five-year share-of-cap formula), or 120% of his last salary if higher. A long-term deal must be signed by mid-July. (CBA Art. 10)",
     "option": "Fifth-year option: first-round picks only, fully guaranteed once exercised, priced by Pro Bowls and playing time. (CBA Art. 7, Sec. 7)",
     "rookie_ext": "A drafted player's rookie deal can't be renegotiated until after his third regular season, so extensions start then. (CBA Art. 7)",
     "bonus": "Signing bonus counts against the cap in equal parts over the deal, five years at most; cutting him speeds up what's left. (CBA Art. 13, Sec. 6(b))",
