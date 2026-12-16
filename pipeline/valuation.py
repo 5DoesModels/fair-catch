@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 # Official league salary cap per club, in $ millions
-CAP = {2016: 155.27, 2017: 167.0, 2018: 177.2, 2019: 188.2, 2020: 198.2, 2021: 182.5,
+CAP = {2014: 133.0, 2015: 143.28, 2016: 155.27, 2017: 167.0, 2018: 177.2, 2019: 188.2, 2020: 198.2, 2021: 182.5,
        2022: 208.2, 2023: 224.8, 2024: 255.4, 2025: 279.2, 2026: 301.2}
 
 # Veteran minimum salary for players with 7+ accrued seasons, $ millions (CBA)
@@ -139,14 +139,17 @@ def classify(row):
     otc = hist[idx]["contract_type"]
     prev = hist[idx - 1] if idx > 0 else None
     prev_team = prev["team"] if prev else None
-    if otc in ("Drafted", "UDFA", "SFA", "Practice", "ERFA"):
+    # SFA is a veteran signed off the street (often after a release): a real
+    # negotiated deal unless it is at or near the minimum.
+    if otc in ("Drafted", "UDFA", "Practice", "ERFA") or (
+            otc == "SFA" and (row.apy or 0) < 1.10 * VET_MIN_7.get(int(row.year_signed), 1.0)):
         return otc, "rookie_or_min", prev_team
     if otc in ("Franchise", "Transition"):
         return otc, "tag", prev_team
     if otc == "RFA" and row.years <= 1:
         return otc, "tender", prev_team
     if otc == "Extension":
-        if prev and prev["contract_type"] in ("Drafted", "UDFA", "SFA"):
+        if prev and prev["contract_type"] in ("Drafted", "UDFA"):
             return otc, "rookie_ext", prev_team
         return otc, "re_sign", prev_team
     # UFA, RFA (multi-year), Other
@@ -206,6 +209,28 @@ def structure(row):
     return cash3, out_year
 
 
+ROOKIE_TYPES = ("Drafted", "UDFA", "Practice", "ERFA")
+
+
+def prior_signal(row):
+    """His last real veteran contract before this one: what the market said
+    he was worth last time. Returns (APY as % of that year's cap, league years ago).
+    Rookie-scale and minimum deals don't count."""
+    hist = row.contract_history
+    if hist is None or len(hist) == 0:
+        return np.nan, np.nan
+    before = [h for h in sorted(hist, key=lambda c: (c["year_signed"] or 0))
+              if h["year_signed"] and h["year_signed"] < row.year_signed and h["contract_type"] not in ROOKIE_TYPES]
+    if not before:
+        return np.nan, np.nan
+    h = before[-1]
+    y = int(h["year_signed"])
+    cap = CAP.get(y)
+    if not cap or (h["apy"] or 0) < 1.10 * VET_MIN_7.get(y, 1.0):
+        return np.nan, np.nan
+    return (h["apy"] or 0) / cap * 100, row.year_signed - y
+
+
 def prepare(contracts, players, prod):
     c = contracts.copy()
     c = c[c.year_signed >= BACKTEST_FROM - COMP_YEARS].copy()
@@ -238,6 +263,8 @@ def prepare(contracts, players, prod):
     c["proven_elite"] = [bool(i and i.get("proven_elite")) for i in info]
     rel = c.apply(release_signal, axis=1, result_type="expand")
     c["released_recent"], c["anchor_pct"] = rel[0].astype(bool), rel[1]
+    pri = c.apply(prior_signal, axis=1, result_type="expand")
+    c["prior_pct"], c["prior_ago"] = pri[0], pri[1]
     c["deal_id"] = (c.otc_id.astype(str) + "-" + c.year_signed.astype(str) + "-"
                     + c.team.str.replace("/", "-", regex=False).str.lower())
     c = c.drop_duplicates("deal_id")
@@ -317,6 +344,15 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False):
         cb = cand.draft_round.map(draft_band)
         gap = (cb - tb).abs()
         type_w = type_w * np.where(cand.deal_type == "rookie_ext", np.where(gap == 0, 1.0, np.where(gap == 1, 0.5, 0.25)), 1.0)
+    # First market deal (no earlier veteran contract): these players are paid
+    # on draft pedigree and tape as much as on stats, so lean on other first
+    # deals by players drafted in the same band.
+    if FIRST_DEAL_W < 1 and pd.isna(getattr(target, "prior_pct", np.nan)) and "prior_pct" in cand:
+        first = cand.prior_pct.isna()
+        tb = draft_band(getattr(target, "draft_round", np.nan))
+        gap = (cand.draft_round.map(draft_band) - tb).abs()
+        band_w = np.where(gap == 0, 1.0, np.where(gap == 1, 0.6, 0.35))
+        type_w = type_w * np.where(first, band_w, FIRST_DEAL_W)
     cand["weight"] = pos_w * age_w * prod_w * type_w * rec_w
     return cand[cand.weight > 0.01].sort_values("weight", ascending=False)
 
@@ -397,6 +433,9 @@ def fair_range(target, comps, growth=None):
 TOP_FLOOR_FROM = 90     # production where the top-of-market floor starts
 TOP_FLOOR_MAX_AGE = 30.5  # the floor is for players in their prime
 ANCHOR_WEIGHT = 0.30    # how much a post-release contract counts
+FIRST_DEAL_W = 0.5      # weight of veterans' later deals as comps for a first market deal
+PRIOR_WEIGHT = 0.35     # how much his last veteran contract counts
+PRIOR_FADE = 0.80       # ...fading each league year past two since it was signed
 
 
 def market_checks(t, fr):
@@ -410,6 +449,11 @@ def market_checks(t, fr):
 
     Released: if he was cut from a real veteran deal in the last two league
     years, the contract he signed afterward counts 30% (geometric blend).
+
+    Last contract: otherwise, if he has signed a veteran deal before, what
+    the market paid him then (as a share of that year's cap) counts 35%,
+    fading 20% a year once it is more than two league years old. Teams see
+    tape and medicals that box scores don't; his last price carries some of that.
     """
     lo, mid, hi = fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"]
     fr["floor"] = None
@@ -426,6 +470,13 @@ def market_checks(t, fr):
         k = (t.anchor_pct / mid) ** ANCHOR_WEIGHT
         lo, mid, hi = lo * k, mid * k, hi * k
         fr["anchor"] = t.anchor_pct
+    fr["prior"], fr["prior_w"] = None, None
+    pp = getattr(t, "prior_pct", np.nan)
+    if fr["anchor"] is None and pd.notna(pp) and pp > 0:
+        w = PRIOR_WEIGHT * PRIOR_FADE ** max(0, getattr(t, "prior_ago", 0) - 2)
+        k = (pp / mid) ** w
+        lo, mid, hi = lo * k, mid * k, hi * k
+        fr["prior"], fr["prior_w"] = pp, w
     fr["apy_pct_adj"] = fr["apy_pct_adj"] * (mid / fr["apy_pct_mid"])
     fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"] = lo, mid, hi
     return fr
@@ -484,6 +535,7 @@ def grade(target, comps, fr):
         "flex_pct_rank": round(flex, 1),
         "player_score": round(player, 1), "team_score": round(team, 1),
         "player_grade": letter(player), "team_grade": letter(team),
+        "p_struct": round(p_struct, 1), "t_struct": round(t_struct, 1), "net": round(net, 1),
         "verdict": verdict(net),
     }
 
@@ -521,7 +573,7 @@ def run(c, min_comps=5, growth=None):
                 adj = fr["apy_pct_adj"]
                 order = np.argsort(-comps.weight.values)
                 rec["comps"] = [[comps.deal_id.values[i], float(comps.weight.values[i]), float(adj[i])]
-                                for i in order[:12]]
+                                for i in order[:40]]
                 rec["dots"] = [round(float(adj[i]), 3) for i in order[:60]]
                 rec["n_comps"] = int(len(comps))
         results[t.deal_id] = rec

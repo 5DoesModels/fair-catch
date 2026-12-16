@@ -32,7 +32,7 @@ def analyse(cache):
     res = valuation.run(c, growth=growth)
     for col in ["status", "money_z", "money_ratio", "money_score", "player_score", "team_score", "player_grade",
                 "team_grade", "verdict", "n_comps", "gtd_pct_rank", "cash_pct_rank",
-                "flex_pct_rank"]:
+                "flex_pct_rank", "p_struct", "t_struct", "net"]:
         c[col] = c.deal_id.map(lambda d: res.get(d, {}).get(col))
     for k in ["apy_pct_lo", "apy_pct_mid", "apy_pct_hi", "n_eff", "spread"]:
         c["fair_" + k] = c.deal_id.map(lambda d: res.get(d, {}).get("fair", {}).get(k))
@@ -54,5 +54,8 @@ if __name__ == "__main__":
     keep = [x for x in c.columns if x not in ("season_history", "contract_history", "comps", "fair_gtd_share", "fair_years", "fair_cash3_share")]
     c[keep].to_parquet("deals.parquet")
     print(c[c.year_signed >= valuation.GRADED_FROM].status.value_counts())
-    info = render.generate(c, res, prod, players, growth, a.out, contracts)
+    import backtest  # noqa: E402
+    bt = backtest.run(c, prod, growth)
+    bt.to_parquet("backtest.parquet")
+    info = render.generate(c, res, prod, players, growth, a.out, contracts, bt=bt)
     print("wrote", info["pages"], "pages to", a.out)

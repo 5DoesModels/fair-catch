@@ -15,8 +15,11 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
+import backtest
+import charts
 import production
 import valuation as V
+import visuals as VZ
 
 SITE_NAME = "Fair Catch"
 ROOT = os.path.join(os.path.dirname(__file__), "..", "site")
@@ -75,7 +78,7 @@ def chip(verdict):
 # ------------------------------------------------------------------ layout
 def layout(title, body, active="", description=""):
     nav = [("/", "Home"), ("/positions/", "Contracts"), ("/free-agents/", "Free agents"), ("/builder/", "Deal builder"),
-           ("/methods/", "Methods")]
+           ("/track-record/", "Track record"), ("/methods/", "Methods")]
     links = "".join(
         f'<a href="{h}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t in nav)
     desc = esc(description or "Two grades for every veteran football contract: one for the player, one for the team.")
@@ -109,6 +112,8 @@ def layout(title, body, active="", description=""):
   <p>Fair Catch is a free, non-commercial project. It is not affiliated with any league, team, union or player.</p>
 </footer>
 </div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<script src="/static/charts.js" defer></script>
 </body>
 </html>
 """
@@ -156,7 +161,7 @@ def clause(title, body, note, good=False):
 
 
 # ------------------------------------------------------------------ deal page
-def deal_page(r, rec, deals, prod_lookup, url_of):
+def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None):
     cap = r.cap
     fair = rec["fair"]
     lo, mid, hi = fair["apy_pct_lo"], fair["apy_pct_mid"], fair["apy_pct_hi"]
@@ -185,12 +190,16 @@ def deal_page(r, rec, deals, prod_lookup, url_of):
     dir_word = "above" if diff >= 0 else "below"
     money_body = f"""<p><span class="money">{money(r.apy)}</span> a year is <span class="money">{pct(r.apy_pct)}</span> of the {r.year_signed} salary cap (<span class="money">${cap:.1f}M</span>). Comparable deals put a fair price at <span class="money">{money(to_m(lo))}</span> to <span class="money">{money(to_m(hi))}</span>, with the middle at <span class="money">{money(to_m(mid))}</span>.</p>
 {range_strip(r.apy_pct, lo, mid, hi, rec.get("dots", []))}
-<p class="legend">Green band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and to the {r.year_signed} market. Red line: what he signed for.</p>"""
+<p class="legend">Green band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
     if abs(diff) < 4:
         money_note = f"Right on the market. He signed within {abs(diff):.0f}% of the middle of the fair range."
     else:
         money_note = f"He signed for {abs(diff):.0f}% {dir_word} the middle of the fair range. " + VERDICT_LINE[r.verdict]
-    parts = [clause("The money", money_body, money_note, good=diff < -10)]
+    if r.money_ratio >= 2 or r.money_ratio <= 0.5:
+        money_note += (" A gap this big usually means the team saw something the stats can't: tape, medicals, scheme fit, or a young player's upside."
+                       " Read this grade as what the numbers say, not what the team knew.")
+    parts = [VZ.grade_breakdown(r), clause("The money", money_body, money_note, good=diff < -10),
+             VZ.comps_scatter(r, rec, deals, url_of)]
 
     # ---- guarantee
     g25, g50, g75 = fair["gtd_share"]
@@ -217,6 +226,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of):
         else:
             cn = "Cash comes in about evenly. Nothing unusual."
         parts.append(clause("Cash in the early years", cash_body, cn))
+        parts.append(VZ.cash_chart(r, last_season))
 
     # ---- exit
     if pd.notna(r.out_year):
@@ -243,25 +253,21 @@ def deal_page(r, rec, deals, prod_lookup, url_of):
     parts.append(clause("Length", len_body, ln))
 
     # ---- production
-    rows = []
-    for s in (r.year_signed - 1, r.year_signed - 2):
-        p = prod_lookup.get((r.gsis_id, s))
-        if p is None:
-            rows.append(f"<tr><td>{s}</td><td class='num'>&ndash;</td><td>Did not play</td></tr>")
-        else:
-            ap = {1: "First-team All-Pro", 2: "Second-team All-Pro"}.get(int(p[1]), "")
-            rows.append(f"<tr><td>{s}</td><td class='num'>{p[0]:.0f}</td><td>{ap}</td></tr>")
     grp = production.GROUP.get(r.position)
     recipe = ", ".join(f"{production.LABELS[c]} ({int(w * 100)}%)" for c, w, _ in production.RECIPES.get(grp, []))
-    prod_html = f"""<h2>Production before he signed</h2>
-<p>Production percentile at his position (0 to 100). Regular starters rank 30 to 100. The model uses <span class="money">{r.prod_pct:.0f}</span>: the last season counts 60% and the one before 40%, but a big recent season is never discounted below 92% of itself.</p>
-<div class="table-wrap"><table><thead><tr><th>Season</th><th class="num">Percentile</th><th>Honors</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<p class="small">What counts for a {esc(POS_NAME.get(r.position, r.position).lower())}: {esc(recipe)}, plus a bonus for All-Pro selections.</p>"""
+    played = r.year_signed <= last_season
+    prod_html = f"""<section class="panel reveal">
+<h2>Production, before{' and after' if played else ''} he signed</h2>
+<p>Per-game production percentile at his position, 0 to 100 (regular starters rank 30 to 100). The model priced this deal on <span class="money">{r.prod_pct:.0f}</span>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played.{' Seasons after the red line came later and did not affect the grade.' if played else ''}</p>
+{VZ.production_timeline(r, table, last_season, all_pro)}
+{VZ.since_signed(r, last_season, table)}
+<p class="small">What counts for a {esc(POS_NAME.get(r.position, r.position).lower())}: {esc(recipe)}, plus a bonus for All-Pro selections.</p>
+</section>""" + VZ.inputs_panel(r, rec)
 
     # ---- comps
     crow = []
     maxw = max(w for _, w, _ in rec["comps"]) if rec["comps"] else 1
-    for did, w, adj in rec["comps"]:
+    for did, w, adj in rec["comps"][:15]:
         c = deals.get(did)
         if c is None:
             continue
@@ -269,10 +275,10 @@ def deal_page(r, rec, deals, prod_lookup, url_of):
         crow.append(f"""<tr><td>{name}</td><td>{esc(c.team)}</td><td class="num">{c.year_signed}</td><td>{esc(V.TYPE_LABEL.get(c.deal_type, ''))}</td>
 <td class="num">{c.age:.1f}</td><td class="num">{c.prod_pct:.0f}</td><td class="num">{money(c.apy)}</td><td class="num">{pct(c.apy_pct)}</td><td class="num">{pct(adj)}</td>
 <td><span class="weight" style="width:{60 * w / maxw:.0f}px"></span></td></tr>""")
-    comps_html = f"""<h2>The comps</h2>
-<p>The {len(crow)} closest of {rec['n_comps']} comparable deals. "Adjusted" moves each deal to {esc(r.player)}'s production and to the {r.year_signed} market.</p>
+    comps_html = f"""<details class="panel"><summary><h2>The comps, deal by deal</h2></summary>
+<p>The {len(crow)} closest of {rec['n_comps']} comparable deals. "Adjusted" moves each deal to {esc(r.player)}'s production and age and to the {r.year_signed} market.</p>
 <div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th>Type</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">% cap</th><th class="num">Adjusted</th><th>Closeness</th></tr></thead>
-<tbody>{''.join(crow)}</tbody></table></div>"""
+<tbody>{''.join(crow)}</tbody></table></div></details>"""
 
     links = ""
     if isinstance(r.player_page, str) and r.player_page.startswith("http"):
@@ -314,6 +320,7 @@ def board_page(pos, g, url_of):
     body = f"""<p class="kicker">Position board</p>
 <h1>{esc(POS_NAME[pos])}</h1>
 <p class="lede">{len(g)} graded veteran deals signed {min(years)} to {max(years)}. Click any column to sort. "Fair" is the middle of the fair range as a share of the cap; "vs fair" is how far above or below it he signed.</p>
+{VZ.board_scatter(g, url_of, POS_NAME[pos].lower())}
 <div class="filters">
   <label>Signed <select id="f-year" data-filter="year"><option value="">All years</option>{yopts}</select></label>
   <label>Verdict <select id="f-verdict" data-filter="verdict"><option value="">All verdicts</option>{vopts}</select></label>
@@ -345,7 +352,7 @@ def mini_table(rows, url_of):
     return f"""<div class="table-wrap"><table><thead><tr><th>Deal</th><th class="num">APY</th><th class="num">vs fair</th><th>Verdict</th></tr></thead><tbody>{''.join(out)}</tbody></table></div>"""
 
 
-def home(graded, url_of):
+def home(graded, url_of, summary=None):
     latest = int(graded.year_signed.max())
     big = graded[graded.apy >= 5]
     cur = big[big.year_signed == latest]
@@ -358,6 +365,8 @@ def home(graded, url_of):
     body = f"""<p class="kicker">Football contracts, graded from both sides of the table</p>
 <h1>Every contract has two sides.</h1>
 <p class="lede">A deal that's great for the team is usually a bad one for the player. Fair Catch grades {len(graded):,} veteran contracts signed since {int(graded.year_signed.min())} twice, once for the player and once for the team, against the deals that comparable players actually signed.</p>
+{home_kpis(graded, summary)}
+{VZ.market_map(big[big.year_signed >= latest - 1], url_of, f"{latest - 1} and {latest}")}
 <div class="grid-2">
   <div>
     <h2>How a grade is made</h2>
@@ -386,6 +395,87 @@ def home(graded, url_of):
 <div class="pos-grid">{poslinks}</div>
 <p class="opinion">Grades are opinion and analysis, judged at signing. Deals of $5M a year and up are shown in the lists above.</p>"""
     return layout(SITE_NAME, body, active="/")
+
+
+def home_kpis(graded, summary):
+    items = [(len(graded), "int", f"{len(graded):,}", "veteran contracts graded"),
+             (graded.position.nunique(), "int", str(graded.position.nunique()), "positions, QB to long snapper")]
+    if summary:
+        pr = summary["price"]
+        items += [(round(pr["median_abs_err"] * 100), "pct", f"{pr['median_abs_err'] * 100:.0f}%",
+                   f"typical miss pricing {pr['n']:,} deals before they signed"),
+                  (round(pr["baseline_median_abs_err"] * 100), "pct", f"{pr['baseline_median_abs_err'] * 100:.0f}%",
+                   "typical miss using the position average")]
+    k = VZ.kpis(items)
+    more = '<p class="small"><a href="/track-record/">See the track record</a>: every call tested against what happened next.</p>' if summary else ""
+    return k + more
+
+
+# ------------------------------------------------------------------ track record
+def track_record_page(bt, summary, url_of):
+    pr = summary["price"]
+    kp = VZ.kpis([
+        (pr["n"], "int", f"{pr['n']:,}", "deals priced as if before they signed, 2019 to now"),
+        (round(pr["median_abs_err"] * 100), "pct", f"{pr['median_abs_err'] * 100:.0f}%", "typical miss, Fair Catch"),
+        (round(pr["baseline_median_abs_err"] * 100), "pct", f"{pr['baseline_median_abs_err'] * 100:.0f}%", "typical miss, position average"),
+        (round(pr["within20"] * 100), "pct", f"{pr['within20'] * 100:.0f}%", f"called within 20% (average: {pr['baseline_within20'] * 100:.0f}%)"),
+    ])
+    held = summary["held_up"]
+    hrows = "".join(
+        f"<tr><td>{chip(x['verdict'])}</td><td class='num'>{x['n']}</td><td class='num'>{x['prod_before']:.0f}</td>"
+        f"<td class='num'>{x['prod_after']:.0f}</td><td class='num'>{x['cut_early'] * 100:.0f}%</td>"
+        f"<td class='num'>{(x['earned'] or 0) * 100:.0f}%</td></tr>" for x in held)
+    # the big deals of the past, and how they went
+    h = bt[bt.year_signed.isin(list(backtest.HELD_UP_YEARS)) & (bt.apy >= 15)].sort_values("apy", ascending=False).head(80)
+    status_word = {"Active": "Active", "Terminated": "Released", "June 1 Terminated": "Released",
+                   "Expired": "Ran out", "Traded": "Traded"}
+    prow = []
+    for r in h.itertuples():
+        name = f'<a href="{url_of[r.deal_id]}">{esc(r.player)}</a>' if r.deal_id in url_of else esc(r.player)
+        earned = r.percent_earned * 100 if pd.notna(r.percent_earned) else float("nan")
+        prow.append(f"""<tr data-verdict="{esc(r.verdict)}"><td data-v="{esc(r.player)}">{name}<br><span class="small">{esc(r.position)} &middot; {esc(r.team)}</span></td>
+<td class="num">{r.year_signed}</td><td class="num" data-v="{r.apy:.3f}">{money(r.apy)}</td>
+<td class="num" data-v="{r.fair_mid:.3f}">{pct(r.fair_mid)}<br><span class="small">signed {pct(r.apy_pct)}</span></td>
+<td data-v="{r.money_z:.2f}">{chip(r.verdict)}</td>
+<td class="num" data-v="{r.prod_pct:.1f}">{r.prod_pct:.0f}</td><td class="num" data-v="{r.prod_after:.1f}">{r.prod_after:.0f}</td>
+<td>{esc(status_word.get(r.status, r.status or ''))}</td><td class="num" data-v="{0 if math.isnan(earned) else earned:.1f}">{'&ndash;' if math.isnan(earned) else f'{earned:.0f}%'}</td></tr>""")
+    vopts = "".join(f'<option>{v}</option>' for _, v in V.VERDICTS)
+    body = f"""<p class="kicker">Track record</p>
+<h1>Does the formula work?</h1>
+<p class="lede">The fairest test: price every deal using only the contracts signed in earlier league years, as if Fair Catch had been around the day he signed. Then compare that call with what he actually got, and with what happened next.</p>
+{kp}
+<section class="panel reveal">
+<h2>The call against the deal</h2>
+<p>Every deal of $5M a year or more since 2019. Across: the fair middle Fair Catch would have set before he signed. Up: what he actually signed for. Dots on the dashed line were called exactly. Dark dots landed inside the fair range ({pr['in_range'] * 100:.0f}% of all deals); grey dots landed outside it. The typical miss on these bigger deals was {pr['big_median_abs_err'] * 100:.0f}%, against {pr['big_baseline_median_abs_err'] * 100:.0f}% for the position average.</p>
+{VZ.track_scatter(bt, url_of)}
+</section>
+<section class="panel reveal">
+<h2>Accuracy by position</h2>
+<p>The typical miss at each position: half of all deals landed closer than this. Shorter is better. The grey bar is the simple alternative: the median deal at the position over the four previous league years.</p>
+{VZ.accuracy_by_position(summary, POSITIONS)}
+<p class="small">Kickers, punters and long snappers are easiest to price because their market is narrow. Guards and centers are hardest: box scores say little about them, so their grades lean on All-Pro picks and playing time.</p>
+</section>
+<section class="panel reveal">
+<h2>How the calls held up</h2>
+<p>For {summary['held_up_n']:,} deals signed 2019 to 2024, here is what happened next, grouped by the verdict Fair Catch would have stamped at signing.</p>
+{VZ.held_up_chart(summary)}
+<div class="table-wrap"><table><thead><tr><th>Verdict at signing</th><th class="num">Deals</th><th class="num">Production before</th><th class="num">Production after</th><th class="num">Cut early</th><th class="num">Money earned</th></tr></thead><tbody>{hrows}</tbody></table></div>
+<p><strong>What this shows, plainly.</strong> Deals stamped OVERPAID went to players whose box-score production was modest, and those players often played better after signing than before. Deals stamped BARGAIN went to players coming off strong numbers who often slipped after signing. Teams know things box scores don't, like the tape, the medical file and the scheme fit, and the market price carries that information. So read a grade as "what the numbers say this deal should cost," not as a prediction of how he'll play. Release rates were similar across every verdict, about one in four.</p>
+</section>
+<section class="panel reveal">
+<h2>The big deals, then and now</h2>
+<p>Every deal of $15M a year or more signed 2019 to 2024: the fair price Fair Catch would have set before he signed, the verdict, and what happened. Click a column to sort.</p>
+<div class="filters"><label>Verdict <select data-filter="verdict"><option value="">All verdicts</option>{vopts}</select></label><span class="small" id="f-count"></span></div>
+<div class="table-wrap"><table class="board" id="board" data-default="2" data-noun="deals"><thead><tr>
+<th data-sort="text">Player</th><th class="num" data-sort="num">Signed</th><th class="num" data-sort="num">APY</th><th class="num" data-sort="num">Fair (% cap)</th><th data-sort="num">Verdict</th>
+<th class="num" data-sort="num">Prod. before</th><th class="num" data-sort="num">Prod. after</th><th data-sort="text">Status</th><th class="num" data-sort="num">Earned</th></tr></thead>
+<tbody>{''.join(prow)}</tbody></table></div>
+<p class="small">Production after: per-game production in the first two seasons of the deal, weighted by games played (0 if he didn't play). Status and money earned from Over The Cap. Grades shown here use only earlier deals as comps, so they can differ slightly from the grade on the contract page, which uses comps from the same league year too.</p>
+</section>
+<p class="opinion">Grades and fair prices are opinion and analysis.</p>
+<script src="/static/board.js" defer></script>"""
+    return layout("Track record", body, active="/track-record/",
+                  description="How Fair Catch's fair prices compare with real contracts, and how its calls held up.")
 
 
 # ------------------------------------------------------------------ builder
@@ -520,25 +610,28 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
     a["end"] = a.apply(contract_end, axis=1)
     a = a[a.end == next_year - 1]
     bd = {r[4]: r for r in builder_data(c, prod, players, growth, next_year)["players"]}
-    rookie = set(c[c.otc_type.isin(["Drafted", "UDFA", "SFA"])].deal_id) if "otc_type" in c else set()
+    rookie = set(c[c.otc_type.isin(["Drafted", "UDFA"])].deal_id) if "otc_type" in c else set()
     pool = V.comp_pool(c)
     rows = []
     for r in a.itertuples():
         b = bd.get(r.gsis_id)
         if b is None or r.position not in POS_NAME or b[2] > 36 or b[3] < 30:
             continue
-        on_rookie = _contract_type(r) in ("Drafted", "UDFA", "SFA")
+        on_rookie = _contract_type(r) in ("Drafted", "UDFA")
         out = {"player": r.player, "position": r.position, "team": r.team, "age": b[2], "prod": b[3],
                "apy": r.apy, "rookie": on_rookie}
         from types import SimpleNamespace
         released, anchor = V.release_signal(SimpleNamespace(
             contract_history=r.contract_history, year_signed=next_year, apy=-1))
         out["released"] = released
+        prior_pct, prior_ago = V.prior_signal(SimpleNamespace(
+            contract_history=r.contract_history, year_signed=next_year))
         for kind in (("rookie_ext" if on_rookie else "re_sign"), "free_agent"):
             t = pd.Series({"deal_id": "target", "position": r.position, "year_signed": next_year,
                            "draft_round": r.draft_round,
                            "deal_type": kind, "age": b[2], "prod_pct": b[3],
-                           "released_recent": released, "anchor_pct": anchor, "proven_elite": b[5]})
+                           "released_recent": released, "anchor_pct": anchor, "proven_elite": b[5],
+                           "prior_pct": prior_pct, "prior_ago": prior_ago})
             comps = V.comp_weights(t, pool)
             if len(comps) < 5:
                 comps = V.comp_weights(t, pool, age_bw=5.0, prod_bw=V.PROD_BW * 1.5)
@@ -615,7 +708,7 @@ def builder_data(c, prod, players, growth, next_year):
 
 
 # ------------------------------------------------------------------ main
-def generate(c, res, prod, players, growth, out, contracts=None):
+def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     if os.path.exists(out):
         shutil.rmtree(out)
     os.makedirs(out)
@@ -636,18 +729,23 @@ def generate(c, res, prod, players, growth, out, contracts=None):
     prod_lookup = {(g, s): (pp, ap) for g, s, pp, ap in
                    prod[["gsis_id", "season", "production_pct", "all_pro"]].itertuples(index=False)}
 
+    table = V.season_table(prod)
+    last_season = int(prod.season.max())
+    all_pro = {(g, s): int(a) for g, s, a in prod[["gsis_id", "season", "all_pro"]].itertuples(index=False) if a}
     for r in graded.itertuples():
         write(out, url_of[r.deal_id].strip("/") + "/index.html",
-              deal_page(r, res[r.deal_id], deals, prod_lookup, url_of))
+              deal_page(r, res[r.deal_id], deals, prod_lookup, url_of, table, last_season, all_pro))
+    summary = backtest.summarize(bt) if bt is not None and len(bt) else None
+    if summary:
+        write(out, "track-record/index.html", track_record_page(bt, summary, url_of))
 
     for pos, _ in POSITIONS:
         g = graded[graded.position == pos]
         if len(g):
             write(out, f"positions/{slug(pos)}/index.html", board_page(pos, g, url_of))
     write(out, "positions/index.html", positions_index(graded))
-    write(out, "index.html", home(graded, url_of))
+    write(out, "index.html", home(graded, url_of, summary))
 
-    last_season = int(prod.season.max())
     next_year = max(V.CAP) + 1
     meta = {"next_year": next_year, "last_cap": V.CAP[max(V.CAP)], "cap_guess": V.CAP[max(V.CAP)],
             "last_season": last_season, "in_progress": last_season >= next_year - 1 and date.today().month >= 8,
