@@ -110,6 +110,11 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
 
 
 ACC = {}
+try:
+    import json as _json, os as _os
+    NOTES = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "data", "player_notes.json")))
+except FileNotFoundError:
+    NOTES = {}
 
 
 def length_table(x, mid, fr, smart_yrs):
@@ -131,6 +136,151 @@ def length_table(x, mid, fr, smart_yrs):
             f"A one-year prove-it deal pays less per year than a long commitment, so once the length is known, this is the number to hold it to. "
             + (f"Tested on past free agents, the typical miss was {ACC['fa_blind_miss'] * 100:.0f}% before the length was known and {ACC['fa_known_miss'] * 100:.0f}% once it was." if ACC.get('fa_blind_miss') else "") + "</p>"
             f"<div class='facts'>{''.join(cells)}</div>")
+
+
+def _prod_words(p):
+    if p >= 90:
+        return "elite, one of the very best at his position"
+    if p >= 80:
+        return "Pro Bowl level"
+    if p >= 65:
+        return "a clearly above-average starter"
+    if p >= 45:
+        return "a solid, middle-of-the-pack starter"
+    if p >= 25:
+        return "below the typical starter"
+    return "a backup-level number"
+
+
+def summary_box(x, meta, curves, table, deals):
+    """Plain-English summary at the top of a free agent's page, for fans who
+    just want the short version: what he should get, why, and what moves it."""
+    cap = meta["cap_guess"]
+    m = lambda p: p * cap / 100
+    last = x["player"].split()[-1]
+    team = x["team"].split("/")[-1]
+    pos_word = POS_NAME.get(x["position"], x["position"]).lower()
+    fa = (x["detail"].get("free_agent") or {}).get("fr")
+    st = (x["detail"].get("stay") or {}).get("fr")
+    if not fa:
+        return ""
+
+    def price_line(fr, label):
+        c = [m(v) for v in zones(fr)]
+        return (f"<div class='sum-price'><h3>{label}</h3>"
+                f"<p class='sum-mid'><span class='money'>{money(m(fr['apy_pct_mid']))}</span> a year</p>"
+                f"<ul><li><strong>Fair:</strong> <span class='money'>{money(c[1])}</span> to <span class='money'>{money(c[2])}</span></li>"
+                f"<li><strong>Good deal for the team:</strong> under <span class='money'>{money(c[1])}</span></li>"
+                f"<li><strong>Leans his way:</strong> <span class='money'>{money(c[2])}</span> to <span class='money'>{money(c[3])}</span></li>"
+                f"<li><strong>Overpay:</strong> over <span class='money'>{money(c[3])}</span></li></ul></div>")
+
+    prices = ""
+    if st:
+        prices += price_line(st, f"If he stays with the {esc(team)}")
+    prices += price_line(fa, "If he hits the open market")
+
+    # production, in words
+    pf = V.production_for(table, x["gsis"], meta["next_year"], long=(x["position"] == "QB"))
+    played = [sd for sd in pf["seasons"][:2] if sd["rate"] is not None]
+    seasons_txt = " and ".join(f"{sd['season']} ({sd['games']} of {sd['of']} games{', season still going' if sd['season'] == meta['last_season'] and meta['in_progress'] else ''})" for sd in played)
+    prod_p = (f"<p><strong>Production {x['prod']:.0f} out of 100.</strong> That means he played better per game than about "
+              f"{x['prod']:.0f}% of {pos_word}s, which is {_prod_words(round(x['prod']))}. It comes from his per-game play in "
+              f"{seasons_txt or 'his recent seasons'}{', with the latest season counting most' if len(played) > 1 else ''}.</p>") if x["prod"] > 0 else ""
+
+    up, down, risks = [], [], []
+    for n in (NOTES.get(x["gsis"]) or {}).get("risks", []):
+        risks.append(f'{esc(n["text"])} (<a href="{esc(n["source"])}" rel="noopener">{esc(n["source_name"])}</a>)')
+    if x["prod"] >= 70:
+        up.append(f"His play. Production {x['prod']:.0f} puts him near the top of his position, and that's the biggest driver of the price.")
+    elif x["prod"] < 40:
+        down.append(f"His play. Production {x['prod']:.0f} is below most starters, and that's the biggest driver of the price.")
+    curve = curves.get(x["position"])
+    if curve:
+        peak = curve["peak"]
+        if x["age"] < peak - 0.5:
+            up.append(f"His age. He's {x['age']:.0f}, and {pos_word}s usually peak around {peak}, so his best years should still be ahead or just starting.")
+        elif x["age"] >= peak + 1.5:
+            down.append(f"His age. He's {x['age']:.0f}, past the usual {pos_word} peak of {peak}, so teams expect him to slip over a long deal.")
+        else:
+            up.append(f"His age. At {x['age']:.0f} he's right at the usual {pos_word} peak, so teams are paying for his prime.")
+    if pf["chronic"] and pf.get("star_exempt"):
+        risks.append("He missed big parts of two of the last three seasons. Because he plays at a star level when healthy, his yearly price isn't cut for it: "
+                     "teams have kept paying stars like him near the top of the market.")
+    elif pf["chronic"]:
+        down.append("Injuries. He missed 30% or more of a season hurt in two of the last three years, so his number is trimmed for that pattern.")
+    elif pf["availability"] < 0.85:
+        down.append(f"Missed time. He was out hurt for about {(1 - pf['availability']) * 100:.0f}% of games over his last three seasons. "
+                    "One injury alone doesn't cut his price, but teams will ask about it.")
+    elif pf["availability"] >= 0.95 and len(played) == 2 and sum(sd["games"] for sd in played) >= 0.85 * sum(sd["of"] for sd in played):
+        up.append("Health. He's barely missed a game, so there's no injury discount.")
+    if x.get("scarce", 1) > 1:
+        up.append(f"Few like him. He's one of the top {O.SCARCE_TOP} {pos_word}s in this free agent class, and the best ones draw the most bidders "
+                  f"(about +{(x['scarce'] - 1) * 100:.0f}% on the open market).")
+    if fa.get("floor"):
+        up.append("Star floor. A proven star in his prime isn't priced far below the top deal at his position.")
+    if fa.get("anchor"):
+        down.append("He was recently released, and the deal he signed after that counts toward his price.")
+    elif fa.get("prior"):
+        now_pct = fa["apy_pct_mid"]
+        (up if fa["prior"] > now_pct else down).append(
+            f"His last contract. His last veteran deal was {fa['prior']:.1f}% of the cap, and teams lean on that number a little.")
+    if x.get("tag") and (x.get("times_tagged") or x["tag"] <= 1.3 * m(fa["apy_pct_mid"])):
+        up.append(f"The franchise tag. The {esc(team)} can keep him for one year at about {money(x['tag'])}, which gives them leverage either way.")
+
+    def lis(items):
+        return "".join(f"<li>{i}</li>" for i in items)
+    drivers = ""
+    if up or down:
+        drivers = ("<div class='sum-drivers'>"
+                   + (f"<div><h3>Pushes his price up</h3><ul>{lis(up)}</ul></div>" if up else "")
+                   + (f"<div><h3>Pulls his price down</h3><ul>{lis(down)}</ul></div>" if down else "")
+                   + "</div>")
+
+    protect = ""
+    if risks:
+        g25, g50, g75 = fa["gtd_share"]
+        protect = (f"<div class='sum-risk'><h3>What a team should protect against</h3><ul>{lis(risks)}</ul>"
+                   f"<p>These don't lower his fair yearly price. They change how the deal should be built: less guaranteed at signing "
+                   f"(toward the low end of comparable deals, about {g25:.0f}% of the total), per-game roster bonuses so he's paid for the games he plays, "
+                   f"and guarantees that become locked in one year at a time.</p></div>")
+
+    # the bottom line
+    fa_mid = m(fa["apy_pct_mid"])
+    fc = [m(v) for v in zones(fa)]
+    bottom = []
+    if st:
+        st_mid = m(st["apy_pct_mid"])
+        gap = (fa_mid - st_mid) / fa_mid
+        if gap > 0.05:
+            bottom.append(f"If the {esc(team)} keep him at around {money(st_mid)}, they're getting a discount of about {gap * 100:.0f}% "
+                          f"against the open market, because no other team gets to bid.")
+        elif gap < -0.05:
+            names = [deals[d].player for d, _ in (x["detail"]["stay"].get("comps") or [])[:6] if d in deals]
+            names = list(dict.fromkeys(names))[:2]
+            like = f", like {esc(' and '.join(names))}," if names else ""
+            if x.get("rookie"):
+                bottom.append(f"He's coming off his rookie deal ({money(x['apy'])} a year). Keeping him would cost the {esc(team)} about {money(st_mid)}, "
+                              f"more than the open market's {money(fa_mid)}. Teams extending their own players coming off rookie deals{like} have paid a premium "
+                              f"so the player never reaches free agency" + (", while open-market prices for a player with his injury history run lower." if pf["chronic"] and not pf.get("star_exempt") else "."))
+            else:
+                bottom.append(f"Keeping him would cost the {esc(team)} about {money(st_mid)}, a bit more than the open market's {money(fa_mid)}. "
+                              f"Teams re-signing their own players{like} have often paid a premium to avoid losing them.")
+        else:
+            bottom.append(f"Staying or leaving, his price is about the same: around {money(fa_mid)} a year.")
+    bottom.append(f"If your team signs him in free agency, {money(fc[1])} to {money(fc[2])} a year is fair. "
+                  f"Under {money(fc[1])} is a win for your team; over {money(fc[3])} means your team is overpaying"
+                  + (", which happens most with the top names in a class, where the highest bidder wins." if x.get("scarce", 1) > 1 else "."))
+
+    return f"""<section class="panel summary reveal">
+<p class="kicker">The short version</p>
+<h2>What {esc(last)} should get, in plain English</h2>
+<div class="sum-prices">{prices}</div>
+{prod_p}
+{drivers}
+{protect}
+<p class="sum-bottom"><strong>Bottom line:</strong> {' '.join(bottom)}</p>
+<p class="small">Opinion and analysis, from comparable deals. The details are below. <a href="/guide/">How it works</a>.</p>
+</section>"""
 
 
 def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
@@ -171,7 +321,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
              f'<a class="button" href="/free-agents/{x["slug"]}/brief/">Printable negotiation brief</a></p>')
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
-    body = head + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
+    body = head + summary_box(x, meta, curves, table, deals) + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
                   description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
 
@@ -224,7 +374,8 @@ def math_panel(x, meta, table):
                     f"<td class='num'>{sd['rate']:.0f}</td><td class='num'>{sd['games']} of {sd['of']}</td>"
                     f"<td class='num'>{dict(zip([s['season'] for s, _ in use], [w for _, w in use]))[sd['season']] * 100:.0f}%</td>"
                     f"<td class='num'><strong>{ww / den * 100:.0f}%</strong></td></tr>")
-    chronic = " He was out hurt for 30%+ of a season in two of the last three, so the number is trimmed for availability." if pf["chronic"] else ""
+    chronic = (" He was out hurt for 30%+ of a season in two of the last three. He's elite per game in two of his last three seasons, so, like other stars, he isn't trimmed for it." if pf.get("star_exempt")
+               else " He was out hurt for 30%+ of a season in two of the last three, so the number is trimmed for availability." if pf["chronic"] else "")
     reach_txt = (" One of his last two seasons was cut short (under half the games), so the season before that counts too: one injury shouldn't define him."
                  if reach else "")
     cap = meta["cap_guess"]

@@ -212,9 +212,12 @@
     // the floor fades out between TOP_FLOOR_FADE_FROM and TOP_FLOOR_FADE_TO (valuation.market_checks)
     var ageK = P.TOP_FLOOR_FADE_TO ? Math.min(1, Math.max(0, (P.TOP_FLOOR_FADE_TO - t.age) / (P.TOP_FLOOR_FADE_TO - P.TOP_FLOOR_FADE_FROM)))
       : (t.age <= P.TOP_FLOOR_MAX_AGE ? 1 : 0);
-    if (t.prod >= P.TOP_FLOOR_FROM && t.elite && ageK > 0) {
-      var floor = ageK * (0.70 + 0.20 * (t.prod - P.TOP_FLOOR_FROM) / (100 - P.TOP_FLOOR_FROM)) * ceilingRaw;
-      if (floor > mid) { k = floor / mid; lo *= k; hi = Math.max(hi * k, floor); mid = floor; notes.push("Top of the market: a proven star's fair middle can't fall below " + floor.toFixed(1) + "% of the cap."); }
+    var ramp = P.TOP_FLOOR_RAMP ? Math.min(1, Math.max(0, (t.prod - (P.TOP_FLOOR_FROM - P.TOP_FLOOR_RAMP)) / P.TOP_FLOOR_RAMP)) : (t.prod >= P.TOP_FLOOR_FROM ? 1 : 0);
+    if (ramp > 0 && t.elite && ageK > 0) {
+      var floor = ageK * ramp * (0.70 + 0.20 * Math.max(0, t.prod - P.TOP_FLOOR_FROM) / (100 - P.TOP_FLOOR_FROM)) * ceilingRaw;
+      if (floor > mid) { k = floor / mid; lo *= k; hi = Math.max(hi * k, floor); mid = floor;
+        spread = Math.min(spread, P.MIN_SPREAD); lo = Math.max(lo, mid * Math.exp(-0.675 * spread)); hi = Math.min(hi, mid * Math.exp(0.675 * spread));
+        notes.push("Top of the market: a proven star's fair middle can't fall below " + floor.toFixed(1) + "% of the cap."); }
     }
     var anchored = false;
     if (t.anchor != null && t.anchor > 0) {
