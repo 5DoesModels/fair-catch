@@ -26,6 +26,7 @@ VET_MIN_7 = {2018: 1.015, 2019: 1.03, 2020: 1.05, 2021: 1.075, 2022: 1.12,
              2023: 1.165, 2024: 1.21, 2025: 1.255, 2026: 1.30}
 
 GRADED_FROM = 2022
+BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
 RECENCY = 0.70  # a comp from one league year earlier counts 70%
 PROD_BW = 10       # production closeness: comps 10 points apart count ~60%
@@ -207,7 +208,7 @@ def structure(row):
 
 def prepare(contracts, players, prod):
     c = contracts.copy()
-    c = c[c.year_signed >= GRADED_FROM - COMP_YEARS].copy()
+    c = c[c.year_signed >= BACKTEST_FROM - COMP_YEARS].copy()
     cls = c.apply(classify, axis=1, result_type="expand")
     c["otc_type"], c["deal_type"], c["prev_team"] = cls[0], cls[1], cls[2]
 
@@ -273,12 +274,30 @@ def draft_band(r):
 
 def comp_pool(c):
     return c[c.deal_type.isin(["rookie_ext", "free_agent", "re_sign"])
-             & ~c.is_minimum & c.age.notna() & c.prod_pct.notna()]
+             & ~c.is_minimum & c.age.notna() & c.prod_pct.notna() & (c.prod_pct > 0)]
 
 
-def comp_weights(target, pool, age_bw=2.5, prod_bw=None):
+def fair_for(t, pool, growth, prior_only=False, min_comps=5):
+    """Comps and fair range for one target. Returns (comps, fair, widened) or None."""
+    comps = comp_weights(t, pool, prior_only=prior_only)
+    widened = False
+    if len(comps) < min_comps:
+        # rare ages or roles: loosen age and production closeness once
+        comps = comp_weights(t, pool, age_bw=5.0, prod_bw=PROD_BW * 1.5, prior_only=prior_only)
+        widened = True
+    if len(comps) < min_comps:
+        return None
+    return comps, market_checks(t, fair_range(t, comps, growth)), widened
+
+
+def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False):
+    """prior_only: use only deals from earlier league years (the backtest's
+    "as if we'd published it before he signed" mode)."""
     y = target.year_signed
-    m = (pool.year_signed <= y) & (pool.year_signed > y - COMP_YEARS) & (pool.deal_id != target.deal_id)
+    if prior_only:
+        m = (pool.year_signed < y) & (pool.year_signed >= y - COMP_YEARS)
+    else:
+        m = (pool.year_signed <= y) & (pool.year_signed > y - COMP_YEARS) & (pool.deal_id != target.deal_id)
     m &= pool.position.isin([target.position, SIBLINGS.get(target.position, target.position)])
     cand = pool[m].copy()
     if cand.empty:
@@ -489,17 +508,11 @@ def run(c, min_comps=5, growth=None):
             # signing (a return from retirement, a long injury): nothing to grade on
             rec["status"] = "NO_DATA"
         else:
-            comps = comp_weights(t, pool)
-            widened = False
-            if len(comps) < min_comps:
-                # rare ages or roles: loosen age and production closeness once
-                comps = comp_weights(t, pool, age_bw=5.0, prod_bw=PROD_BW * 1.5)
-                widened = True
-            if len(comps) < min_comps:
+            got = fair_for(t, pool, growth, min_comps=min_comps)
+            if got is None:
                 rec["status"] = "THIN"
             else:
-                fr = fair_range(t, comps, growth)
-                fr = market_checks(t, fr)
+                comps, fr, widened = got
                 rec["widened"] = widened
                 g = grade(t, comps, fr)
                 rec.update(g)

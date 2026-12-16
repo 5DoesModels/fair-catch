@@ -14,7 +14,7 @@ import sys
 import urllib.request
 
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
-FIRST_SEASON = 2016
+FIRST_SEASON = 2014
 LAST_SEASON = 2026
 
 
