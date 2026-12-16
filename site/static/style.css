@@ -441,3 +441,7 @@ td.call { min-width: 16em; }
 .sum-drivers ul { margin: 0; padding-left: 18px; }
 .sum-drivers li { margin-bottom: 6px; }
 .sum-bottom { margin-top: 14px; padding: 10px 12px; background: rgba(138,132,120,.12); border-radius: 6px; }
+.sum-risk { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--v-tf); background: rgba(199,120,62,.07); border-radius: 0 6px 6px 0; }
+.sum-risk h3 { font-size: 15px; margin: 0 0 4px; }
+.sum-risk ul { margin: 0 0 6px; padding-left: 18px; }
+.sum-risk p { margin: 0; }

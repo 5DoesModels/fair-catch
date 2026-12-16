@@ -110,6 +110,11 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
 
 
 ACC = {}
+try:
+    import json as _json, os as _os
+    NOTES = _json.load(open(_os.path.join(_os.path.dirname(__file__), "..", "data", "player_notes.json")))
+except FileNotFoundError:
+    NOTES = {}
 
 
 def length_table(x, mid, fr, smart_yrs):
@@ -182,7 +187,9 @@ def summary_box(x, meta, curves, table, deals):
               f"{x['prod']:.0f}% of {pos_word}s, which is {_prod_words(round(x['prod']))}. It comes from his per-game play in "
               f"{seasons_txt or 'his recent seasons'}{', with the latest season counting most' if len(played) > 1 else ''}.</p>") if x["prod"] > 0 else ""
 
-    up, down = [], []
+    up, down, risks = [], [], []
+    for n in (NOTES.get(x["gsis"]) or {}).get("risks", []):
+        risks.append(f'{esc(n["text"])} (<a href="{esc(n["source"])}" rel="noopener">{esc(n["source_name"])}</a>)')
     if x["prod"] >= 70:
         up.append(f"His play. Production {x['prod']:.0f} puts him near the top of his position, and that's the biggest driver of the price.")
     elif x["prod"] < 40:
@@ -196,7 +203,10 @@ def summary_box(x, meta, curves, table, deals):
             down.append(f"His age. He's {x['age']:.0f}, past the usual {pos_word} peak of {peak}, so teams expect him to slip over a long deal.")
         else:
             up.append(f"His age. At {x['age']:.0f} he's right at the usual {pos_word} peak, so teams are paying for his prime.")
-    if pf["chronic"]:
+    if pf["chronic"] and pf.get("star_exempt"):
+        risks.append("He missed big parts of two of the last three seasons. Because he plays at a star level when healthy, his yearly price isn't cut for it: "
+                     "teams have kept paying stars like him near the top of the market.")
+    elif pf["chronic"]:
         down.append("Injuries. He missed 30% or more of a season hurt in two of the last three years, so his number is trimmed for that pattern.")
     elif pf["availability"] < 0.85:
         down.append(f"Missed time. He was out hurt for about {(1 - pf['availability']) * 100:.0f}% of games over his last three seasons. "
@@ -226,6 +236,14 @@ def summary_box(x, meta, curves, table, deals):
                    + (f"<div><h3>Pulls his price down</h3><ul>{lis(down)}</ul></div>" if down else "")
                    + "</div>")
 
+    protect = ""
+    if risks:
+        g25, g50, g75 = fa["gtd_share"]
+        protect = (f"<div class='sum-risk'><h3>What a team should protect against</h3><ul>{lis(risks)}</ul>"
+                   f"<p>These don't lower his fair yearly price. They change how the deal should be built: less guaranteed at signing "
+                   f"(toward the low end of comparable deals, about {g25:.0f}% of the total), per-game roster bonuses so he's paid for the games he plays, "
+                   f"and guarantees that become locked in one year at a time.</p></div>")
+
     # the bottom line
     fa_mid = m(fa["apy_pct_mid"])
     fc = [m(v) for v in zones(fa)]
@@ -243,7 +261,7 @@ def summary_box(x, meta, curves, table, deals):
             if x.get("rookie"):
                 bottom.append(f"He's coming off his rookie deal ({money(x['apy'])} a year). Keeping him would cost the {esc(team)} about {money(st_mid)}, "
                               f"more than the open market's {money(fa_mid)}. Teams extending their own players coming off rookie deals{like} have paid a premium "
-                              f"so the player never reaches free agency" + (", while open-market prices for a player with his injury history run lower." if pf["chronic"] else "."))
+                              f"so the player never reaches free agency" + (", while open-market prices for a player with his injury history run lower." if pf["chronic"] and not pf.get("star_exempt") else "."))
             else:
                 bottom.append(f"Keeping him would cost the {esc(team)} about {money(st_mid)}, a bit more than the open market's {money(fa_mid)}. "
                               f"Teams re-signing their own players{like} have often paid a premium to avoid losing them.")
@@ -259,6 +277,7 @@ def summary_box(x, meta, curves, table, deals):
 <div class="sum-prices">{prices}</div>
 {prod_p}
 {drivers}
+{protect}
 <p class="sum-bottom"><strong>Bottom line:</strong> {' '.join(bottom)}</p>
 <p class="small">Opinion and analysis, from comparable deals. The details are below. <a href="/guide/">How it works</a>.</p>
 </section>"""
@@ -355,7 +374,8 @@ def math_panel(x, meta, table):
                     f"<td class='num'>{sd['rate']:.0f}</td><td class='num'>{sd['games']} of {sd['of']}</td>"
                     f"<td class='num'>{dict(zip([s['season'] for s, _ in use], [w for _, w in use]))[sd['season']] * 100:.0f}%</td>"
                     f"<td class='num'><strong>{ww / den * 100:.0f}%</strong></td></tr>")
-    chronic = " He was out hurt for 30%+ of a season in two of the last three, so the number is trimmed for availability." if pf["chronic"] else ""
+    chronic = (" He was out hurt for 30%+ of a season in two of the last three. He's elite per game in two of his last three seasons, so, like other stars, he isn't trimmed for it." if pf.get("star_exempt")
+               else " He was out hurt for 30%+ of a season in two of the last three, so the number is trimmed for availability." if pf["chronic"] else "")
     reach_txt = (" One of his last two seasons was cut short (under half the games), so the season before that counts too: one injury shouldn't define him."
                  if reach else "")
     cap = meta["cap_guess"]

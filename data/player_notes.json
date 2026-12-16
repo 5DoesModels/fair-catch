@@ -1,0 +1,12 @@
+{
+  "_about": "Hand-written, sourced notes on things the numbers can't see (off-field issues, current injuries). Keyed by gsis id. Shown in the short-version box on free agent pages as a protection note, never used in the price.",
+  "00-0039075": {
+    "player": "Puka Nacua",
+    "risks": [
+      {"text": "Out for the rest of the 2026 season after surgery on his right knee (MCL), with a PCL sprain and turf toe; a 4 to 5 month recovery.",
+       "source": "https://rotowire.com/football/headlines/puka-nacua-injury-reinstated-from-suspension-653269", "source_name": "RotoWire"},
+      {"text": "Suspended three games in November 2026 under the personal conduct policy, after several off-field incidents this year.",
+       "source": "https://www.cbssports.com/nfl/news/agents-take-puka-nacua-predicament-where-future-rams-stands/", "source_name": "CBS Sports"}
+    ]
+  }
+}

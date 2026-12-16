@@ -75,6 +75,8 @@ QB_SEASON_W = (0.75, 0.25)  # quarterbacks: the market pays for last season, so 
 ELITE_RATE = 88            # per-game percentile that counts as elite for the top-of-market rule
 CHRONIC_SHARE = 0.70       # a season under 70% of games played counts as a missed-time season
 CHRONIC_SEASONS = 2        # ...and 2 of the last 3 makes an injury history
+STAR_NO_TRIM = True        # no availability trim for a star (elite in 2 of the last 3 seasons)
+STAR_MIN_GAMES = 6
 
 
 def season_table(prod):
@@ -128,12 +130,20 @@ def production_for(table, g, y, long=False):
     avail = 1 - sum(sd["hurt"] for sd in career) / sum(sd["of"] for sd in career)
     missed = sum(1 for sd in career if sd["hurt"] > (1 - CHRONIC_SHARE) * sd["of"])
     chronic = len(career) >= 2 and missed >= CHRONIC_SEASONS
-    prod = quality * (0.70 + 0.30 * avail) if chronic else quality
     # elite in both seasons, playing at least half of each: a proven top player
     proven = all(sd["rate"] is not None and sd["rate"] >= ELITE_RATE and sd["games"] >= 0.5 * sd["of"]
                  for sd in seasons[:2])
+    # A star with an injury history: elite per game in at least two of his last
+    # three seasons (6+ games each). Teams have paid these players near the top
+    # of the market anyway and protected themselves in the deal's structure
+    # (roster bonuses, guarantees that vest a year at a time), so the yearly
+    # price isn't trimmed for availability. See the 2026 Puka Nacua review.
+    star = sum(1 for sd in seasons if sd["rate"] is not None and sd["rate"] >= ELITE_RATE
+               and sd["games"] >= STAR_MIN_GAMES) >= 2
+    prod = quality * (0.70 + 0.30 * avail) if chronic and not (STAR_NO_TRIM and star) else quality
+    proven = proven or (STAR_NO_TRIM and chronic and star)
     return {"prod_pct": round(prod, 1), "quality": round(quality, 1), "availability": round(avail, 3),
-            "chronic": chronic, "proven_elite": proven, "seasons": seasons}
+            "chronic": chronic, "star_exempt": bool(chronic and STAR_NO_TRIM and star), "proven_elite": proven, "seasons": seasons}
 
 
 # ---------------------------------------------------------- classification
@@ -669,7 +679,9 @@ def fair_range(target, comps, growth=None):
     }
 
 
-TOP_FLOOR_FROM = 90     # production where the top-of-market floor starts
+TOP_FLOOR_FROM = 90     # production where the top-of-market floor is at full strength
+TOP_FLOOR_RAMP = 5.0    # ...phasing in from 85
+FLOOR_SPREAD = MIN_SPREAD  # spread when the floor sets the price
 TOP_FLOOR_MAX_AGE = 30.5  # the floor is for players in their prime
 TOP_FLOOR_FADE_FROM = 30.0  # when TOP_FLOOR_FADE_TO is set, the floor fades between these ages
 TOP_FLOOR_FADE_TO = 33.0
@@ -686,7 +698,7 @@ def market_checks(t, fr):
 
     Top of market: comps can't see that the best players at a position get
     the richest deals. For a proven star (elite in each of his last two
-    seasons, 30 or younger) with production 90 or more, the middle of the range is at
+    seasons, 30 or younger) with production 90 or more (phasing in from 85), the middle of the range is at
     least 70% (at 90) to 90% (at 100) of the richest comparable deal's share
     of the cap, as signed.
 
@@ -706,13 +718,21 @@ def market_checks(t, fr):
         age_k = float(np.clip((TOP_FLOOR_FADE_TO - t.age) / (TOP_FLOOR_FADE_TO - TOP_FLOOR_FADE_FROM), 0, 1))
     else:
         age_k = 1.0 if t.age <= TOP_FLOOR_MAX_AGE else 0.0
-    if t.prod_pct >= TOP_FLOOR_FROM and getattr(t, "proven_elite", False) and age_k > 0:
-        f = age_k * (0.70 + 0.20 * (t.prod_pct - TOP_FLOOR_FROM) / (100 - TOP_FLOOR_FROM))
+    # phases in over the 5 production points below TOP_FLOOR_FROM, so a
+    # fraction of a point can't swing the price by millions
+    ramp = float(np.clip((t.prod_pct - (TOP_FLOOR_FROM - TOP_FLOOR_RAMP)) / TOP_FLOOR_RAMP, 0, 1)) if TOP_FLOOR_RAMP else float(t.prod_pct >= TOP_FLOOR_FROM)
+    if ramp > 0 and getattr(t, "proven_elite", False) and age_k > 0:
+        f = age_k * ramp * (0.70 + 0.20 * max(0.0, t.prod_pct - TOP_FLOOR_FROM) / (100 - TOP_FLOOR_FROM))
         floor = f * fr["ceiling_raw"]
         if floor > mid:
             k = floor / mid
             lo, mid, hi = lo * k, floor, max(hi * k, floor)
             fr["floor"] = floor
+            if FLOOR_SPREAD:
+                # priced off the top of the market, where deals sit close
+                # together, not off the wider spread of the comps below him
+                fr["spread"] = min(fr["spread"], FLOOR_SPREAD)
+                lo, hi = max(lo, mid * math.exp(-0.5 * fr["spread"] * 1.35)), min(hi, mid * math.exp(0.5 * fr["spread"] * 1.35))
     fr["anchor"] = None
     if getattr(t, "released_recent", False) and pd.notna(getattr(t, "anchor_pct", np.nan)) and t.anchor_pct > 0:
         k = (t.anchor_pct / mid) ** ANCHOR_WEIGHT
