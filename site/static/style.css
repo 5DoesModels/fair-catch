@@ -330,3 +330,42 @@ nav.years a { font: 13px var(--mono); padding: 3px 9px; border: 1px solid var(--
 nav.years a:hover { background: rgba(194,154,18,.16); }
 nav.years a[aria-current] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .team-card .letters { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+
+/* ---------- round 4: tabs, calls, tag, guide, landing ---------- */
+nav.tabs { display: flex; flex-wrap: wrap; gap: 0; margin: 22px 0 0; border-bottom: 2px solid var(--ink); }
+nav.tabs a { font: 600 15px var(--sans); padding: 9px 16px 8px; text-decoration: none; border: 2px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; margin-bottom: -2px; color: var(--ink-2); }
+nav.tabs a:hover { color: var(--red); }
+nav.tabs a[aria-selected="true"] { color: var(--ink); background: var(--paper); border-color: var(--ink); border-bottom: 2px solid var(--paper); }
+.tabpanels { padding-top: 6px; }
+.tabpanels:not(.js) .tabpanel::before { content: attr(data-label); display: block; font: 600 13px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--red); margin: 28px 0 4px; }
+.chip.call-cut { color: #fff; background: var(--red); border-color: var(--red); }
+.chip.call-june { color: var(--red); border-color: var(--red); }
+.chip.call-keep { color: var(--ink); border-color: var(--ink); }
+.chip.call-stuck { color: var(--ink-2); border: 1px dashed var(--ink-2); }
+.chip.call-none { color: var(--ink-3); border-color: var(--line); }
+table.cuts td { vertical-align: top; }
+table.cuts td:last-child { min-width: 240px; }
+.gold-t { color: var(--v-fair); font-weight: 600; }
+.v-tf-t { color: var(--v-bar); font-weight: 600; }
+.v-fair-t { color: var(--v-fair); }
+.v-pf-t { color: var(--v-over); }
+ol.steps { padding-left: 22px; }
+ol.steps li { margin: 4px 0; }
+.paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 18px 0; }
+.path { display: block; padding: 18px 18px 14px; border: 2px solid var(--ink); border-radius: 6px; background: rgba(255,252,244,.85); text-decoration: none; transition: transform .15s, box-shadow .15s; }
+.path:hover { transform: translateY(-3px); box-shadow: 0 7px 0 -2px var(--ink); color: var(--ink); }
+.path .who { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--red); }
+.path h3 { margin: 4px 0 6px; font-family: var(--serif); }
+.path p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.hero { padding: 26px 0 10px; }
+.hero h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.08; margin: 6px 0 12px; }
+.hero .lede { font-size: 19px; max-width: 760px; }
+.how { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; counter-reset: how; }
+.how > div { padding: 12px 14px; border-left: 3px solid var(--red); background: rgba(255,252,244,.7); }
+.how b { display: block; font-family: var(--serif); font-size: 18px; }
+dl.glossary dt { font-family: var(--serif); font-weight: 700; font-size: 18px; margin-top: 16px; }
+dl.glossary dd { margin: 2px 0 0; max-width: 760px; }
+.team-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-pick a { font: 13px var(--mono); padding: 3px 9px; border: 1px solid var(--line); border-radius: 14px; text-decoration: none; background: rgba(255,252,244,.8); }
+.team-pick a:hover { background: rgba(194,154,18,.16); }
+table.cuts td.num, table.cuts td.num .small { white-space: nowrap; }

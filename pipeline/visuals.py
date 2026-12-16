@@ -10,6 +10,7 @@ import pandas as pd
 
 import charts as C
 import valuation as V
+import war as W
 
 
 def _m(v):
@@ -130,7 +131,9 @@ def production_timeline(r, table, last_season, all_pro, show_split=True):
         else:
             rp, pp, gm, sg = row
             v = float(rp) if pd.notna(rp) else (float(pp) if pd.notna(pp) else None)
-            tip = f"{s}{ap}|Per-game production {v:.0f}|{int(gm)} of {int(sg)} games" if v is not None else f"{s}|{int(gm)} games"
+            wv = W.get(r.gsis_id, s)
+            wt = f"|WAR {wv:.1f}" if wv is not None else ""
+            tip = f"{s}{ap}|Per-game production {v:.0f}|{int(gm)} of {int(sg)} games{wt}" if v is not None else f"{s}|{int(gm)} games{wt}"
             series.append((str(s), v, tip))
         if s == r.year_signed - 1 and show_split:
             split = len(series) - 1
@@ -163,6 +166,39 @@ def since_signed(r, last_season, table):
   <div><span>Production since</span><b class="money">{q}</b><em>vs {r.prod_pct:.0f} going in</em></div>
   <div><span>Games since</span><b class="money">{games}</b><em>of {of} possible</em></div>
 </div>"""
+
+
+def war_panel(r, last_season):
+    """Wins: what he gave the season before, what the deal pays for, and
+    what he's given since."""
+    before = W.get(r.gsis_id, r.year_signed - 1)
+    paid = W.wins_paid(r.apy_pct, r.year_signed, r.position)
+    price = W.win_price_m(r.year_signed)
+    yrs = int(r.years) if pd.notna(r.years) else 1
+    since = [(s, W.get(r.gsis_id, s)) for s in range(r.year_signed, min(last_season, r.year_signed + yrs - 1) + 1)]
+    since = [(s, w if w is not None else 0.0) for s, w in since]
+    full = [w for s, w in since if s < last_season or len(since) == 1]
+    avg = float(np.mean([w for _, w in since])) if since else None
+    if paid is None:
+        return ""
+    if avg is None:
+        read = "No seasons played on the deal yet."
+    elif avg >= paid * 1.15:
+        read = f"He's given more wins than the deal pays for, about {avg:.1f} a season against {paid:.1f}."
+    elif avg >= paid * 0.85:
+        read = f"He's given about what the deal pays for: {avg:.1f} wins a season against {paid:.1f}."
+    else:
+        read = f"He's given fewer wins than the deal pays for: {avg:.1f} a season against {paid:.1f}."
+    return f"""<div class="facts">
+  <div><span>WAR the season before</span><b class="money">{W.fmt(before)}</b><em>{r.year_signed - 1}, wins above replacement</em></div>
+  <div><span>Wins the deal pays for</span><b class="money">{paid:.1f}</b><em>a year, at {_m(price)} a win in {r.year_signed}</em></div>
+  <div><span>WAR a season since</span><b class="money">{W.fmt(avg)}</b><em>{len(since)} season{'s' if len(since) != 1 else ''} on the deal{', latest still in progress' if since and since[-1][0] == last_season else ''}</em></div>
+</div>
+<p class="small">{esc_txt(read)} <a href="/guide/#war">What WAR means here</a>.</p>"""
+
+
+def esc_txt(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;")
 
 
 def inputs_panel(r, rec):

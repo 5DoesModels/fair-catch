@@ -176,7 +176,7 @@ def cut_math(contracts, season):
         gtd = sum(float(s.get("guaranteed_salary") or 0) for s in fut.values())
         dead = pro + gtd
         dead_post = float(fut[nxt].get("prorated_bonus") or 0) + float(fut[nxt].get("guaranteed_salary") or 0)
-        out[(r.otc_id, fut[nxt]["team"])] = {"player": r.player, "position": r.position, "cap": cap, "dead": dead,
+        out[(r.otc_id, fut[nxt]["team"])] = {"player": r.player, "position": r.position, "gsis": r.gsis_id, "cap": cap, "dead": dead,
                                              "save": cap - dead, "save_post": cap - dead_post,
                                              "years_left": len(fut)}
     return out
@@ -370,5 +370,5 @@ def build(contracts, cache, fa_rows, graded, prod=None):
                     "roster": cur["roster"], "dead": cur["dead"], "next_committed": nxt, "fas": fas,
                     "cuts": team_cuts, "seasons": seasons,
                     "gone": gone[gone.team == t].sort_values("unpaid_gtd", ascending=False) if len(gone) else gone})
-    return {"teams": out, "blueprint": bp, "final4": final4, "champs": champs, "season": season_now, "done": done,
+    return {"teams": out, "cap": cap, "blueprint": bp, "final4": final4, "champs": champs, "season": season_now, "done": done,
             "all": all_years, "rec": rec}

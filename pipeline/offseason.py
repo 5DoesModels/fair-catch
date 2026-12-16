@@ -1,0 +1,222 @@
+"""Offseason tools: franchise tag prices, the scarcity premium for the best
+free agents in a class, and the cut-or-keep decision.
+
+All three answer the same question a front office asks every March: what
+does this player cost, what is he worth, and what else could the money buy?
+"""
+import math
+
+import numpy as np
+import pandas as pd
+
+import valuation as V
+import war as W
+
+# ------------------------------------------------------------------ franchise tag
+# The tag groups positions more broadly than Fair Catch does: every lineman
+# shares one number, and kickers and punters share one.
+TAG_GROUP = {"QB": "QB", "RB": "RB", "FB": "RB", "WR": "WR", "TE": "TE",
+             "LT": "OL", "LG": "OL", "C": "OL", "RG": "OL", "RT": "OL",
+             "ED": "DE", "IDL": "DT", "LB": "LB", "CB": "CB", "S": "S", "K": "K/P", "P": "K/P"}
+TAG_LABEL = {"QB": "Quarterback", "RB": "Running back", "WR": "Wide receiver", "TE": "Tight end",
+             "OL": "Offensive line", "DE": "Defensive end", "DT": "Defensive tackle", "LB": "Linebacker",
+             "CB": "Cornerback", "S": "Safety", "K/P": "Kicker / punter"}
+# The league's announced 2026 non-exclusive franchise tags ($M), reported by
+# NBC Sports / Pro Football Talk. Next year's tag rolls these forward.
+TAG_2026 = {"QB": 43.895, "RB": 14.293, "WR": 27.298, "TE": 15.045, "OL": 25.773, "DE": 24.434,
+            "DT": 27.127, "LB": 26.865, "CB": 21.161, "S": 20.149, "K/P": 6.649}
+TAG_SOURCE = "https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nfl-announces-franchise-tag-transition-tag-values-for-2026"
+TAG_BASE_YEAR = 2026
+
+
+def _tag_share(cap, group, year):
+    """The tag formula's share of the cap: the five biggest cap numbers in the
+    group for each of the five prior league years, each as a share of that
+    year's cap, averaged. Edge rushers are listed as DE or LB depending on
+    the team's scheme, so those two move together."""
+    pos = [p for p, g in TAG_GROUP.items() if g == group]
+    if group in ("DE", "LB"):
+        pos = [p for p, g in TAG_GROUP.items() if g in ("DE", "LB")]
+    n = 10 if group in ("DE", "LB") else 5
+    vals = []
+    for y in range(year - 5, year):
+        x = cap[(cap.season == y) & cap.position.isin(pos)].cap.nlargest(n)
+        if len(x) and y in V.CAP:
+            vals.append(x.mean() / V.CAP[y])
+    return float(np.mean(vals)) if vals else None
+
+
+def tag_prices(cap, year):
+    """Estimated non-exclusive franchise tag for `year`, as % of the cap.
+    The league's 2026 numbers carried forward by how much the five-year top
+    of each group moved. The tag also can't be less than 120% of his own
+    cap number the year before (see player_tag)."""
+    cap = cap.drop_duplicates(["season", "otc_id"])
+    out = {}
+    for g, base in TAG_2026.items():
+        now, then = _tag_share(cap, g, year), _tag_share(cap, g, TAG_BASE_YEAR)
+        base_pct = base / V.CAP[TAG_BASE_YEAR] * 100
+        out[g] = base_pct * (now / then if now and then else 1.0)
+    return out
+
+
+def tagged_before(contract_history, year):
+    """How many straight years he's been tagged by now (0, 1, 2)."""
+    tags = sorted({int(h["year_signed"]) for h in (contract_history if contract_history is not None else [])
+                   if h.get("contract_type") == "Franchise" and h.get("year_signed")})
+    n, y = 0, year - 1
+    while y in tags:
+        n, y = n + 1, y - 1
+    return n
+
+
+def player_tag(x, tags, prev_cap_m, times, cap_m):
+    """His tag price in $M: the position number, or 120% of last year's cap
+    number if that's more. A second straight tag is 120% of the first, a
+    third 144% (or the quarterback tag, if more)."""
+    g = TAG_GROUP.get(x["position"])
+    if g is None:
+        return None
+    base = tags[g] * cap_m / 100
+    if times >= 2:
+        return max(1.44 * (prev_cap_m or 0), tags["QB"] * cap_m / 100)
+    return max(base, 1.2 * (prev_cap_m or 0))
+
+
+def tag_read(price_m, fa_mid_m, fa_hi_m, stay_mid_m):
+    """When does tagging make sense? The tag is one guaranteed year with no
+    long-term risk. It's a good tool when one year at the tag price costs no
+    more than his yearly value on the open market."""
+    if price_m is None or not fa_mid_m:
+        return None, ""
+    r = price_m / fa_mid_m
+    if r <= 1.0:
+        return "Tag works", "The tag costs no more than his open-market price for one year, with no long-term risk. A strong tag candidate."
+    if r <= 1.2:
+        return "Tag to buy time", "A little over his market price, but it holds his rights while the two sides work on a long deal."
+    return "Tag is too pricey", "The tag pays well above his market price. A long-term deal, or letting him test the market, costs less."
+
+
+# ------------------------------------------------------------------ scarcity
+SCARCE_TOP = 3        # the best few free agents at a position
+SCARCE_MAX = 1.15
+
+
+def scarcity(bt):
+    """How much more the best free agents at a position sign for than the
+    model's fair price, compared with everyone else. Measured on the backtest:
+    rank each open-market deal by production within its position and year,
+    then compare the median gap to the fair price for the top 3 with the rest."""
+    if bt is None or not len(bt):
+        return {"factor": 1.0, "top": float("nan"), "rest": float("nan"), "n": 0}
+    b = bt[(bt.deal_type == "free_agent") & bt.fair_mid.notna() & (bt.fair_mid > 0)].copy()
+    b["rk"] = b.groupby(["position", "year_signed"]).prod_pct.rank(ascending=False, method="first")
+    b["gap"] = np.log(b.apy_pct / b.fair_mid)
+    top = float(b[b.rk <= SCARCE_TOP].gap.median())
+    rest = float(b[b.rk > SCARCE_TOP].gap.median())
+    f = float(np.clip(math.exp(top - rest), 1.0, SCARCE_MAX))
+    return {"factor": f, "top": top, "rest": rest, "n": int((b.rk <= SCARCE_TOP).sum()), "n_rest": int((b.rk > SCARCE_TOP).sum())}
+
+
+def apply_scarcity(rows, factor):
+    """Marks the top 3 by production at each position in the class and lifts
+    their open-market range."""
+    by = {}
+    for x in rows:
+        by.setdefault(x["position"], []).append(x)
+    for pos, xs in by.items():
+        xs.sort(key=lambda x: -x["prod"])
+        for i, x in enumerate(xs):
+            x["class_rank"] = i + 1
+            x["class_n"] = len(xs)
+            x["scarce"] = factor if i < SCARCE_TOP and factor > 1 else 1.0
+            if x["scarce"] > 1:
+                x["free_agent_base"] = x["free_agent"]
+                x["free_agent"] = tuple(v * x["scarce"] for v in x["free_agent"])
+                d = x["detail"].get("free_agent")
+                if d:
+                    for k in ("apy_pct_lo", "apy_pct_mid", "apy_pct_hi"):
+                        d["fr"][k] = d["fr"][k] * x["scarce"]
+    return rows
+
+
+# ------------------------------------------------------------------ cut or keep
+FILLIN_PROD = 50      # a starting-level veteran a team can sign to replace him
+FILLIN_AGE = 28
+
+
+def open_market(pos, age, prod, year, pool, growth, elite=False, draft_round=None):
+    """His fair open-market APY (% of cap) at this age and production."""
+    t = pd.Series({"deal_id": "target", "position": pos, "year_signed": year, "draft_round": draft_round,
+                   "deal_type": "free_agent", "age": age, "prod_pct": prod, "released_recent": False,
+                   "anchor_pct": None, "proven_elite": elite, "prior_pct": None, "prior_ago": None})
+    comps = V.comp_weights(t, pool)
+    if len(comps) < 5:
+        comps = V.comp_weights(t, pool, age_bw=5.0, prod_bw=V.PROD_BW * 1.5)
+    if len(comps) < 5:
+        return None
+    return V.market_checks(t, V.fair_range(t, comps, growth))["apy_pct_mid"]
+
+
+def cut_decisions(team, bd, pool, growth, next_year, cap_m):
+    """Adds his value, the fill-in cost and a call to each of a team's big
+    cap hits for next season."""
+    fill_cache = {}
+    price = W.win_price_m(next_year - 1)
+    for x in team["cuts"]:
+        b = bd.get(x.get("gsis"))
+        x["call"], x["why"] = None, ""
+        pos = x["position"]
+        if pos not in fill_cache:
+            fp = open_market(pos, FILLIN_AGE, FILLIN_PROD, next_year, pool, growth)
+            fill_cache[pos] = (fp * cap_m / 100 if fp else None, W.wins_for_prod(pos, FILLIN_PROD))
+        x["fill_cost"], x["fill_war"] = fill_cache[pos]
+        if b is None or b[3] is None or b[3] < 1:
+            x["value"], x["war"] = None, None
+            x["call"], x["cls"] = "Can't value yet", "call-none"
+            x["why"] = "Too few recent snaps to measure."
+            continue
+        age, prod = b[2], b[3]   # builder ages are already next season's
+        v = open_market(pos, age, prod, next_year, pool, growth, elite=bool(b[5]))
+        x["age"], x["prod"] = age, prod
+        x["value"] = v * cap_m / 100 if v else None
+        x["war"] = W.wins_for_prod(pos, prod)
+        if x["value"] is None or x["fill_cost"] is None or price is None:
+            x["call"], x["cls"] = "Can't value yet", "call-none"
+            continue
+        x["surplus"] = x["value"] - x["cap"]
+        dw = (x["fill_war"] or 0) - (x["war"] or 0)          # wins gained (+) or lost (-) by swapping him out
+        x["net"] = x["save"] - x["fill_cost"] + dw * price
+        x["net_post"] = x["save_post"] - x["fill_cost"] + dw * price
+        lost = -dw
+        if x["net"] > 1.0:
+            x["call"], x["cls"] = "Cut", "call-cut"
+            x["why"] = (f"Cutting saves {_m(x['save'])}. A starting-level fill-in costs about {_m(x['fill_cost'])}"
+                        + (f" and gives back {lost:.1f} wins" if lost > 0.05 else "")
+                        + f". The team comes out about {_m(x['net'])} ahead.")
+        elif x["net_post"] > 1.0:
+            x["call"], x["cls"] = "Cut after June 1", "call-june"
+            x["why"] = f"Only works as a June 1 release, which spreads the dead money and saves {_m(x['save_post'])} next year."
+        elif x["surplus"] >= -0.10 * x["cap"]:
+            x["call"], x["cls"] = "Keep", "call-keep"
+            x["why"] = f"He's worth about {_m(x['value'])} on the open market, close to or above his {_m(x['cap'])} cap hit."
+        elif x["save"] <= 0 and x["save_post"] <= 0:
+            x["call"], x["cls"] = "Stuck: keep", "call-stuck"
+            x["why"] = f"Paid more than he's worth ({_m(x['value'])}), but the guarantees mean cutting him costs more than keeping him."
+        elif x["save"] <= 0:
+            x["call"], x["cls"] = "Stuck: keep", "call-stuck"
+            x["why"] = (f"Paid more than he's worth ({_m(x['value'])}). Only a June 1 release saves anything ({_m(x['save_post'])}), "
+                        "and that isn't enough to replace what he gives.")
+        else:
+            x["call"], x["cls"] = "Trade or rework", "call-stuck"
+            x["why"] = (f"Paid more than he's worth ({_m(x['value'])} vs a {_m(x['cap'])} cap hit), but after dead money and a fill-in, "
+                        "cutting him doesn't come out ahead. A trade or a pay cut is the better move.")
+    return team
+
+
+def _m(v):
+    if v is None:
+        return "-"
+    s = "-" if v < 0 else ""
+    v = abs(v)
+    return f"{s}${v:,.1f}M" if v >= 1 else f"{s}${v * 1000:,.0f}K"

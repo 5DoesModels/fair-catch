@@ -9,6 +9,8 @@ import charts as C
 import teams as TM
 import valuation as V
 import visuals as VZ
+import war as W
+import offseason as O
 from render import (POS_NAME, POSITIONS, chip, esc, layout, money, pct, slug, write)
 
 Z_FAIR = 0.497   # money score 34-66: FAIR
@@ -133,12 +135,43 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
 <p>How production changes with age for a {esc(POS_NAME.get(pos, pos).lower())}, from every player who played two seasons in a row (0 = the peak, at {peak}). He's {x['age']:.0f}, {where}. If he follows the usual curve his production goes {proj_txt}. The smart length is the years before he's expected to slip more than 12 points, kept within what comparable deals ran.</p>
 {C.age_curve(curve['level'], x['age'], yrs, pos_label=POS_NAME.get(pos, pos), aria='Age curve for the position')}
 <p class="small">Players who get cut after a bad year drop out of the data, so curves like this flatter older players a little. That's why the smart length stays on the short side.</p></section>"""
+    wins_html = fa_wins_tag(x, meta)
     links = f'<p><a class="button" href="/builder/?player={esc(x["player"])}">Open him in the deal builder</a></p>'
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
-    body = head + scen + age_html + prod_html + links
+    body = head + scen + wins_html + age_html + prod_html + links
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
                   description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
+
+
+def fa_wins_tag(x, meta):
+    cap = meta["cap_guess"]
+    ly = meta["last_season"]
+    proj = W.wins_for_prod(x["position"], x["prod"])
+    fa_mid = x["free_agent"][1]
+    paid = W.wins_paid(fa_mid, meta["next_year"] - 1, x["position"])
+    scarce = ""
+    if x.get("scarce", 1) > 1:
+        scarce = (f"<p><strong>&#9733; Top {O.SCARCE_TOP} at his position in this class</strong> (number {x['class_rank']} of {x['class_n']} by production). "
+                  f"The best free agents at a position draw the most bidders, so his open-market price includes a {(x['scarce'] - 1) * 100:.0f}% premium, "
+                  f"measured on past classes. Without it the middle would be {money(x['free_agent_base'][1] * cap / 100)}.</p>")
+    tag = ""
+    if x.get("tag"):
+        times = x.get("times_tagged", 0)
+        tt = {0: "", 1: " He was tagged last year, so a second tag costs 120% of his last salary.",
+              2: " He's been tagged two years running, so a third tag costs 144% or the quarterback tag."}.get(min(times, 2), "")
+        tag = f"""<h3>The franchise tag</h3>
+<p>Tagging him would cost about <span class="money">{money(x['tag'])}</span> for one year, against an open-market middle of <span class="money">{money(fa_mid * cap / 100)}</span>.{tt}
+<strong>{esc(x.get('tag_label', ''))}.</strong> {esc(x.get('tag_text', ''))} <a href="/free-agents/#franchise-tag">How the tag works</a>.</p>"""
+    return f"""<section class="panel reveal"><h2>Wins, the top of the class, and the tag</h2>
+<div class="facts">
+  <div><span>WAR {ly}</span><b class="money">{W.fmt(x.get('war_last'))}</b><em>wins above replacement{', season in progress' if meta['in_progress'] else ''}</em></div>
+  <div><span>WAR {ly - 1}</span><b class="money">{W.fmt(x.get('war_prev'))}</b><em>the season before</em></div>
+  <div><span>Projected WAR</span><b class="money">{W.fmt(proj)}</b><em>a full season at production {x['prod']:.0f}</em></div>
+  <div><span>Wins the fair price buys</span><b class="money">{W.fmt(paid)}</b><em>at {money(W.win_price_m(meta['next_year'] - 1))} a win</em></div>
+</div>
+<p class="small">{'He projects to give more wins than his fair price pays for.' if proj is not None and paid is not None and proj > paid * 1.1 else 'His projected wins and his fair price line up.' if proj is not None and paid is not None and proj >= paid * 0.9 else 'His fair price pays for more wins than his production projects to give: the market pays some players for upside or position.' if proj is not None and paid is not None else ''} <a href="/guide/#war">What WAR means here</a>.</p>
+{scarce}{tag}</section>"""
 
 
 # ------------------------------------------------------------------ teams
@@ -192,6 +225,23 @@ def _year_nav(t, year, now):
     return f'<nav class="years" aria-label="Season">{"".join(links)}</nav>'
 
 
+def team_war(ro, year):
+    """WAR of the players on a team's roster that season."""
+    rows = []
+    for r in ro.itertuples():
+        w = W.get(r.gsis_id, year) if isinstance(r.gsis_id, str) else None
+        rows.append((r, w))
+    total = sum(w for _, w in rows if w)
+    return total, sorted([x for x in rows if x[1]], key=lambda x: -x[1])
+
+
+def tabs(items, default):
+    """items: [(id, label, html)]. Without JavaScript every panel shows, one after another."""
+    nav = "".join(f'<a role="tab" href="#{i}" data-tab="{i}"{" aria-selected=\"true\"" if i == default else ""}>{esc(l)}</a>' for i, l, _ in items)
+    panels = "".join(f'<section class="tabpanel" id="{i}" role="tabpanel" data-label="{esc(l)}">{h}</section>' for i, l, h in items)
+    return f'<nav class="tabs" role="tablist" aria-label="Team sections">{nav}</nav><div class="tabpanels" data-default="{default}">{panels}</div><script src="/static/tabs.js" defer></script>'
+
+
 def team_page(t, T, url_of, fa_url, year=None):
     now = T["season"]
     year = year or now
@@ -204,65 +254,86 @@ def team_page(t, T, url_of, fa_url, year=None):
     bg, bscore = S["grade"]
     chk = blueprint_chart([(label, v, lo, hi, med, ok) for k, label, v, lo, hi, med, ok in S["checks"]])
     ro = S["roster"]
+    twar, wrows = team_war(ro, year)
+    wmap = {r.otc_id: w for r, w in wrows}
     grp = ro.groupby("position").cap.sum().sort_values(ascending=False)
     bars = [{"label": p, "value": float(v), "part": float(ro[(ro.position == p) & ro.own].cap.sum()),
              "tip": f"{POS_NAME.get(p, p)}|{money(v)} ({100 * v / capy:.1f}% of cap)|Drafted here: {money(float(ro[(ro.position == p) & ro.own].cap.sum()))}"}
             for p, v in grp.items() if p in POS_NAME]
     spend_svg = C.columns(bars, ylabel="Cap hits, $M", aria="Cap spending by position")
     top_rows = "".join(f"<tr><td>{esc(r.player)}</td><td>{esc(r.position)}</td><td class='num'>{money(r.cap)}</td>"
-                       f"<td class='num'>{100 * r.cap / capy:.1f}%</td><td>{'Drafted here' if r.own else ''}{' &middot; rookie deal' if r.rookie else ''}</td></tr>"
-                       for r in ro.head(12).itertuples())
+                       f"<td class='num'>{100 * r.cap / capy:.1f}%</td><td class='num'>{W.fmt(wmap.get(r.otc_id))}</td><td>{'Drafted here' if r.own else ''}{' &middot; rookie deal' if r.rookie else ''}</td></tr>"
+                       for r in ro.head(15).itertuples())
+    price = W.win_price_m(year)
+    games = W.STATE["games"].get(year, 17)
+    full = games >= 16
+    war_rows = "".join(f"<tr><td>{esc(r.player)}</td><td>{esc(r.position)}</td><td class='num'>{w:.1f}</td><td class='num'>{money(r.cap)}</td>"
+                       f"<td>{'rookie deal' if r.rookie else ''}</td></tr>" for r, w in wrows[:10])
+    rookie_war = sum(w for r, w in wrows if r.rookie)
     head = f"""<p class="kicker"><a href="/teams/">Teams</a> &middot; {year}</p>
 <div class="deal-head"><div><h1>{esc(t['city'])} {esc(t['team'])}</h1>
 <p class="lede">{year}: {rtxt}. {esc(S['result'])}.{(' <strong>' + esc(t['window']) + '.</strong> ' + esc(t['window_note'])) if is_now else ''}</p></div>
 <div class="stamps">{_stamp('Build', bg)}{_stamp('Deals', t['fo_grade']) if is_now else ''}</div></div>
-{_year_nav(t, year, now)}
-<dl class="terms">
+{_year_nav(t, year, now)}"""
+    terms = f"""<dl class="terms">
   <div><dt>{year} cap on the roster</dt><dd>{money(m['spent'])}</dd></div>
+  <div><dt>Roster WAR</dt><dd>{twar:.1f}</dd></div>
   <div><dt>Highest-paid QB</dt><dd>{esc(m['qb_name'])}</dd></div>
   <div><dt>QB cap hit</dt><dd>{m['qb_pct']:.1f}%</dd></div>
   <div><dt>On players they drafted</dt><dd>{m['own_share']:.0f}%</dd></div>
-  <div><dt>Build grade</dt><dd>{bg} ({sum(1 for c in S['checks'] if c[-1])}/{len(S['checks'])})</dd></div>
   {f"<div><dt>Committed for {now + 1}</dt><dd>{money(t['next_committed'])}</dd></div>" if is_now else ''}
 </dl>"""
-    parts = [head]
-    if is_now:
-        fas = sorted(t["fas"], key=lambda x: -x["stay"][1] if x.get("stay") else 0)
-        capn = V.CAP[max(V.CAP)]
-        fa_rows = "".join(
-            f"<tr><td><a href='{fa_url(x)}'>{esc(x['player'])}</a></td><td>{esc(x['position'])}</td><td class='num'>{x['age']:.1f}</td><td class='num'>{x['prod']:.0f}</td>"
-            f"<td class='num'>{money(x['stay'][1] * capn / 100) if x.get('stay') else '&ndash;'}</td></tr>" for x in fas[:15])
-        parts.append(f"""<section class="panel reveal"><h2>This offseason</h2>{offseason_advice(t, T['blueprint'])}
-{'<h3>Their own free agents</h3><div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">Fair to re-sign</th></tr></thead><tbody>' + fa_rows + '</tbody></table></div>' if fa_rows else ''}
-</section>""")
-        parts.append(cut_section(t, now))
-        parts.append(gone_section(t, now))
-    parts.append(f"""<section class="panel reveal"><h2>Built like a winner?</h2>
-<p>Each row compares the {year} roster with the middle half of the final-four teams since {TM.FIRST} (gold band, with the median marked). The dot is this team: inside the band is a check. Build grade: {bg}.</p>
-{chk}</section>
-<section class="panel reveal"><h2>Where the money went in {year}</h2>
+    war_html = f"""<section class="panel reveal"><h2>Wins above replacement</h2>
+<p>Add up every player's <a href="/guide/#war">WAR</a> and you get what this roster gave above a team of minimum-salary fill-ins, which would win about 3 games in 17. This roster: <span class="money">{twar:.1f}</span> WAR{', so far this season' if not full else ''}, so about <span class="money">{3.0 * games / 17 + twar:.1f}</span> wins expected{(' against ' + str(int(rec['w'])) + ' actual') if rec else ''}. Players on rookie deals gave <span class="money">{rookie_war:.1f}</span> of it.</p>
+<div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">WAR</th><th class="num">Cap hit</th><th></th></tr></thead><tbody>{war_rows}</tbody></table></div>
+<p class="small">A win above replacement cost about {money(price)} in {year} on the open market. WAR is spread across positions the way the market pays them, so it's a guide, not a box score.</p></section>"""
+    build_html = f"""<section class="panel reveal"><h2>Built like a winner?</h2>
+<p>Each row compares the {year} roster with the middle half of the final-four teams since {TM.FIRST} (gold band, with the median marked). The dot is this team: inside the band is a check. Build grade: {bg} ({sum(1 for c in S['checks'] if c[-1])} of {len(S['checks'])} checks).</p>
+{chk}</section>"""
+    money_html = f"""<section class="panel reveal"><h2>Where the money went in {year}</h2>
 <p>Cap hits by position for players on the roster. The red part went to players the team drafted. Dead money for players who'd left isn't in the free data, so totals run below the cap.</p>
 {spend_svg}
-<div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">Cap hit</th><th class="num">% of cap</th><th></th></tr></thead><tbody>{top_rows}</tbody></table></div></section>""")
-    if is_now:
-        hist = t["history"]
-        series = [(str(int(r.season)), float(r.pct * 100), f"{int(r.season)}|{int(r.w)}-{int(r.l)}|Point diff {int(r.diff):+d}|"
-                   + ("Won the title" if r.champion else TM.RESULT.get(int(r.reached), "")))
-                  for r in hist.itertuples()]
-        parts.append(f'<section class="panel reveal"><h2>Results since {TM.FIRST}</h2>{C.line(series, ylabel="Win %", aria="Win percentage by season")}'
-                     f'<p class="small">Click a year above to see how that season\'s roster was built.</p></section>')
-        g = t["deals"].sort_values("team_score", ascending=False)
-        def deal_rows(df):
-            return "".join(f"<tr><td><a href='{url_of[r.deal_id]}'>{esc(r.player)}</a><br><span class='small'>{esc(r.position)} &middot; {r.year_signed}</span></td>"
-                           f"<td class='num'>{money(r.apy)}</td><td><span class='stamp sm team'><span class='grade'>{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td></tr>"
-                           for r in df.itertuples() if r.deal_id in url_of)
-        best, worst = deal_rows(g[g.apy >= 3].head(6)), deal_rows(g[g.apy >= 3].tail(6).iloc[::-1])
-        parts.append(f"""<div class="grid-2"><div><h2>Best deals they signed</h2><div class="table-wrap"><table><tbody>{best}</tbody></table></div></div>
-<div><h2>Worst deals they signed</h2><div class="table-wrap"><table><tbody>{worst}</tbody></table></div></div></div>""")
-    parts.append('<p class="opinion">Team reads and grades are opinion and analysis. Cap figures from Over The Cap via nflverse.</p>')
-    title = f"{t['city']} {t['team']}" + ("" if is_now else f" {year}")
-    return layout(title, "".join(parts), active="/teams/",
-                  description=f"How the {t['team']} roster was built in {year}.")
+<div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">Cap hit</th><th class="num">% of cap</th><th class="num">WAR</th><th></th></tr></thead><tbody>{top_rows}</tbody></table></div></section>"""
+    if not is_now:
+        body = head + terms + tabs([("overview", "Overview", war_html), ("roster", "Roster & cap", money_html + build_html)], "overview")
+        body += '<p class="opinion">Team reads and grades are opinion and analysis. Cap figures from Over The Cap via nflverse.</p>'
+        return layout(f"{t['city']} {t['team']} {year}", body, active="/teams/", description=f"How the {t['team']} roster was built in {year}.")
+
+    # ---- current season
+    fas = sorted(t["fas"], key=lambda x: -x["stay"][1] if x.get("stay") else 0)
+    capn = V.CAP[max(V.CAP)]
+    fa_rows = "".join(
+        f"<tr><td><a href='{fa_url(x)}'>{esc(x['player'])}</a></td><td>{esc(x['position'])}</td><td class='num'>{x['age']:.1f}</td><td class='num'>{W.fmt(x.get('war_last'))}</td>"
+        f"<td class='num'>{money(x['stay'][1] * capn / 100) if x.get('stay') else '&ndash;'}</td>"
+        f"<td class='num'>{money(x['tag']) if x.get('tag') else '&ndash;'}<br><span class='small'>{esc(x.get('tag_label') or '')}</span></td></tr>" for x in fas[:15])
+    fa_html = (f"""<section class="panel reveal"><h2>Their own free agents</h2>
+<p>Players whose deals run out after {now}: what a fair re-signing costs, and what the <a href="/free-agents/#franchise-tag">franchise tag</a> would cost for one year.</p>
+<div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">Age</th><th class="num">WAR {now}</th><th class="num">Fair to re-sign</th><th class="num">Tag</th></tr></thead><tbody>{fa_rows}</tbody></table></div></section>""" if fa_rows else "")
+    advice = f'<section class="panel reveal"><h2>This offseason</h2>{offseason_advice(t, T["blueprint"])}<p class="small">See the <a href="#offseason">Offseason</a> tab for their free agents and who to cut or keep.</p></section>'
+    hist = t["history"]
+    series = [(str(int(r.season)), float(r.pct * 100), f"{int(r.season)}|{int(r.w)}-{int(r.l)}|Point diff {int(r.diff):+d}|"
+               + ("Won the title" if r.champion else TM.RESULT.get(int(r.reached), "")))
+              for r in hist.itertuples()]
+    results = (f'<section class="panel reveal"><h2>Results since {TM.FIRST}</h2>{C.line(series, ylabel="Win %", aria="Win percentage by season")}'
+               f'<p class="small">Pick a year at the top to see how that season\'s roster was built.</p></section>')
+    g = t["deals"].sort_values("team_score", ascending=False)
+
+    def deal_rows(df):
+        return "".join(f"<tr><td><a href='{url_of[r.deal_id]}'>{esc(r.player)}</a><br><span class='small'>{esc(r.position)} &middot; {r.year_signed}</span></td>"
+                       f"<td class='num'>{money(r.apy)}</td><td><span class='stamp sm team'><span class='grade'>{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td></tr>"
+                       for r in df.itertuples() if r.deal_id in url_of)
+    best, worst = deal_rows(g[g.apy >= 3].head(6)), deal_rows(g[g.apy >= 3].tail(6).iloc[::-1])
+    deals_html = f"""<section class="panel reveal"><h2>Their deals, graded</h2><p>The team's side of every veteran deal they've signed since {V.GRADED_FROM}, averaged: <strong>{esc(t['fo_grade'])}</strong>.</p><div class="grid-2"><div><h3>Best deals they signed</h3><div class="table-wrap"><table><tbody>{best}</tbody></table></div></div>
+<div><h3>Worst deals they signed</h3><div class="table-wrap"><table><tbody>{worst}</tbody></table></div></div></div></section>"""
+    body = head + terms + tabs([
+        ("overview", "Overview", advice + war_html),
+        ("roster", "Roster & cap", money_html + build_html + gone_section(t, now)),
+        ("offseason", f"{now + 1} offseason", cut_section(t, now) + fa_html),
+        ("history", "History", results + deals_html),
+    ], "overview")
+    body += '<p class="opinion">Team reads and grades are opinion and analysis. Cap figures from Over The Cap via nflverse.</p>'
+    return layout(f"{t['city']} {t['team']}", body, active="/teams/",
+                  description=f"How the {t['team']} roster is built, what it's worth in wins, and who to keep, cut or tag in {now + 1}.")
 
 
 def _sv(v):
@@ -274,25 +345,28 @@ def _sv(v):
 def cut_section(t, now):
     rows = []
     for x in t["cuts"][:15]:
-        if x["cap"] < 2:
+        if x["cap"] < 2 or not x.get("call"):
             continue
-        if x["save"] >= max(2.0, 0.5 * x["cap"]):
-            call, cls = "Cheap to cut", "v-tf"
-        elif x["save"] > 0:
-            call, cls = "Saves a little", "v-fair"
-        elif x["save_post"] > 0:
-            call, cls = "Only after June 1", "v-fair"
-        else:
-            call, cls = "Costs more to cut", "v-pf"
-        rows.append(f"<tr><td>{esc(x['player'])}</td><td>{esc(x['position'])}</td><td class='num'>{money(x['cap'])}</td>"
-                    f"<td class='num'>{money(x['dead'])}</td><td class='num'>{_sv(x['save'])}</td>"
-                    f"<td class='num'>{_sv(x['save_post'])}</td><td><span class='chip {cls}'>{call}</span></td></tr>")
+        val = f"{money(x['value'])}<br><span class='small'>WAR {W.fmt(x.get('war'))}</span>" if x.get("value") else "&ndash;"
+        fill = f"{money(x['fill_cost'])}<br><span class='small'>WAR {W.fmt(x.get('fill_war'))}</span>" if x.get("fill_cost") else "&ndash;"
+        age = f", {x['age']:.0f}" if x.get("age") else ""
+        rows.append(f"<tr><td>{esc(x['player'])}<br><span class='small'>{esc(x['position'])}{age}</span></td><td class='num'>{money(x['cap'])}</td>"
+                    f"<td class='num'>{money(x['dead'])}</td><td class='num'>{_sv(x['save'])}<br><span class='small'>June 1: {_sv(x['save_post'])}</span></td>"
+                    f"<td class='num'>{val}</td><td class='num'>{fill}</td>"
+                    f"<td><span class='chip {x['cls']}'>{esc(x['call'])}</span><br><span class='small'>{esc(x['why'])}</span></td></tr>")
     if not rows:
         return ""
     return f"""<section class="panel reveal"><h2>Cut or keep: {now + 1}</h2>
-<p>For the biggest {now + 1} cap hits: the dead money if he's released before June 1, and what that saves against keeping him. A June 1 release spreads the dead money over two years, so it saves more in {now + 1}. When cutting costs more than keeping, the contract is doing its job of protecting the player.</p>
-<div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">{now + 1} cap hit</th><th class="num">Dead if cut</th><th class="num">Saves</th><th class="num">Saves after June 1</th><th>Call</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<p class="small">From Over The Cap's year-by-year table: remaining signing-bonus proration plus salary that's guaranteed. Estimates; injury guarantees and offsets can change the real number.</p></section>"""
+<p>For each of the biggest {now + 1} cap hits, four numbers decide it:</p>
+<ol class="steps">
+<li><strong>Cap hit:</strong> what keeping him costs next year.</li>
+<li><strong>Saves if cut:</strong> the cap hit minus the dead money (bonus already paid plus guaranteed salary). A June 1 release spreads the dead money over two years.</li>
+<li><strong>He's worth:</strong> what a player of his age and production would sign for on the open market today, and his WAR over a full season.</li>
+<li><strong>Fill-in:</strong> what it costs to sign a starting-level veteran at his position, and that player's WAR.</li>
+</ol>
+<p>Cut him when the savings, minus the fill-in's price, minus the wins you give up (at the going price of a win), still come out ahead. Otherwise keep him, or trade or rework the deal if he's paid more than he's worth.</p>
+<div class="table-wrap"><table class="cuts"><thead><tr><th>Player</th><th class="num">{now + 1} cap hit</th><th class="num">Dead if cut</th><th class="num">Saves if cut</th><th class="num">He's worth</th><th class="num">Fill-in</th><th>Call</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<p class="small">Dead money from Over The Cap's year-by-year table. Values use the {now} cap until the {now + 1} cap is set and production through {now}. Injury guarantees, offsets and trade value can change the real answer. Opinion and analysis.</p></section>"""
 
 
 def gone_section(t, now):

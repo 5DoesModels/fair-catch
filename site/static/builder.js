@@ -151,6 +151,10 @@
       k = Math.pow(t.prior / mid, pw); lo *= k; mid *= k; hi *= k;
       notes.push("His last veteran contract (" + t.prior.toFixed(1) + "% of cap) counts " + Math.round(pw * 100) + "%.");
     }
+    if (t.type === "free_agent" && t.scarce > 1) {
+      lo *= t.scarce; mid *= t.scarce; hi *= t.scarce;
+      notes.push("One of the top 3 free agents at his position this year: the open-market price includes a " + Math.round((t.scarce - 1) * 100) + "% premium for the bidding.");
+    }
     var scale = mid / q[1];
     var spreadFinal = spread;
     return {
@@ -211,10 +215,10 @@
       cap: parseFloat(document.getElementById("b-cap").value),
       role: document.getElementById("b-role").value,
       dir: document.getElementById("b-dir").value,
-      band: 2, first: document.getElementById("b-type").value === "rookie_ext", elite: false, prior: null, priorAgo: null, anchor: null
+      band: 2, first: document.getElementById("b-type").value === "rookie_ext", elite: false, prior: null, priorAgo: null, anchor: null, scarce: 1
     };
     if (picked && picked[0] === t.name) {
-      t.elite = !!picked[4]; t.band = picked[5]; t.prior = picked[6]; t.priorAgo = picked[7]; t.anchor = picked[8];
+      t.elite = !!picked[4]; t.band = picked[5]; t.prior = picked[6]; t.priorAgo = picked[7]; t.anchor = picked[8]; t.scarce = picked[9] || 1;
       t.first = picked[6] == null;
     }
     render(t, compute(t));
