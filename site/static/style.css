@@ -369,3 +369,14 @@ dl.glossary dd { margin: 2px 0 0; max-width: 760px; }
 .team-pick a { font: 13px var(--mono); padding: 3px 9px; border: 1px solid var(--line); border-radius: 14px; text-decoration: none; background: rgba(255,252,244,.8); }
 .team-pick a:hover { background: rgba(194,154,18,.16); }
 table.cuts td.num, table.cuts td.num .small { white-space: nowrap; }
+.cut-group { margin: 18px 0 8px; }
+.cut-group h3 { margin: 0 0 2px; display: flex; align-items: center; gap: 10px; }
+.cut-group > p.small { margin: 0 0 6px; }
+.chip.smart-yes { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.chip.smart-ok { color: var(--ink); border-color: var(--ink); }
+.chip.smart-risk { color: var(--red); border-color: var(--red); }
+.chip.smart-no { color: #fff; background: var(--red); border-color: var(--red); }
+section.smart h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+ul.why { list-style: none; padding: 0; }
+ul.why li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+ul.why .pts { display: inline-block; width: 34px; font-family: var(--mono); font-weight: 700; }

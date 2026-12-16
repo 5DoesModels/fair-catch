@@ -22,6 +22,9 @@ import valuation as V
 import visuals as VZ
 import war as W
 import offseason as O
+import smart as SM
+
+SMART = {}
 
 SITE_NAME = "Fair Catch"
 ROOT = os.path.join(os.path.dirname(__file__), "..", "site")
@@ -207,7 +210,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     if r.money_ratio >= 2 or r.money_ratio <= 0.5:
         money_note += (" A gap this big usually means the team saw something the stats can't: tape, medicals, scheme fit, or a young player's upside."
                        " Read this grade as what the numbers say, not what the team knew.")
-    parts = [VZ.grade_breakdown(r), clause("The money", money_body, money_note, good=diff < -10),
+    parts = [VZ.grade_breakdown(r), SM.panel(SMART.get(r.deal_id), esc), clause("The money", money_body, money_note, good=diff < -10),
              VZ.comps_scatter(r, rec, deals, url_of)]
 
     # ---- guarantee
@@ -318,7 +321,8 @@ def board_rows(g, url_of):
 <td class="num" data-v="{_wv(r.gsis_id, r.year_signed - 1):.3f}">{W.fmt(W.get(r.gsis_id, r.year_signed - 1))}</td>
 <td data-v="{r.player_score:.2f}"><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span></td>
 <td data-v="{r.team_score:.2f}"><span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span></td>
-<td data-v="{r.player_score - r.team_score:.2f}">{chip(r.verdict)}</td></tr>""")
+<td data-v="{r.player_score - r.team_score:.2f}">{chip(r.verdict)}</td>
+<td data-v="{(SMART.get(r.deal_id) or {}).get('smart_pts', 0)}">{SM.chip(SMART.get(r.deal_id))}</td></tr>""")
     return "".join(out)
 
 
@@ -327,7 +331,7 @@ BOARD_HEAD = """<thead><tr>
 <th class="num" data-sort="num">Age</th><th class="num" data-sort="num">Yrs</th><th class="num" data-sort="num">APY</th>
 <th class="num" data-sort="num">% cap</th><th class="num" data-sort="num">Fair</th><th class="num" data-sort="num">vs fair</th>
 <th class="num" data-sort="num" title="Wins above replacement in the season before he signed">WAR</th>
-<th data-sort="num">Player</th><th data-sort="num">Team</th><th data-sort="num">Verdict</th></tr></thead>"""
+<th data-sort="num">Player</th><th data-sort="num">Team</th><th data-sort="num">Verdict</th><th data-sort="num" title="Was it a good idea for the team at the time?">Smart move?</th></tr></thead>"""
 
 
 def board_page(pos, g, url_of):
@@ -675,8 +679,18 @@ def methods_page(meta, growth):
 <p><strong>Tag prices</strong> start from the league's announced {O.TAG_BASE_YEAR} numbers. The estimate for {meta['next_year']} moves each by how much the formula's inputs moved: the five biggest cap numbers in the position group for each of the last five years, as a share of each year's cap (the ten biggest for defensive ends and linebackers together, since teams list edge rushers either way). A player's tag is the larger of that and 120% of his own cap number last year; a second straight tag is 120% of his last salary, and a third the larger of 144% or the quarterback tag. The tag <strong>works</strong> when it costs no more than his open-market fair middle, is a way to <strong>buy time</strong> up to 20% above it, and is <strong>too pricey</strong> beyond that.</p>
 <p><strong>The scarcity premium</strong> is measured, not assumed. In the backtest, open-market deals are ranked by production within each position and year. The top {O.SCARCE_TOP} signed a median {meta['scarce']['top'] * 100:+.1f}% against their fair price (log scale) and everyone else {meta['scarce']['rest'] * 100:+.1f}%, a premium of {(meta['scarce']['factor'] - 1) * 100:.1f}% (capped at {(O.SCARCE_MAX - 1) * 100:.0f}%). It lifts the open-market range for the top {O.SCARCE_TOP} free agents at each position in the coming class, on their pages and in the deal builder.</p>
 
-<h2>12. Cut or keep</h2>
+<h2 id="cut-math">12. Cut or keep</h2>
 <p>For each of a team's biggest cap hits next season: <strong>savings</strong> are the cap hit minus dead money (bonus proration still to come plus guaranteed salary; a June 1 release leaves only this year's share). <strong>His value</strong> is his open-market fair price at next year's age and his current production. A <strong>fill-in</strong> is a {O.FILLIN_AGE}-year-old starting-level veteran (production {O.FILLIN_PROD}) at his position, priced the same way. Cutting comes out ahead when savings &minus; the fill-in's price + (fill-in WAR &minus; his WAR) &times; the price of a win is more than $1M. If not, he's a <strong>keep</strong> when his value is within 10% of his cap hit or more, <strong>stuck</strong> when cutting costs more than keeping, and <strong>trade or rework</strong> otherwise.</p>
+
+<h2 id="smart">13. Smart move at the time?</h2>
+<p>A grade says whether the price was fair. A fair price can still be a bad idea: a rebuilding team paying a 31-year-old, or a team already out of cap room. So every graded deal also gets a call, from what the team knew the day it signed. Points:</p>
+<ul>
+<li><strong>Price</strong> (team side of the money): a steal +2, below market +1, market 0, above &minus;1, well over &minus;2.</li>
+<li><strong>Situation and fit</strong> (last season's record 65%, the one before 35%): a rebuilding team paying a 29+ player 4%+ of the cap &minus;1, or &minus;2 for three or more years; a rebuilding or retooling team signing a player 26 or under +1; a winning team giving a 30+ veteran a short deal +1; a winning team spending big while its quarterback is on a rookie deal +1. A deal of four or more years for a 31+ player at 4%+ of the cap &minus;1.</li>
+<li><strong>Finances</strong>: a big deal for a team that ended up spending 98%+ of that season's cap on its roster &minus;1.</li>
+<li><strong>Form</strong>: his WAR the season before against the wins the deal pays for: already earned it +1; under half of it &minus;1.</li>
+</ul>
+<p>Total +2 or more: <strong>Smart move</strong>. 0 to +1: <strong>Reasonable</strong>. &minus;1: <strong>Risky</strong>. &minus;2 or less: <strong>Bad idea</strong>.</p>
 
 <h2>Known limits</h2>
 <ul>
@@ -806,6 +820,29 @@ def tag_explainer(meta):
 </section>"""
 
 
+def future_page(future, meta):
+    secs, nav = [], []
+    for fy, rows in future.items():
+        nav.append(f'<a href="#class-{fy}">{fy}</a>')
+        body_rows = "".join(
+            f"""<tr data-pos="{x['position']}"><td data-v="{esc(x['player'])}"><strong>{esc(x['player'])}</strong>{'<br><span class="small">rookie deal: option or extension likely</span>' if x['rookie'] else ''}</td>
+<td>{esc(x['position'])}</td><td>{esc(x['team'])}</td><td class="num">{x['age']:.1f}</td><td class="num">{x['prod']:.0f}</td><td class="num" data-v="{x['war'] if x['war'] is not None else -1:.3f}">{W.fmt(x['war'])}</td>
+<td class="num" data-v="{x['apy']:.3f}">{money(x['apy'])}</td><td class="num" data-v="{x['value']:.3f}"><strong>{money(x['value'])}</strong></td></tr>""" for x in rows)
+        secs.append(f"""<section class="panel reveal" id="class-{fy}"><h2>The {fy} class</h2>
+<p>{len(rows)} players whose deals run out after the {fy - 1} season. "Worth today" is what he'd sign for on the open market if he were a free agent now, at his current production and the age he'll be in {fy}.</p>
+<div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th>Team</th><th class="num">Age in {fy}</th><th class="num">Prod.</th><th class="num">WAR {meta['last_season']}</th><th class="num">Current APY</th><th class="num">Worth today</th></tr></thead>
+<tbody>{body_rows}</tbody></table></div></section>""")
+    body = f"""<p class="kicker"><a href="/free-agents/">Free agents</a> &middot; looking ahead</p>
+<h1>Future free agent classes</h1>
+<p class="lede">Who's up after the {meta['next_year']} class, and what they'd be worth if they hit the market today. Many will sign extensions, get option years picked up or get tagged first. That's the point: these are the decisions coming.</p>
+<nav class="years">{''.join(nav)}</nav>
+{''.join(secs)}
+<p class="small">Values use the {meta['next_year'] - 1} cap and production through {meta['last_season']}. A player's production will change before then, so treat these as a starting point. Players under 40 production or over 34 are left out.</p>
+<p class="opinion">Projections are opinion and analysis.</p>"""
+    return layout("Future free agents", body, active="/free-agents/",
+                  description="Who's up for free agency after next year, and what they'd be worth today.")
+
+
 def fa_page(rows, meta):
     cap = meta["cap_guess"]
     m = lambda p: money(p * cap / 100)
@@ -845,7 +882,7 @@ def fa_page(rows, meta):
   <div><span>&#9733; Top {O.SCARCE_TOP}</span><b class="money">+{(sc['factor'] - 1) * 100:.0f}%</b><em>the best few at each position get bid up</em></div>
   <div><span>Tag</span><b>One year</b><em>the franchise tag's price for him</em></div>
 </div>
-<p class="small">Jump to: <a href="#class">the whole class</a> &middot; <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
+<p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Jump to: <a href="#class">the whole class</a> &middot; <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
 <section class="panel reveal" id="scarcity"><h2>Why the best free agents cost more</h2>
 <p>Every team with cap space chases the same few players at the top of a class. When we price past free agents with comparable deals, the top {O.SCARCE_TOP} at each position (by production) signed for <span class="money">{(sc['factor'] - 1) * 100:.1f}%</span> more, relative to their fair price, than everyone else in their class ({sc['n']} top deals vs {sc['n_rest']} others since {V.BACKTEST_FROM}). So the open-market price for the top {O.SCARCE_TOP} at each position this year includes that premium. Re-signing prices don't: his own team isn't bidding against anyone yet.</p></section>
 {tag_explainer(meta)}
@@ -946,6 +983,16 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     graded = c[c.status == "GRADED"].copy()
     deals = {r.deal_id: r for r in c.itertuples()}
     W.init(prod, c)
+    pre = None
+    if contracts is not None:
+        import teams as TM0
+        cache = os.environ.get("FC_CACHE", "cache")
+        played = {(g, int(s)): int(n) for g, s, n in prod[["gsis_id", "season", "games"]].itertuples(index=False)}
+        cap0 = TM0.cap_rows(contracts, played)
+        rec0 = TM0.records(TM0.load_games(cache))
+        SMART.clear()
+        SMART.update(SM.evaluate_all(graded, rec0, TM0.team_metrics(cap0)))
+        pre = cap0
 
     # friendly URLs
     url_of, used = {}, set()
@@ -1000,7 +1047,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             used.add(sl)
             x["slug"] = sl
         curves = aging.curves(prod, players)
-        T = TM.build(contracts, os.environ.get("FC_CACHE", "cache"), fa, graded, prod)
+        T = TM.build(contracts, os.environ.get("FC_CACHE", "cache"), fa, graded, prod, cap=pre)
         meta["tags"] = O.tag_prices(T["cap"], next_year)
         for x in fa:
             x["tag"] = O.player_tag(x, meta["tags"], x["prev_cap"], x["times_tagged"], meta["cap_guess"])
@@ -1010,6 +1057,12 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         write(out, "free-agents/index.html", fa_page(fa, meta))
         bdp = {r_[4]: r_ for r_ in builder_data(c, prod, players, growth, next_year, contracts)["players"]}
         pool = V.comp_pool(c)
+        for x in fa:
+            recent_ids = {deals[d].gsis_id for d, _ in (x["detail"].get("free_agent") or {}).get("comps", []) if d in deals}
+            sim = O.similar_deals(x["position"], x["age"], x["prod"], pool, next_year - V.COMP_YEARS, n=8, exclude=recent_ids | {x["gsis"]})
+            x["similar"] = list(sim.deal_id) if len(sim) else []
+        future = O.future_classes(contracts, bdp, pool, growth, next_year, meta["cap_guess"], contract_end, POS_NAME)
+        write(out, "free-agents/future/index.html", future_page(future, meta))
         for t in T["teams"]:
             O.cut_decisions(t, bdp, pool, growth, next_year, meta["cap_guess"])
         meta.update(war_check(T))

@@ -11,7 +11,8 @@ import valuation as V
 import visuals as VZ
 import war as W
 import offseason as O
-from render import (POS_NAME, POSITIONS, chip, esc, layout, money, pct, slug, write)
+import smart as SM
+from render import (POS_NAME, POSITIONS, SMART, chip, esc, layout, money, pct, slug, write)
 
 Z_FAIR = 0.497   # money score 34-66: FAIR
 Z_FRIENDLY = 1.30  # money score 15-85: TEAM-/PLAYER-FRIENDLY
@@ -139,9 +140,35 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
     links = f'<p><a class="button" href="/builder/?player={esc(x["player"])}">Open him in the deal builder</a></p>'
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
-    body = head + scen + wins_html + age_html + prod_html + links
+    body = head + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
                   description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
+
+
+def similar_section(x, meta, deals, url_of):
+    cap = meta["cap_guess"]
+    def row(did, hist=False):
+        c = deals.get(did)
+        if c is None:
+            return ""
+        name = f'<a href="{url_of[did]}">{esc(c.player)}</a>' if did in url_of else esc(c.player)
+        verdict = chip(c.verdict) if isinstance(c.verdict, str) and c.verdict else '<span class="small">before grades</span>'
+        sm = SM.chip(SMART.get(did)) if did in SMART else ""
+        return (f"<tr><td>{name}</td><td>{esc(str(c.team).split('/')[-1])}</td><td class='num'>{c.year_signed}</td><td class='num'>{c.age:.1f}</td>"
+                f"<td class='num'>{c.prod_pct:.0f}</td><td class='num'>{money(c.apy)}</td><td class='num'>{pct(c.apy_pct)}</td>"
+                f"<td class='num'>{money(c.apy_pct * cap / 100)}</td><td>{verdict}{(' ' + sm) if sm else ''}</td><td class='small'>{esc(O.outcome(c))}</td></tr>")
+    d = x["detail"].get("free_agent") or {}
+    recent = "".join(row(did) for did, _ in d.get("comps", [])[:8])
+    hist = "".join(row(did, True) for did in x.get("similar", []))
+    head = ("<thead><tr><th>Player</th><th>Team</th><th class='num'>Signed</th><th class='num'>Age</th><th class='num'>Prod.</th>"
+            f"<th class='num'>APY</th><th class='num'>% cap</th><th class='num'>In {meta['next_year'] - 1} $</th><th>Grade</th><th>What happened</th></tr></thead>")
+    if not recent and not hist:
+        return ""
+    return f"""<section class="panel reveal"><h2>Players like him, and what they signed</h2>
+<p>Same position, similar age and production. "In {meta['next_year'] - 1} $" puts each deal's share of the cap in today's money, so a 2016 deal and a 2026 deal compare fairly.</p>
+{('<h3>Recent: the comps behind his price</h3><div class="table-wrap"><table>' + head + '<tbody>' + recent + '</tbody></table></div>') if recent else ''}
+{('<h3>From past years</h3><p class="small">Older deals don\'t set his price (markets move), but they show how deals like this have worked out.</p><div class="table-wrap"><table>' + head + '<tbody>' + hist + '</tbody></table></div>') if hist else ''}
+</section>"""
 
 
 def fa_wins_tag(x, meta):
@@ -320,7 +347,7 @@ def team_page(t, T, url_of, fa_url, year=None):
 
     def deal_rows(df):
         return "".join(f"<tr><td><a href='{url_of[r.deal_id]}'>{esc(r.player)}</a><br><span class='small'>{esc(r.position)} &middot; {r.year_signed}</span></td>"
-                       f"<td class='num'>{money(r.apy)}</td><td><span class='stamp sm team'><span class='grade'>{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td></tr>"
+                       f"<td class='num'>{money(r.apy)}</td><td><span class='stamp sm team'><span class='grade'>{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td><td>{SM.chip(SMART.get(r.deal_id))}</td></tr>"
                        for r in df.itertuples() if r.deal_id in url_of)
     best, worst = deal_rows(g[g.apy >= 3].head(6)), deal_rows(g[g.apy >= 3].tail(6).iloc[::-1])
     deals_html = f"""<section class="panel reveal"><h2>Their deals, graded</h2><p>The team's side of every veteran deal they've signed since {V.GRADED_FROM}, averaged: <strong>{esc(t['fo_grade'])}</strong>.</p><div class="grid-2"><div><h3>Best deals they signed</h3><div class="table-wrap"><table><tbody>{best}</tbody></table></div></div>
@@ -342,30 +369,53 @@ def _sv(v):
     return ("+" if v > 0 else "&minus;") + money(abs(v))
 
 
+CUT_GROUPS = [
+    ("Cut", "Cutting him frees more than he's worth, even after paying a fill-in."),
+    ("Cut after June 1", "Only a June 1 release, which pushes part of the dead money to the next year, makes it worth it."),
+    ("Trade or rework", "Paid more than he's worth, but cutting doesn't come out ahead. Shop him or ask for a pay cut."),
+    ("Stuck: keep", "Paid more than he's worth, and the guarantees make cutting him cost more than keeping him."),
+    ("Keep", "Worth his cap hit or close to it."),
+    ("Can't value yet", "Too few recent snaps to measure."),
+]
+
+
 def cut_section(t, now):
-    rows = []
-    for x in t["cuts"][:15]:
-        if x["cap"] < 2 or not x.get("call"):
-            continue
-        val = f"{money(x['value'])}<br><span class='small'>WAR {W.fmt(x.get('war'))}</span>" if x.get("value") else "&ndash;"
-        fill = f"{money(x['fill_cost'])}<br><span class='small'>WAR {W.fmt(x.get('fill_war'))}</span>" if x.get("fill_cost") else "&ndash;"
-        age = f", {x['age']:.0f}" if x.get("age") else ""
-        rows.append(f"<tr><td>{esc(x['player'])}<br><span class='small'>{esc(x['position'])}{age}</span></td><td class='num'>{money(x['cap'])}</td>"
-                    f"<td class='num'>{money(x['dead'])}</td><td class='num'>{_sv(x['save'])}<br><span class='small'>June 1: {_sv(x['save_post'])}</span></td>"
-                    f"<td class='num'>{val}</td><td class='num'>{fill}</td>"
-                    f"<td><span class='chip {x['cls']}'>{esc(x['call'])}</span><br><span class='small'>{esc(x['why'])}</span></td></tr>")
-    if not rows:
+    xs = [x for x in t["cuts"][:18] if x["cap"] >= 2 and x.get("call")]
+    if not xs:
         return ""
+    by = {}
+    for x in xs:
+        by.setdefault(x["call"], []).append(x)
+    cut_now = sum(x["save"] for x in by.get("Cut", []))
+    cut_june = sum(x["save_post"] for x in by.get("Cut after June 1", []))
+    fill = sum(x["fill_cost"] or 0 for k in ("Cut", "Cut after June 1") for x in by.get(k, []))
+    over = sum(-x["surplus"] for x in xs if x.get("surplus") is not None and x["surplus"] < 0)
+    kp = VZ.kpis([(len(by.get("Cut", [])) + len(by.get("Cut after June 1", [])), "int", str(len(by.get("Cut", [])) + len(by.get("Cut after June 1", []))), "players worth releasing"),
+                  (cut_now + cut_june, "money", money(cut_now + cut_june), f"cap freed in {now + 1} if they do"),
+                  (fill, "money", money(fill), "to sign starting-level fill-ins"),
+                  (over, "money", money(over), "paid above value across these deals")])
+    groups = []
+    for name, expl in CUT_GROUPS:
+        g = by.get(name)
+        if not g:
+            continue
+        rows = []
+        for x in g:
+            age = f", {x['age']:.0f}" if x.get("age") else ""
+            worth = f"{money(x['value'])} <span class='small'>({W.fmt(x.get('war'))} WAR)</span>" if x.get("value") else "&ndash;"
+            fillc = f"{money(x['fill_cost'])} <span class='small'>({W.fmt(x.get('fill_war'))} WAR)</span>" if x.get("fill_cost") else "&ndash;"
+            rows.append(f"<tr><td><strong>{esc(x['player'])}</strong> <span class='small'>{esc(x['position'])}{age}</span><br><span class='small'>{esc(x['why'])}</span></td>"
+                        f"<td class='num'>{money(x['cap'])}</td><td class='num'>{_sv(x['save'])}</td><td class='num'>{_sv(x['save_post'])}</td>"
+                        f"<td class='num'>{worth}</td><td class='num'>{fillc}</td></tr>")
+        cls = g[0]["cls"]
+        groups.append(f"""<div class="cut-group"><h3><span class='chip {cls}'>{esc(name)}</span> <span class="small">{len(g)} player{'s' if len(g) > 1 else ''}</span></h3>
+<p class="small">{esc(expl)}</p>
+<div class="table-wrap"><table class="cuts"><thead><tr><th>Player</th><th class="num">{now + 1} cap hit</th><th class="num">Saves if cut</th><th class="num">After June 1</th><th class="num">He's worth</th><th class="num">Fill-in costs</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div></div>""")
     return f"""<section class="panel reveal"><h2>Cut or keep: {now + 1}</h2>
-<p>For each of the biggest {now + 1} cap hits, four numbers decide it:</p>
-<ol class="steps">
-<li><strong>Cap hit:</strong> what keeping him costs next year.</li>
-<li><strong>Saves if cut:</strong> the cap hit minus the dead money (bonus already paid plus guaranteed salary). A June 1 release spreads the dead money over two years.</li>
-<li><strong>He's worth:</strong> what a player of his age and production would sign for on the open market today, and his WAR over a full season.</li>
-<li><strong>Fill-in:</strong> what it costs to sign a starting-level veteran at his position, and that player's WAR.</li>
-</ol>
-<p>Cut him when the savings, minus the fill-in's price, minus the wins you give up (at the going price of a win), still come out ahead. Otherwise keep him, or trade or rework the deal if he's paid more than he's worth.</p>
-<div class="table-wrap"><table class="cuts"><thead><tr><th>Player</th><th class="num">{now + 1} cap hit</th><th class="num">Dead if cut</th><th class="num">Saves if cut</th><th class="num">He's worth</th><th class="num">Fill-in</th><th>Call</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<p>Every big {now + 1} cap hit, sorted by the call. Each call weighs four numbers: what he costs (cap hit), what cutting him saves after dead money, what he's worth on the open market (and his WAR), and what a starting-level fill-in at his position costs (and his WAR). <a href="/methods/#cut-math">How the call is made</a>.</p>
+{kp}
+{''.join(groups)}
 <p class="small">Dead money from Over The Cap's year-by-year table. Values use the {now} cap until the {now + 1} cap is set and production through {now}. Injury guarantees, offsets and trade value can change the real answer. Opinion and analysis.</p></section>"""
 
 

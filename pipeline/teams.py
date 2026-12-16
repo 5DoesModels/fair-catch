@@ -317,13 +317,14 @@ RESULT = {0: "Missed the playoffs", 1: "Lost in the wild card round", 2: "Lost i
           3: "Lost in the conference title game", 4: "Lost the title game"}
 
 
-def build(contracts, cache, fa_rows, graded, prod=None):
+def build(contracts, cache, fa_rows, graded, prod=None, cap=None):
     games = load_games(cache)
     rec = records(games)
     played = {}
     if prod is not None:
         played = {(g, int(s)): int(n) for g, s, n in prod[["gsis_id", "season", "games"]].itertuples(index=False)}
-    cap = cap_rows(contracts, played)
+    if cap is None:
+        cap = cap_rows(contracts, played)
     tm = team_metrics(cap)
     season_now = int(rec.season.max())
     done = season_now - 1  # last finished season

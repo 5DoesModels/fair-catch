@@ -280,7 +280,7 @@ def market_map(g, url_of, years):
 
 # ------------------------------------------------------------------ track record
 def kpis(items):
-    out = "".join(f'<div class="kpi reveal"><b class="money" data-count="{v}" data-fmt="{f}">{t}</b><span>{lab}</span></div>'
+    out = "".join(f'<div class="kpi reveal"><b class="money" data-count="{v}" data-fmt="{f}" data-final="{t}">{t}</b><span>{lab}</span></div>'
                   for v, f, t, lab in items)
     return f'<div class="kpis">{out}</div>'
 

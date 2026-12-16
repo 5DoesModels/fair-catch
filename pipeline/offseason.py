@@ -220,3 +220,66 @@ def _m(v):
     s = "-" if v < 0 else ""
     v = abs(v)
     return f"{s}${v:,.1f}M" if v >= 1 else f"{s}${v * 1000:,.0f}K"
+
+
+# ------------------------------------------------------------------ similar deals
+def similar_deals(pos, age, prod, pool, before_year, n=8, exclude=()):
+    """The closest past deals at his position by age and production, signed
+    before `before_year` (older than the comps the price uses)."""
+    p = pool[(pool.position == pos) & (pool.year_signed < before_year) & ~pool.gsis_id.isin(list(exclude))]
+    if not len(p):
+        return p
+    w = np.exp(-0.5 * ((p.age - age) / 2.5) ** 2 - 0.5 * ((p.prod_pct - prod) / 10.0) ** 2)
+    p = p.assign(sim=w).sort_values("sim", ascending=False)
+    p = p.drop_duplicates("gsis_id")
+    return p.head(n)
+
+
+def outcome(row):
+    """What happened to a deal, from Over The Cap's contract history."""
+    for h in (row.contract_history if row.contract_history is not None else []):
+        if h.get("year_signed") == row.year_signed and abs((h.get("apy") or 0) - row.apy) < 0.01:
+            st, pe = h.get("status"), h.get("percent_earned")
+            earned = f" ({pe * 100:.0f}% of the money earned)" if pe is not None and pe == pe else ""
+            if st in ("Terminated", "June 1 Terminated"):
+                return "Released early" + earned
+            if st == "Traded":
+                return "Traded" + earned
+            if st == "Expired":
+                return "Played it out"
+            if st == "Active":
+                return "Still active" + earned
+            if st in ("Reserve", "Retired"):
+                return "Retired" + earned
+            return (st or "-") + earned
+    return "-"
+
+
+def future_classes(contracts, bd, pool, growth, next_year, cap_m, end_fn, pos_names, ahead=(1, 2)):
+    """Players whose deals end after later seasons: what they'd be worth on
+    the open market at today's production and their age then."""
+    a = contracts[contracts.gsis_id.notna()].copy()
+    a = a.sort_values("year_signed").groupby("gsis_id").tail(1)
+    a["end"] = a.apply(end_fn, axis=1)
+    out = {}
+    for k in ahead:
+        fy = next_year + k
+        rows = []
+        for r in a[a.end == fy - 1].itertuples():
+            b = bd.get(r.gsis_id)
+            hist = r.contract_history if r.contract_history is not None else []
+            cur = [h for h in hist if h.get("year_signed") == r.year_signed]
+            if b is None or r.position not in pos_names or (cur and cur[-1].get("status") != "Active"):
+                continue
+            age = b[2] + k
+            if b[3] < 40 or age > 34:
+                continue
+            v = open_market(r.position, age, b[3], next_year, pool, growth, elite=bool(b[5]))
+            if v is None:
+                continue
+            ctype = cur[-1].get("contract_type") if cur else None
+            rows.append({"player": r.player, "position": r.position, "team": str(r.team).split("/")[-1], "age": age,
+                         "prod": b[3], "apy": r.apy, "value": v * cap_m / 100, "rookie": ctype in ("Drafted", "UDFA"),
+                         "war": W.get(r.gsis_id, next_year - 1), "gsis": r.gsis_id})
+        out[fy] = sorted(rows, key=lambda x: -x["value"])[:150]
+    return out
