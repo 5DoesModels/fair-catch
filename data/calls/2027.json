@@ -1,0 +1,7110 @@
+{
+"class": 2027,
+"cap_used": 301.2,
+"made": "2026-12-16",
+"calls": [
+{
+"gsis": "00-0039137",
+"player": "Byron Young",
+"position": "ED",
+"team": "Rams",
+"age": 29.5,
+"prod": 96.1,
+"fa_lo": 26.06,
+"fa_mid": 39.61,
+"fa_hi": 52.47,
+"stay_mid": 39.15,
+"by_len": {
+"1": 21.06,
+"2": 25.85,
+"3": 28.91,
+"4": 33.42
+},
+"cap_pct_mid": 13.152
+},
+{
+"gsis": "00-0037247",
+"player": "George Pickens",
+"position": "WR",
+"team": "Cowboys",
+"age": 26.5,
+"prod": 93.8,
+"fa_lo": 21.94,
+"fa_mid": 31.48,
+"fa_hi": 38.51,
+"stay_mid": 31.48,
+"by_len": {
+"1": 20.98,
+"2": 27.13,
+"3": 31.59,
+"4": 33.95
+},
+"cap_pct_mid": 10.453
+},
+{
+"gsis": "00-0038778",
+"player": "Jalen Redmond",
+"position": "IDL",
+"team": "Vikings",
+"age": 28.5,
+"prod": 89.4,
+"fa_lo": 22.88,
+"fa_mid": 29.78,
+"fa_hi": 37.52,
+"stay_mid": 32.7,
+"by_len": {
+"1": 11.96,
+"2": 18.09,
+"3": 22.13,
+"4": 29.69
+},
+"cap_pct_mid": 9.888
+},
+{
+"gsis": "00-0039111",
+"player": "Tuli Tuipulotu",
+"position": "ED",
+"team": "Chargers",
+"age": 25.0,
+"prod": 90.4,
+"fa_lo": 17.48,
+"fa_mid": 26.3,
+"fa_hi": 38.37,
+"stay_mid": 32.3,
+"by_len": {
+"1": 11.19,
+"2": 17.57,
+"3": 22.52,
+"4": 31.45
+},
+"cap_pct_mid": 8.733
+},
+{
+"gsis": "00-0035272",
+"player": "Andrew Van Ginkel",
+"position": "ED",
+"team": "Vikings",
+"age": 32.2,
+"prod": 96.7,
+"fa_lo": 15.64,
+"fa_mid": 26.01,
+"fa_hi": 33.48,
+"stay_mid": 28.98,
+"by_len": {
+"1": 17.52,
+"2": 21.01,
+"3": 22.22,
+"4": 27.79
+},
+"cap_pct_mid": 8.635
+},
+{
+"gsis": "00-0039075",
+"player": "Puka Nacua",
+"position": "WR",
+"team": "Rams",
+"age": 26.3,
+"prod": 89.8,
+"fa_lo": 21.01,
+"fa_mid": 25.45,
+"fa_hi": 38.04,
+"stay_mid": 31.73,
+"by_len": {
+"1": 10.48,
+"2": 20.6,
+"3": 23.47,
+"4": 25.27
+},
+"cap_pct_mid": 8.45
+},
+{
+"gsis": "00-0037229",
+"player": "Ikem Ekwonu",
+"position": "LT",
+"team": "Panthers",
+"age": 26.8,
+"prod": 82.7,
+"fa_lo": 18.08,
+"fa_mid": 24.93,
+"fa_hi": 29.71,
+"stay_mid": 27.57,
+"by_len": {
+"1": 6.34,
+"2": 16.17,
+"3": 20.47,
+"4": 22.4
+},
+"cap_pct_mid": 8.278
+},
+{
+"gsis": "00-0032378",
+"player": "DeForest Buckner",
+"position": "IDL",
+"team": "SF/IND",
+"age": 33.5,
+"prod": 92.5,
+"fa_lo": 19.36,
+"fa_mid": 23.86,
+"fa_hi": 29.31,
+"stay_mid": 24.29,
+"by_len": {
+"1": 20.24,
+"2": 22.97,
+"3": 25.52,
+"4": 30.38
+},
+"cap_pct_mid": 7.92
+},
+{
+"gsis": "00-0038560",
+"player": "Jordan Battle",
+"position": "S",
+"team": "Bengals",
+"age": 26.7,
+"prod": 95.8,
+"fa_lo": 12.3,
+"fa_mid": 21.46,
+"fa_hi": 35.68,
+"stay_mid": 21.3,
+"by_len": {
+"1": 11.74,
+"2": 15.88,
+"3": 17.98,
+"4": 20.01
+},
+"cap_pct_mid": 7.126
+},
+{
+"gsis": "00-0038606",
+"player": "Parker Washington",
+"position": "WR",
+"team": "Jaguars",
+"age": 25.4,
+"prod": 82.7,
+"fa_lo": 14.45,
+"fa_mid": 18.61,
+"fa_hi": 26.02,
+"stay_mid": 27.17,
+"by_len": {
+"1": 7.49,
+"2": 14.88,
+"3": 16.73,
+"4": 17.34
+},
+"cap_pct_mid": 6.178
+},
+{
+"gsis": "00-0039065",
+"player": "Sam LaPorta",
+"position": "TE",
+"team": "Lions",
+"age": 26.6,
+"prod": 96.7,
+"fa_lo": 13.79,
+"fa_mid": 17.98,
+"fa_hi": 23.29,
+"stay_mid": 17.11,
+"by_len": {
+"1": 12.05,
+"2": 13.75,
+"3": 17.19,
+"4": 18.12
+},
+"cap_pct_mid": 5.969
+},
+{
+"gsis": "00-0037743",
+"player": "Daxton Hill",
+"position": "CB",
+"team": "Bengals",
+"age": 26.9,
+"prod": 85.8,
+"fa_lo": 10.23,
+"fa_mid": 17.74,
+"fa_hi": 23.92,
+"stay_mid": 27.03,
+"by_len": {
+"1": 5.55,
+"2": 14.64,
+"3": 18.58,
+"4": 19.98
+},
+"cap_pct_mid": 5.888
+},
+{
+"gsis": "00-0038546",
+"player": "Myles Murphy",
+"position": "ED",
+"team": "Bengals",
+"age": 25.7,
+"prod": 72.6,
+"fa_lo": 10.53,
+"fa_mid": 16.8,
+"fa_hi": 22.91,
+"stay_mid": 18.46,
+"by_len": {
+"1": 9.38,
+"2": 12.07,
+"3": 16.07,
+"4": 21.82
+},
+"cap_pct_mid": 5.577
+},
+{
+"gsis": "00-0039068",
+"player": "YaYa Diaby",
+"position": "ED",
+"team": "Buccaneers",
+"age": 28.3,
+"prod": 81.7,
+"fa_lo": 10.98,
+"fa_mid": 16.37,
+"fa_hi": 23.62,
+"stay_mid": 19.92,
+"by_len": {
+"1": 9.09,
+"2": 12.39,
+"3": 16.03,
+"4": 21.63
+},
+"cap_pct_mid": 5.434
+},
+{
+"gsis": "00-0038563",
+"player": "Tre Tucker",
+"position": "WR",
+"team": "Raiders",
+"age": 26.5,
+"prod": 80.5,
+"fa_lo": 10.53,
+"fa_mid": 15.71,
+"fa_hi": 23.92,
+"stay_mid": 26.22,
+"by_len": {
+"1": 6.22,
+"2": 13.04,
+"3": 16.15,
+"4": 18.0
+},
+"cap_pct_mid": 5.216
+},
+{
+"gsis": "00-0034333",
+"player": "Daron Payne",
+"position": "IDL",
+"team": "Commanders",
+"age": 30.3,
+"prod": 71.3,
+"fa_lo": 12.08,
+"fa_mid": 15.71,
+"fa_hi": 24.37,
+"stay_mid": 16.19,
+"by_len": {
+"1": 12.26,
+"2": 15.42,
+"3": 18.13,
+"4": 22.81
+},
+"cap_pct_mid": 5.216
+},
+{
+"gsis": "00-0036286",
+"player": "K'Lavon Chaisson",
+"position": "ED",
+"team": "Commanders",
+"age": 28.1,
+"prod": 84.9,
+"fa_lo": 10.54,
+"fa_mid": 14.84,
+"fa_hi": 22.29,
+"stay_mid": 16.41,
+"by_len": {
+"1": 10.9,
+"2": 13.92,
+"3": 15.61,
+"4": 20.04
+},
+"cap_pct_mid": 4.928
+},
+{
+"gsis": "00-0037611",
+"player": "Kayvon Thibodeaux",
+"position": "ED",
+"team": "Giants",
+"age": 26.7,
+"prod": 70.3,
+"fa_lo": 9.64,
+"fa_mid": 14.47,
+"fa_hi": 22.61,
+"stay_mid": 16.42,
+"by_len": {
+"1": 8.28,
+"2": 10.78,
+"3": 15.22,
+"4": 19.64
+},
+"cap_pct_mid": 4.805
+},
+{
+"gsis": "00-0037663",
+"player": "Jermaine Johnson II",
+"position": "ED",
+"team": "NYJ/TEN",
+"age": 28.6,
+"prod": 74.6,
+"fa_lo": 9.01,
+"fa_mid": 14.33,
+"fa_hi": 21.21,
+"stay_mid": 16.83,
+"by_len": {
+"1": 7.76,
+"2": 11.18,
+"3": 15.22,
+"4": 19.51
+},
+"cap_pct_mid": 4.758
+},
+{
+"gsis": "00-0038412",
+"player": "Moro Ojomo",
+"position": "IDL",
+"team": "Eagles",
+"age": 26.0,
+"prod": 67.9,
+"fa_lo": 10.64,
+"fa_mid": 14.32,
+"fa_hi": 21.48,
+"stay_mid": 18.99,
+"by_len": {
+"1": 9.35,
+"2": 9.49,
+"3": 12.77,
+"4": 19.44
+},
+"cap_pct_mid": 4.754
+},
+{
+"gsis": "00-0036552",
+"player": "Azeez Ojulari",
+"position": "ED",
+"team": "Raiders",
+"age": 27.2,
+"prod": 72.6,
+"fa_lo": 9.29,
+"fa_mid": 13.61,
+"fa_hi": 18.54,
+"stay_mid": 13.67,
+"by_len": {
+"1": 7.75,
+"2": 10.26,
+"3": 14.81,
+"4": 17.42
+},
+"cap_pct_mid": 4.518
+},
+{
+"gsis": "00-0039001",
+"player": "Tyler Steen",
+"position": "RG",
+"team": "Eagles",
+"age": 27.2,
+"prod": 66.9,
+"fa_lo": 5.78,
+"fa_mid": 13.19,
+"fa_hi": 18.53,
+"stay_mid": 19.26,
+"by_len": {
+"1": 3.98,
+"2": 7.54,
+"3": 12.25,
+"4": 15.39
+},
+"cap_pct_mid": 4.381
+},
+{
+"gsis": "00-0031381",
+"player": "Davante Adams",
+"position": "WR",
+"team": "Rams",
+"age": 34.7,
+"prod": 86.8,
+"fa_lo": 8.0,
+"fa_mid": 13.23,
+"fa_hi": 22.61,
+"stay_mid": 16.19,
+"by_len": {
+"1": 9.88,
+"2": 15.03,
+"3": 19.06,
+"4": 20.57
+},
+"cap_pct_mid": 4.392
+},
+{
+"gsis": "00-0038549",
+"player": "D.J. Turner",
+"position": "CB",
+"team": "Bengals",
+"age": 26.8,
+"prod": 77.9,
+"fa_lo": 4.01,
+"fa_mid": 12.32,
+"fa_hi": 16.64,
+"stay_mid": 16.98,
+"by_len": {
+"1": 3.75,
+"2": 8.52,
+"3": 13.04,
+"4": 14.64
+},
+"cap_pct_mid": 4.092
+},
+{
+"gsis": "00-0036323",
+"player": "Patrick Queen",
+"position": "LB",
+"team": "Steelers",
+"age": 28.1,
+"prod": 88.8,
+"fa_lo": 6.31,
+"fa_mid": 12.78,
+"fa_hi": 17.25,
+"stay_mid": 12.08,
+"by_len": {
+"1": 6.65,
+"2": 12.09,
+"3": 14.69,
+"4": 15.5
+},
+"cap_pct_mid": 4.242
+},
+{
+"gsis": "00-0034302",
+"player": "Frankie Luvu",
+"position": "ED",
+"team": "Commanders",
+"age": 30.9,
+"prod": 77.6,
+"fa_lo": 7.07,
+"fa_mid": 11.59,
+"fa_hi": 17.42,
+"stay_mid": 12.8,
+"by_len": {
+"1": 7.5,
+"2": 10.6,
+"3": 13.31,
+"4": 15.81
+},
+"cap_pct_mid": 3.846
+},
+{
+"gsis": "00-0039431",
+"player": "Jowon Briggs",
+"position": "IDL",
+"team": "Jets",
+"age": 26.0,
+"prod": 61.9,
+"fa_lo": 8.54,
+"fa_mid": 11.53,
+"fa_hi": 21.9,
+"stay_mid": 12.58,
+"by_len": {
+"1": 7.37,
+"2": 8.57,
+"3": 13.0,
+"4": 19.11
+},
+"cap_pct_mid": 3.827
+},
+{
+"gsis": "00-0035133",
+"player": "Keisean Nixon",
+"position": "CB",
+"team": "Packers",
+"age": 30.2,
+"prod": 91.0,
+"fa_lo": 3.99,
+"fa_mid": 11.96,
+"fa_hi": 16.14,
+"stay_mid": 12.11,
+"by_len": {
+"1": 5.08,
+"2": 10.44,
+"3": 13.36,
+"4": 14.17
+},
+"cap_pct_mid": 3.97
+},
+{
+"gsis": "00-0039903",
+"player": "Terrion Arnold",
+"position": "CB",
+"team": "Seahawks",
+"age": 24.4,
+"prod": 71.5,
+"fa_lo": 3.39,
+"fa_mid": 11.14,
+"fa_hi": 15.91,
+"stay_mid": 12.43,
+"by_len": {
+"1": 3.55,
+"2": 8.57,
+"3": 14.75,
+"4": 16.42
+},
+"cap_pct_mid": 3.697
+},
+{
+"gsis": "00-0035710",
+"player": "Daniel Jones",
+"position": "QB",
+"team": "Falcons",
+"age": 30.3,
+"prod": 56.0,
+"fa_lo": 6.65,
+"fa_mid": 11.12,
+"fa_hi": 18.06,
+"stay_mid": 10.5,
+"by_len": {
+"1": 9.52,
+"2": 10.18,
+"3": 13.26,
+"4": 13.51
+},
+"cap_pct_mid": 3.693
+},
+{
+"gsis": "00-0039138",
+"player": "Kobie Turner",
+"position": "IDL",
+"team": "Rams",
+"age": 28.4,
+"prod": 63.6,
+"fa_lo": 7.14,
+"fa_mid": 10.65,
+"fa_hi": 18.93,
+"stay_mid": 15.87,
+"by_len": {
+"1": 7.38,
+"2": 8.86,
+"3": 11.53,
+"4": 16.83
+},
+"cap_pct_mid": 3.534
+},
+{
+"gsis": "00-0038997",
+"player": "Josh Downs",
+"position": "WR",
+"team": "KC/IND",
+"age": 26.1,
+"prod": 70.6,
+"fa_lo": 3.67,
+"fa_mid": 10.49,
+"fa_hi": 14.16,
+"stay_mid": 20.09,
+"by_len": {
+"1": 3.94,
+"2": 7.45,
+"3": 11.6,
+"4": 13.08
+},
+"cap_pct_mid": 3.482
+},
+{
+"gsis": "00-0037007",
+"player": "Patrick Jones II",
+"position": "ED",
+"team": "Panthers",
+"age": 28.9,
+"prod": 74.4,
+"fa_lo": 7.01,
+"fa_mid": 10.47,
+"fa_hi": 16.02,
+"stay_mid": 11.08,
+"by_len": {
+"1": 7.82,
+"2": 9.94,
+"3": 12.82,
+"4": 14.67
+},
+"cap_pct_mid": 3.478
+},
+{
+"gsis": "00-0039157",
+"player": "Cody Mauch",
+"position": "RG",
+"team": "Buccaneers",
+"age": 28.6,
+"prod": 79.8,
+"fa_lo": 7.41,
+"fa_mid": 10.91,
+"fa_hi": 17.41,
+"stay_mid": 17.36,
+"by_len": {
+"1": 6.46,
+"2": 7.64,
+"3": 12.34,
+"4": 15.24
+},
+"cap_pct_mid": 3.622
+},
+{
+"gsis": "00-0036339",
+"player": "Kevin Dotson",
+"position": "RG",
+"team": "Rams",
+"age": 31.0,
+"prod": 73.9,
+"fa_lo": 6.63,
+"fa_mid": 10.36,
+"fa_hi": 16.01,
+"stay_mid": 8.97,
+"by_len": {
+"1": 6.76,
+"2": 8.17,
+"3": 12.01,
+"4": 14.42
+},
+"cap_pct_mid": 3.439
+},
+{
+"gsis": "00-0037083",
+"player": "Kingsley Enagbare",
+"position": "ED",
+"team": "Jets",
+"age": 27.6,
+"prod": 68.3,
+"fa_lo": 6.36,
+"fa_mid": 10.29,
+"fa_hi": 15.13,
+"stay_mid": 10.52,
+"by_len": {
+"1": 7.27,
+"2": 9.23,
+"3": 12.52,
+"4": 14.22
+},
+"cap_pct_mid": 3.417
+},
+{
+"gsis": "00-0034342",
+"player": "Quenton Nelson",
+"position": "LG",
+"team": "SEA/IND",
+"age": 31.5,
+"prod": 81.1,
+"fa_lo": 7.16,
+"fa_mid": 10.78,
+"fa_hi": 16.02,
+"stay_mid": 9.19,
+"by_len": {
+"1": 8.15,
+"2": 9.44,
+"3": 15.0,
+"4": 16.68
+},
+"cap_pct_mid": 3.58
+},
+{
+"gsis": "00-0038574",
+"player": "Isaiah McGuire",
+"position": "ED",
+"team": "Browns",
+"age": 26.1,
+"prod": 63.4,
+"fa_lo": 6.38,
+"fa_mid": 9.95,
+"fa_hi": 15.05,
+"stay_mid": 15.39,
+"by_len": {
+"1": 5.87,
+"2": 8.69,
+"3": 10.6,
+"4": 14.14
+},
+"cap_pct_mid": 3.303
+},
+{
+"gsis": "00-0039926",
+"player": "Jalen Sundell",
+"position": "C",
+"team": "Seahawks",
+"age": 27.9,
+"prod": 76.2,
+"fa_lo": 5.71,
+"fa_mid": 9.95,
+"fa_hi": 13.37,
+"stay_mid": 12.22,
+"by_len": {
+"1": 3.73,
+"2": 7.14,
+"3": 9.98,
+"4": 11.41
+},
+"cap_pct_mid": 3.302
+},
+{
+"gsis": "00-0038597",
+"player": "Chase Brown",
+"position": "RB",
+"team": "Bengals",
+"age": 27.4,
+"prod": 80.7,
+"fa_lo": 7.56,
+"fa_mid": 10.32,
+"fa_hi": 12.4,
+"stay_mid": 10.81,
+"by_len": {
+"1": 5.9,
+"2": 7.54,
+"3": 10.21,
+"4": 11.29
+},
+"cap_pct_mid": 3.426
+},
+{
+"gsis": "00-0035229",
+"player": "T.J. Hockenson",
+"position": "TE",
+"team": "Vikings",
+"age": 30.2,
+"prod": 85.0,
+"fa_lo": 4.15,
+"fa_mid": 10.32,
+"fa_hi": 13.93,
+"stay_mid": 10.79,
+"by_len": {
+"1": 6.14,
+"2": 11.06,
+"3": 12.35,
+"4": 13.38
+},
+"cap_pct_mid": 3.425
+},
+{
+"gsis": "00-0038505",
+"player": "Tavius Robinson",
+"position": "ED",
+"team": "Ravens",
+"age": 28.7,
+"prod": 68.9,
+"fa_lo": 5.87,
+"fa_mid": 9.77,
+"fa_hi": 16.07,
+"stay_mid": 12.76,
+"by_len": {
+"1": 5.85,
+"2": 8.43,
+"3": 12.31,
+"4": 14.64
+},
+"cap_pct_mid": 3.243
+},
+{
+"gsis": "00-0039141",
+"player": "Brian Branch",
+"position": "S",
+"team": "Lions",
+"age": 25.9,
+"prod": 82.2,
+"fa_lo": 4.99,
+"fa_mid": 9.44,
+"fa_hi": 15.54,
+"stay_mid": 11.9,
+"by_len": {
+"1": 5.0,
+"2": 6.5,
+"3": 11.25,
+"4": 14.71
+},
+"cap_pct_mid": 3.135
+},
+{
+"gsis": "00-0036327",
+"player": "Ezra Cleveland",
+"position": "RG",
+"team": "Jaguars",
+"age": 29.3,
+"prod": 65.9,
+"fa_lo": 3.9,
+"fa_mid": 9.32,
+"fa_hi": 13.6,
+"stay_mid": 7.65,
+"by_len": {
+"1": 4.6,
+"2": 7.47,
+"3": 10.68,
+"4": 12.87
+},
+"cap_pct_mid": 3.095
+},
+{
+"gsis": "00-0037079",
+"player": "Tariq Woolen",
+"position": "CB",
+"team": "Eagles",
+"age": 28.3,
+"prod": 69.2,
+"fa_lo": 4.09,
+"fa_mid": 9.18,
+"fa_hi": 14.92,
+"stay_mid": 8.83,
+"by_len": {
+"1": 5.47,
+"2": 8.82,
+"3": 12.03,
+"4": 12.91
+},
+"cap_pct_mid": 3.047
+},
+{
+"gsis": "00-0039167",
+"player": "Joey Porter Jr.",
+"position": "CB",
+"team": "PIT/DAL",
+"age": 27.1,
+"prod": 72.2,
+"fa_lo": 3.35,
+"fa_mid": 9.14,
+"fa_hi": 14.06,
+"stay_mid": 14.51,
+"by_len": {
+"1": 3.54,
+"2": 7.0,
+"3": 12.36,
+"4": 13.62
+},
+"cap_pct_mid": 3.034
+},
+{
+"gsis": "00-0035276",
+"player": "Blake Cashman",
+"position": "LB",
+"team": "Vikings",
+"age": 31.3,
+"prod": 91.4,
+"fa_lo": 5.68,
+"fa_mid": 9.53,
+"fa_hi": 12.04,
+"stay_mid": 9.2,
+"by_len": {
+"1": 6.02,
+"2": 9.08,
+"3": 10.41,
+"4": 10.93
+},
+"cap_pct_mid": 3.164
+},
+{
+"gsis": "00-0036293",
+"player": "Jeremy Chinn",
+"position": "S",
+"team": "Raiders",
+"age": 29.5,
+"prod": 86.9,
+"fa_lo": 3.92,
+"fa_mid": 9.06,
+"fa_hi": 12.23,
+"stay_mid": 10.12,
+"by_len": {
+"1": 5.22,
+"2": 7.28,
+"3": 9.88,
+"4": 12.39
+},
+"cap_pct_mid": 3.009
+},
+{
+"gsis": "00-0039000",
+"player": "Deonte Banks",
+"position": "CB",
+"team": "Giants",
+"age": 26.4,
+"prod": 70.1,
+"fa_lo": 3.44,
+"fa_mid": 9.03,
+"fa_hi": 14.29,
+"stay_mid": 18.63,
+"by_len": {
+"1": 3.76,
+"2": 7.73,
+"3": 12.58,
+"4": 14.26
+},
+"cap_pct_mid": 2.999
+},
+{
+"gsis": "00-0039077",
+"player": "Warren McClendon",
+"position": "RT",
+"team": "Rams",
+"age": 26.4,
+"prod": 68.1,
+"fa_lo": 5.05,
+"fa_mid": 9.43,
+"fa_hi": 20.68,
+"stay_mid": 20.58,
+"by_len": {
+"1": 5.63,
+"2": 7.28,
+"3": 17.46,
+"4": 22.24
+},
+"cap_pct_mid": 3.131
+},
+{
+"gsis": "00-0039148",
+"player": "Keion White",
+"position": "ED",
+"team": "NE/SF",
+"age": 28.6,
+"prod": 64.2,
+"fa_lo": 5.11,
+"fa_mid": 8.87,
+"fa_hi": 14.99,
+"stay_mid": 10.43,
+"by_len": {
+"1": 4.85,
+"2": 7.92,
+"3": 12.02,
+"4": 15.57
+},
+"cap_pct_mid": 2.945
+},
+{
+"gsis": "00-0035277",
+"player": "Michael Jackson Sr.",
+"position": "CB",
+"team": "Panthers",
+"age": 30.6,
+"prod": 86.1,
+"fa_lo": 3.2,
+"fa_mid": 9.3,
+"fa_hi": 13.1,
+"stay_mid": 9.12,
+"by_len": {
+"1": 4.51,
+"2": 8.55,
+"3": 11.03,
+"4": 11.94
+},
+"cap_pct_mid": 3.089
+},
+{
+"gsis": "00-0036221",
+"player": "Brandon Jones",
+"position": "S",
+"team": "Broncos",
+"age": 29.4,
+"prod": 85.0,
+"fa_lo": 3.74,
+"fa_mid": 8.73,
+"fa_hi": 11.78,
+"stay_mid": 9.58,
+"by_len": {
+"1": 4.78,
+"2": 6.7,
+"3": 9.48,
+"4": 11.97
+},
+"cap_pct_mid": 2.897
+},
+{
+"gsis": "00-0036198",
+"player": "Michael Onwenu",
+"position": "RG",
+"team": "Patriots",
+"age": 29.7,
+"prod": 75.8,
+"fa_lo": 6.69,
+"fa_mid": 9.04,
+"fa_hi": 16.57,
+"stay_mid": 8.92,
+"by_len": {
+"1": 6.78,
+"2": 7.97,
+"3": 11.55,
+"4": 13.66
+},
+"cap_pct_mid": 3.0
+},
+{
+"gsis": "00-0031554",
+"player": "Eric Kendricks",
+"position": "LB",
+"team": "Rams",
+"age": 35.5,
+"prod": 85.0,
+"fa_lo": 6.9,
+"fa_mid": 8.78,
+"fa_hi": 10.72,
+"stay_mid": 8.44,
+"by_len": {
+"1": 7.42,
+"2": 8.72,
+"3": 10.66,
+"4": 10.15
+},
+"cap_pct_mid": 2.915
+},
+{
+"gsis": "00-0038553",
+"player": "Daiyan Henley",
+"position": "LB",
+"team": "Chargers",
+"age": 27.8,
+"prod": 71.8,
+"fa_lo": 3.64,
+"fa_mid": 8.33,
+"fa_hi": 11.25,
+"stay_mid": 8.59,
+"by_len": {
+"1": 3.58,
+"2": 7.14,
+"3": 10.17,
+"4": 10.57
+},
+"cap_pct_mid": 2.766
+},
+{
+"gsis": "00-0033537",
+"player": "Deshaun Watson",
+"position": "QB",
+"team": "Browns",
+"age": 32.0,
+"prod": 59.7,
+"fa_lo": 4.99,
+"fa_mid": 8.26,
+"fa_hi": 12.79,
+"stay_mid": 8.72,
+"by_len": {
+"1": 6.4,
+"2": 8.4,
+"3": 10.49,
+"4": 11.9
+},
+"cap_pct_mid": 2.742
+},
+{
+"gsis": "00-0035261",
+"player": "Tony Pollard",
+"position": "RB",
+"team": "Titans",
+"age": 30.3,
+"prod": 82.3,
+"fa_lo": 6.45,
+"fa_mid": 8.48,
+"fa_hi": 11.32,
+"stay_mid": 8.37,
+"by_len": {
+"1": 6.25,
+"2": 7.31,
+"3": 9.41,
+"4": 10.29
+},
+"cap_pct_mid": 2.814
+},
+{
+"gsis": "00-0036199",
+"player": "Geno Stone",
+"position": "S",
+"team": "Bills",
+"age": 28.4,
+"prod": 78.2,
+"fa_lo": 4.0,
+"fa_mid": 8.07,
+"fa_hi": 12.75,
+"stay_mid": 8.78,
+"by_len": {
+"1": 3.71,
+"2": 5.1,
+"3": 9.34,
+"4": 11.99
+},
+"cap_pct_mid": 2.68
+},
+{
+"gsis": "00-0038135",
+"player": "Jaquan Brisker",
+"position": "S",
+"team": "Steelers",
+"age": 28.4,
+"prod": 87.6,
+"fa_lo": 3.99,
+"fa_mid": 8.42,
+"fa_hi": 12.2,
+"stay_mid": 9.21,
+"by_len": {
+"1": 5.16,
+"2": 6.67,
+"3": 9.72,
+"4": 11.87
+},
+"cap_pct_mid": 2.794
+},
+{
+"gsis": "00-0033119",
+"player": "Jacoby Brissett",
+"position": "QB",
+"team": "BAL/ARI",
+"age": 34.7,
+"prod": 66.5,
+"fa_lo": 5.07,
+"fa_mid": 8.38,
+"fa_hi": 12.8,
+"stay_mid": 8.91,
+"by_len": {
+"1": 6.22,
+"2": 9.59,
+"3": 9.9,
+"4": 10.27
+},
+"cap_pct_mid": 2.783
+},
+{
+"gsis": "00-0033952",
+"player": "Grover Stewart",
+"position": "IDL",
+"team": "Colts",
+"age": 33.9,
+"prod": 54.1,
+"fa_lo": 4.32,
+"fa_mid": 7.96,
+"fa_hi": 10.75,
+"stay_mid": 7.7,
+"by_len": {
+"1": 5.94,
+"2": 8.01,
+"3": 8.91,
+"4": 9.39
+},
+"cap_pct_mid": 2.643
+},
+{
+"gsis": "00-0034495",
+"player": "Evan Brown",
+"position": "C",
+"team": "Texans",
+"age": 31.0,
+"prod": 95.1,
+"fa_lo": 5.43,
+"fa_mid": 8.34,
+"fa_hi": 11.52,
+"stay_mid": 7.76,
+"by_len": {
+"1": 5.19,
+"2": 7.44,
+"3": 8.32,
+"4": 8.77
+},
+"cap_pct_mid": 2.77
+},
+{
+"gsis": "00-0034373",
+"player": "Dorance Armstrong Jr.",
+"position": "ED",
+"team": "Commanders",
+"age": 30.2,
+"prod": 62.5,
+"fa_lo": 4.3,
+"fa_mid": 7.9,
+"fa_hi": 13.86,
+"stay_mid": 7.73,
+"by_len": {
+"1": 5.59,
+"2": 7.82,
+"3": 10.93,
+"4": 13.29
+},
+"cap_pct_mid": 2.622
+},
+{
+"gsis": "00-0038982",
+"player": "Chamarri Conner",
+"position": "S",
+"team": "Chiefs",
+"age": 27.1,
+"prod": 71.7,
+"fa_lo": 3.62,
+"fa_mid": 7.89,
+"fa_hi": 12.71,
+"stay_mid": 8.4,
+"by_len": {
+"1": 3.64,
+"2": 5.57,
+"3": 10.28,
+"4": 11.98
+},
+"cap_pct_mid": 2.621
+},
+{
+"gsis": "00-0038398",
+"player": "Karl Brooks",
+"position": "IDL",
+"team": "Packers",
+"age": 27.3,
+"prod": 54.9,
+"fa_lo": 5.13,
+"fa_mid": 7.77,
+"fa_hi": 13.11,
+"stay_mid": 11.17,
+"by_len": {
+"1": 4.57,
+"2": 6.2,
+"3": 9.26,
+"4": 14.38
+},
+"cap_pct_mid": 2.58
+},
+{
+"gsis": "00-0038586",
+"player": "Atonio Mafi",
+"position": "RG",
+"team": "Titans",
+"age": 26.9,
+"prod": 95.7,
+"fa_lo": 5.33,
+"fa_mid": 8.09,
+"fa_hi": 11.56,
+"stay_mid": 7.88,
+"by_len": {
+"1": 5.25,
+"2": 5.81,
+"3": 9.11,
+"4": 9.3
+},
+"cap_pct_mid": 2.684
+},
+{
+"gsis": "00-0037005",
+"player": "Tommy Tremble",
+"position": "TE",
+"team": "Panthers",
+"age": 27.2,
+"prod": 69.1,
+"fa_lo": 3.11,
+"fa_mid": 7.61,
+"fa_hi": 10.27,
+"stay_mid": 8.22,
+"by_len": {
+"1": 4.2,
+"2": 7.41,
+"3": 8.73,
+"4": 9.43
+},
+"cap_pct_mid": 2.526
+},
+{
+"gsis": "00-0038554",
+"player": "Ji'Ayir Brown",
+"position": "S",
+"team": "49ers",
+"age": 27.6,
+"prod": 70.3,
+"fa_lo": 3.66,
+"fa_mid": 7.59,
+"fa_hi": 12.37,
+"stay_mid": 7.97,
+"by_len": {
+"1": 3.58,
+"2": 5.97,
+"3": 9.64,
+"4": 11.95
+},
+"cap_pct_mid": 2.519
+},
+{
+"gsis": "00-0035266",
+"player": "Michael Jordan",
+"position": "LG",
+"team": "Ravens",
+"age": 29.6,
+"prod": 63.5,
+"fa_lo": 3.11,
+"fa_mid": 7.58,
+"fa_hi": 13.56,
+"stay_mid": 4.61,
+"by_len": {
+"1": 3.06,
+"2": 6.72,
+"3": 9.38,
+"4": 13.17
+},
+"cap_pct_mid": 2.517
+},
+{
+"gsis": "00-0036159",
+"player": "Joshua Uche",
+"position": "ED",
+"team": "Dolphins",
+"age": 29.0,
+"prod": 61.2,
+"fa_lo": 4.66,
+"fa_mid": 7.56,
+"fa_hi": 13.54,
+"stay_mid": 7.35,
+"by_len": {
+"1": 4.53,
+"2": 7.16,
+"3": 10.95,
+"4": 14.41
+},
+"cap_pct_mid": 2.509
+},
+{
+"gsis": "00-0036244",
+"player": "Colby Parkinson",
+"position": "TE",
+"team": "Rams",
+"age": 28.6,
+"prod": 67.3,
+"fa_lo": 3.1,
+"fa_mid": 7.36,
+"fa_hi": 9.93,
+"stay_mid": 8.49,
+"by_len": {
+"1": 3.95,
+"2": 7.04,
+"3": 8.35,
+"4": 9.18
+},
+"cap_pct_mid": 2.443
+},
+{
+"gsis": "00-0036813",
+"player": "Christian Elliss",
+"position": "LB",
+"team": "Patriots",
+"age": 28.7,
+"prod": 69.3,
+"fa_lo": 3.08,
+"fa_mid": 7.32,
+"fa_hi": 9.88,
+"stay_mid": 7.46,
+"by_len": {
+"1": 4.01,
+"2": 6.69,
+"3": 8.84,
+"4": 9.33
+},
+"cap_pct_mid": 2.431
+},
+{
+"gsis": "00-0033281",
+"player": "Marlon Humphrey",
+"position": "CB",
+"team": "Ravens",
+"age": 31.1,
+"prod": 71.0,
+"fa_lo": 3.19,
+"fa_mid": 7.32,
+"fa_hi": 13.17,
+"stay_mid": 6.71,
+"by_len": {
+"1": 4.54,
+"2": 8.58,
+"3": 13.4,
+"4": 14.17
+},
+"cap_pct_mid": 2.43
+},
+{
+"gsis": "00-0036335",
+"player": "D.J. Wonnum",
+"position": "ED",
+"team": "Lions",
+"age": 29.8,
+"prod": 76.2,
+"fa_lo": 4.65,
+"fa_mid": 7.29,
+"fa_hi": 11.25,
+"stay_mid": 7.87,
+"by_len": {
+"1": 5.38,
+"2": 6.96,
+"3": 8.66,
+"4": 10.14
+},
+"cap_pct_mid": 2.421
+},
+{
+"gsis": "00-0031588",
+"player": "Stefon Diggs",
+"position": "WR",
+"team": "Commanders",
+"age": 33.8,
+"prod": 79.1,
+"fa_lo": 4.09,
+"fa_mid": 7.27,
+"fa_hi": 14.08,
+"stay_mid": 9.85,
+"by_len": {
+"1": 5.7,
+"2": 7.56,
+"3": 11.7,
+"4": 12.51
+},
+"cap_pct_mid": 2.414
+},
+{
+"gsis": "00-0037092",
+"player": "Chris Paul",
+"position": "LG",
+"team": "Commanders",
+"age": 28.8,
+"prod": 78.3,
+"fa_lo": 4.42,
+"fa_mid": 7.31,
+"fa_hi": 11.13,
+"stay_mid": 6.09,
+"by_len": {
+"1": 4.76,
+"2": 5.83,
+"3": 8.16,
+"4": 9.58
+},
+"cap_pct_mid": 2.428
+},
+{
+"gsis": "00-0036833",
+"player": "Ryan Neuzil",
+"position": "C",
+"team": "ATL/BAL",
+"age": 30.1,
+"prod": 63.6,
+"fa_lo": 2.83,
+"fa_mid": 6.95,
+"fa_hi": 9.38,
+"stay_mid": 6.73,
+"by_len": {
+"1": 3.48,
+"2": 6.54,
+"3": 7.07,
+"4": 7.5
+},
+"cap_pct_mid": 2.306
+},
+{
+"gsis": "00-0038715",
+"player": "Ronnie Hickman",
+"position": "S",
+"team": "Browns",
+"age": 25.9,
+"prod": 85.9,
+"fa_lo": 3.5,
+"fa_mid": 6.94,
+"fa_hi": 10.6,
+"stay_mid": 7.78,
+"by_len": {
+"1": 4.38,
+"2": 5.55,
+"3": 8.18,
+"4": 9.93
+},
+"cap_pct_mid": 2.306
+},
+{
+"gsis": "00-0036281",
+"player": "C.J. Henderson",
+"position": "CB",
+"team": "Falcons",
+"age": 28.9,
+"prod": 67.8,
+"fa_lo": 3.07,
+"fa_mid": 6.93,
+"fa_hi": 11.3,
+"stay_mid": 6.58,
+"by_len": {
+"1": 4.58,
+"2": 7.23,
+"3": 10.17,
+"4": 10.61
+},
+"cap_pct_mid": 2.3
+},
+{
+"gsis": "00-0038123",
+"player": "Dane Belton",
+"position": "S",
+"team": "Jets",
+"age": 26.7,
+"prod": 78.7,
+"fa_lo": 3.36,
+"fa_mid": 6.91,
+"fa_hi": 10.42,
+"stay_mid": 7.2,
+"by_len": {
+"1": 3.99,
+"2": 5.45,
+"3": 8.05,
+"4": 9.49
+},
+"cap_pct_mid": 2.293
+},
+{
+"gsis": "00-0036989",
+"player": "Malcolm Koonce",
+"position": "ED",
+"team": "Raiders",
+"age": 29.2,
+"prod": 55.6,
+"fa_lo": 4.39,
+"fa_mid": 6.9,
+"fa_hi": 12.66,
+"stay_mid": 6.63,
+"by_len": {
+"1": 5.62,
+"2": 7.96,
+"3": 9.26,
+"4": 11.17
+},
+"cap_pct_mid": 2.291
+},
+{
+"gsis": "00-0038387",
+"player": "Colby Wooden",
+"position": "IDL",
+"team": "NO/GB/IND",
+"age": 26.7,
+"prod": 52.1,
+"fa_lo": 4.5,
+"fa_mid": 6.85,
+"fa_hi": 12.99,
+"stay_mid": 10.19,
+"by_len": {
+"1": 4.78,
+"2": 6.43,
+"3": 10.2,
+"4": 16.36
+},
+"cap_pct_mid": 2.275
+},
+{
+"gsis": "00-0035707",
+"player": "Devin White",
+"position": "LB",
+"team": "Lions",
+"age": 29.5,
+"prod": 70.2,
+"fa_lo": 3.5,
+"fa_mid": 6.82,
+"fa_hi": 9.69,
+"stay_mid": 7.29,
+"by_len": {
+"1": 3.68,
+"2": 6.62,
+"3": 9.4,
+"4": 10.1
+},
+"cap_pct_mid": 2.264
+},
+{
+"gsis": "00-0031364",
+"player": "Jadeveon Clowney",
+"position": "ED",
+"team": "Texans",
+"age": 34.5,
+"prod": 74.4,
+"fa_lo": 4.0,
+"fa_mid": 6.64,
+"fa_hi": 10.49,
+"stay_mid": 7.21,
+"by_len": {
+"1": 6.0,
+"2": 7.29,
+"3": 9.77,
+"4": 11.04
+},
+"cap_pct_mid": 2.205
+},
+{
+"gsis": "00-0039164",
+"player": "Anthony Richardson",
+"position": "QB",
+"team": "Colts",
+"age": 25.3,
+"prod": 50.4,
+"fa_lo": 4.13,
+"fa_mid": 6.62,
+"fa_hi": 11.59,
+"stay_mid": 6.68,
+"by_len": {
+"1": 6.96,
+"2": 5.62,
+"3": 8.3,
+"4": 10.31
+},
+"cap_pct_mid": 2.197
+},
+{
+"gsis": "00-0037829",
+"player": "Spencer Burford",
+"position": "LG",
+"team": "Raiders",
+"age": 27.1,
+"prod": 63.6,
+"fa_lo": 2.65,
+"fa_mid": 6.9,
+"fa_hi": 11.17,
+"stay_mid": 5.78,
+"by_len": {
+"1": 3.56,
+"2": 5.96,
+"3": 8.17,
+"4": 9.81
+},
+"cap_pct_mid": 2.29
+},
+{
+"gsis": "00-0032164",
+"player": "Arik Armstead",
+"position": "ED",
+"team": "Jaguars",
+"age": 33.8,
+"prod": 61.9,
+"fa_lo": 4.74,
+"fa_mid": 6.54,
+"fa_hi": 11.84,
+"stay_mid": 6.55,
+"by_len": {
+"1": 6.26,
+"2": 7.45,
+"3": 10.77,
+"4": 12.19
+},
+"cap_pct_mid": 2.171
+},
+{
+"gsis": "00-0035144",
+"player": "Mack Wilson",
+"position": "LB",
+"team": "Cardinals",
+"age": 29.5,
+"prod": 75.7,
+"fa_lo": 3.07,
+"fa_mid": 6.49,
+"fa_hi": 9.22,
+"stay_mid": 6.89,
+"by_len": {
+"1": 3.91,
+"2": 6.22,
+"3": 8.41,
+"4": 8.89
+},
+"cap_pct_mid": 2.153
+},
+{
+"gsis": "00-0034760",
+"player": "Nathan Shepherd",
+"position": "IDL",
+"team": "Saints",
+"age": 33.9,
+"prod": 60.9,
+"fa_lo": 3.19,
+"fa_mid": 6.39,
+"fa_hi": 9.26,
+"stay_mid": 6.43,
+"by_len": {
+"1": 4.85,
+"2": 6.5,
+"3": 7.8,
+"4": 8.39
+},
+"cap_pct_mid": 2.12
+},
+{
+"gsis": "00-0036557",
+"player": "Jaylon Moore",
+"position": "RT",
+"team": "Chiefs",
+"age": 29.6,
+"prod": 42.3,
+"fa_lo": 3.5,
+"fa_mid": 6.38,
+"fa_hi": 8.62,
+"stay_mid": 7.09,
+"by_len": {
+"1": 4.7,
+"2": 6.76,
+"3": 7.99,
+"4": 9.13
+},
+"cap_pct_mid": 2.119
+},
+{
+"gsis": "00-0034114",
+"player": "Coleman Shelton",
+"position": "C",
+"team": "Rams",
+"age": 32.1,
+"prod": 68.7,
+"fa_lo": 3.07,
+"fa_mid": 6.31,
+"fa_hi": 9.97,
+"stay_mid": 6.87,
+"by_len": {
+"1": 4.06,
+"2": 6.54,
+"3": 7.41,
+"4": 8.3
+},
+"cap_pct_mid": 2.094
+},
+{
+"gsis": "00-0038608",
+"player": "Kayshon Boutte",
+"position": "WR",
+"team": "NE/HOU",
+"age": 25.3,
+"prod": 59.4,
+"fa_lo": 3.0,
+"fa_mid": 6.29,
+"fa_hi": 14.73,
+"stay_mid": 13.13,
+"by_len": {
+"1": 3.27,
+"2": 6.01,
+"3": 13.6,
+"4": 14.08
+},
+"cap_pct_mid": 2.087
+},
+{
+"gsis": "00-0039058",
+"player": "Steve Avila",
+"position": "LG",
+"team": "Rams",
+"age": 27.9,
+"prod": 53.3,
+"fa_lo": 2.94,
+"fa_mid": 6.28,
+"fa_hi": 12.99,
+"stay_mid": 14.28,
+"by_len": {
+"1": 2.98,
+"2": 5.86,
+"3": 9.45,
+"4": 12.16
+},
+"cap_pct_mid": 2.085
+},
+{
+"gsis": "00-0036933",
+"player": "Zaven Collins",
+"position": "ED",
+"team": "Cardinals",
+"age": 28.3,
+"prod": 52.5,
+"fa_lo": 3.67,
+"fa_mid": 6.2,
+"fa_hi": 10.22,
+"stay_mid": 5.93,
+"by_len": {
+"1": 5.0,
+"2": 7.24,
+"3": 8.3,
+"4": 8.92
+},
+"cap_pct_mid": 2.058
+},
+{
+"gsis": "00-0036347",
+"player": "Blake Brandel",
+"position": "C",
+"team": "Vikings",
+"age": 30.6,
+"prod": 69.3,
+"fa_lo": 2.78,
+"fa_mid": 6.07,
+"fa_hi": 8.98,
+"stay_mid": 6.63,
+"by_len": {
+"1": 3.45,
+"2": 6.0,
+"3": 6.71,
+"4": 7.59
+},
+"cap_pct_mid": 2.016
+},
+{
+"gsis": "00-0036945",
+"player": "Justin Fields",
+"position": "QB",
+"team": "Chiefs",
+"age": 28.5,
+"prod": 41.3,
+"fa_lo": 3.93,
+"fa_mid": 6.07,
+"fa_hi": 8.72,
+"stay_mid": 5.45,
+"by_len": {
+"1": 7.0,
+"2": 5.31,
+"3": 5.57,
+"4": 5.78
+},
+"cap_pct_mid": 2.014
+},
+{
+"gsis": "00-0037252",
+"player": "Greg Dulcich",
+"position": "TE",
+"team": "Dolphins",
+"age": 27.4,
+"prod": 68.7,
+"fa_lo": 2.53,
+"fa_mid": 6.07,
+"fa_hi": 8.19,
+"stay_mid": 6.64,
+"by_len": {
+"1": 3.44,
+"2": 6.03,
+"3": 6.78,
+"4": 7.7
+},
+"cap_pct_mid": 2.014
+},
+{
+"gsis": "00-0032701",
+"player": "Jake Brendel",
+"position": "C",
+"team": "49ers",
+"age": 35.0,
+"prod": 70.2,
+"fa_lo": 4.56,
+"fa_mid": 6.06,
+"fa_hi": 9.33,
+"stay_mid": 5.89,
+"by_len": {
+"1": 4.49,
+"2": 6.56,
+"3": 7.87,
+"4": 8.73
+},
+"cap_pct_mid": 2.012
+},
+{
+"gsis": "00-0033132",
+"player": "Kevin Byard",
+"position": "S",
+"team": "Patriots",
+"age": 34.0,
+"prod": 90.1,
+"fa_lo": 4.25,
+"fa_mid": 6.36,
+"fa_hi": 9.64,
+"stay_mid": 7.13,
+"by_len": {
+"1": 5.9,
+"2": 6.85,
+"3": 8.29,
+"4": 10.45
+},
+"cap_pct_mid": 2.112
+},
+{
+"gsis": "00-0036222",
+"player": "Isaiah Rodgers",
+"position": "CB",
+"team": "Vikings",
+"age": 29.6,
+"prod": 65.7,
+"fa_lo": 2.89,
+"fa_mid": 6.04,
+"fa_hi": 10.11,
+"stay_mid": 5.8,
+"by_len": {
+"1": 3.97,
+"2": 6.04,
+"3": 8.56,
+"4": 9.24
+},
+"cap_pct_mid": 2.006
+},
+{
+"gsis": "00-0035279",
+"player": "Charles Omenihu",
+"position": "ED",
+"team": "Commanders",
+"age": 30.0,
+"prod": 64.8,
+"fa_lo": 3.61,
+"fa_mid": 6.04,
+"fa_hi": 10.61,
+"stay_mid": 6.02,
+"by_len": {
+"1": 4.24,
+"2": 5.92,
+"3": 8.21,
+"4": 9.77
+},
+"cap_pct_mid": 2.004
+},
+{
+"gsis": "00-0034350",
+"player": "Uchenna Nwosu",
+"position": "ED",
+"team": "Seahawks",
+"age": 30.7,
+"prod": 57.0,
+"fa_lo": 4.03,
+"fa_mid": 6.02,
+"fa_hi": 11.6,
+"stay_mid": 5.78,
+"by_len": {
+"1": 5.26,
+"2": 6.56,
+"3": 8.72,
+"4": 9.86
+},
+"cap_pct_mid": 2.0
+},
+{
+"gsis": "00-0038125",
+"player": "Roger McCreary",
+"position": "CB",
+"team": "Lions",
+"age": 27.6,
+"prod": 63.8,
+"fa_lo": 2.85,
+"fa_mid": 6.01,
+"fa_hi": 11.25,
+"stay_mid": 6.19,
+"by_len": {
+"1": 3.27,
+"2": 6.07,
+"3": 9.98,
+"4": 11.34
+},
+"cap_pct_mid": 1.994
+},
+{
+"gsis": "00-0032234",
+"player": "Laken Tomlinson",
+"position": "LG",
+"team": "Packers",
+"age": 35.6,
+"prod": 61.7,
+"fa_lo": 3.16,
+"fa_mid": 6.0,
+"fa_hi": 9.47,
+"stay_mid": 4.56,
+"by_len": {
+"1": 3.53,
+"2": 6.32,
+"3": 9.28,
+"4": 10.89
+},
+"cap_pct_mid": 1.993
+},
+{
+"gsis": "00-0032889",
+"player": "A'Shawn Robinson",
+"position": "IDL",
+"team": "Buccaneers",
+"age": 32.4,
+"prod": 47.1,
+"fa_lo": 3.63,
+"fa_mid": 5.96,
+"fa_hi": 8.34,
+"stay_mid": 5.96,
+"by_len": {
+"1": 4.68,
+"2": 6.94,
+"3": 7.88,
+"4": 8.43
+},
+"cap_pct_mid": 1.978
+},
+{
+"gsis": "00-0032268",
+"player": "Marcus Mariota",
+"position": "QB",
+"team": "Commanders",
+"age": 33.8,
+"prod": 62.9,
+"fa_lo": 3.69,
+"fa_mid": 6.23,
+"fa_hi": 9.03,
+"stay_mid": 6.2,
+"by_len": {
+"1": 4.67,
+"2": 6.65,
+"3": 7.52,
+"4": 7.66
+},
+"cap_pct_mid": 2.07
+},
+{
+"gsis": "00-0035352",
+"player": "Tyrel Dodson",
+"position": "LB",
+"team": "Panthers",
+"age": 29.2,
+"prod": 61.8,
+"fa_lo": 2.76,
+"fa_mid": 5.86,
+"fa_hi": 8.15,
+"stay_mid": 6.32,
+"by_len": {
+"1": 2.7,
+"2": 5.34,
+"3": 7.44,
+"4": 8.15
+},
+"cap_pct_mid": 1.946
+},
+{
+"gsis": "00-0034978",
+"player": "Ben Powers",
+"position": "LG",
+"team": "Broncos",
+"age": 30.8,
+"prod": 56.1,
+"fa_lo": 2.55,
+"fa_mid": 5.83,
+"fa_hi": 10.18,
+"stay_mid": 4.19,
+"by_len": {
+"1": 3.39,
+"2": 5.75,
+"3": 7.67,
+"4": 9.42
+},
+"cap_pct_mid": 1.937
+},
+{
+"gsis": "00-0036253",
+"player": "Julian Blackmon",
+"position": "S",
+"team": "Saints",
+"age": 29.0,
+"prod": 83.5,
+"fa_lo": 2.55,
+"fa_mid": 5.83,
+"fa_hi": 7.87,
+"stay_mid": 6.29,
+"by_len": {
+"1": 3.44,
+"2": 4.85,
+"3": 6.59,
+"4": 8.02
+},
+"cap_pct_mid": 1.937
+},
+{
+"gsis": "00-0039020",
+"player": "Anthony Bradford",
+"position": "RG",
+"team": "Seahawks",
+"age": 26.3,
+"prod": 51.0,
+"fa_lo": 3.15,
+"fa_mid": 5.79,
+"fa_hi": 13.61,
+"stay_mid": 8.29,
+"by_len": {
+"1": 3.47,
+"2": 6.41,
+"3": 10.24,
+"4": 14.89
+},
+"cap_pct_mid": 1.922
+},
+{
+"gsis": "00-0033051",
+"player": "David Onyemata",
+"position": "IDL",
+"team": "Jets",
+"age": 34.8,
+"prod": 48.3,
+"fa_lo": 3.93,
+"fa_mid": 5.75,
+"fa_hi": 8.41,
+"stay_mid": 5.48,
+"by_len": {
+"1": 4.69,
+"2": 6.48,
+"3": 7.17,
+"4": 7.44
+},
+"cap_pct_mid": 1.909
+},
+{
+"gsis": "00-0038625",
+"player": "Dee Winters",
+"position": "LB",
+"team": "DAL/SF",
+"age": 26.9,
+"prod": 53.7,
+"fa_lo": 3.23,
+"fa_mid": 5.75,
+"fa_hi": 7.68,
+"stay_mid": 6.01,
+"by_len": {
+"1": 3.08,
+"2": 4.56,
+"3": 7.85,
+"4": 7.4
+},
+"cap_pct_mid": 1.909
+},
+{
+"gsis": "00-0038118",
+"player": "Daniel Faalele",
+"position": "LG",
+"team": "Jaguars",
+"age": 27.8,
+"prod": 55.3,
+"fa_lo": 2.37,
+"fa_mid": 5.69,
+"fa_hi": 11.11,
+"stay_mid": 3.82,
+"by_len": {
+"1": 2.55,
+"2": 5.21,
+"3": 7.91,
+"4": 10.72
+},
+"cap_pct_mid": 1.889
+},
+{
+"gsis": "00-0036972",
+"player": "Mac Jones",
+"position": "QB",
+"team": "49ers",
+"age": 29.0,
+"prod": 58.4,
+"fa_lo": 2.69,
+"fa_mid": 5.6,
+"fa_hi": 11.29,
+"stay_mid": 4.97,
+"by_len": {
+"1": 4.72,
+"2": 4.72,
+"3": 7.98,
+"4": 9.66
+},
+"cap_pct_mid": 1.861
+},
+{
+"gsis": "00-0032445",
+"player": "Ted Karras",
+"position": "C",
+"team": "Bengals",
+"age": 34.5,
+"prod": 84.2,
+"fa_lo": 4.66,
+"fa_mid": 5.88,
+"fa_hi": 8.09,
+"stay_mid": 5.4,
+"by_len": {
+"1": 4.67,
+"2": 6.0,
+"3": 6.88,
+"4": 7.19
+},
+"cap_pct_mid": 1.951
+},
+{
+"gsis": "00-0034351",
+"player": "Dallas Goedert",
+"position": "TE",
+"team": "Eagles",
+"age": 32.7,
+"prod": 79.4,
+"fa_lo": 3.03,
+"fa_mid": 5.85,
+"fa_hi": 9.99,
+"stay_mid": 7.29,
+"by_len": {
+"1": 4.26,
+"2": 7.05,
+"3": 8.24,
+"4": 9.15
+},
+"cap_pct_mid": 1.942
+},
+{
+"gsis": "00-0038504",
+"player": "Trenton Simpson",
+"position": "LB",
+"team": "Ravens",
+"age": 26.2,
+"prod": 48.4,
+"fa_lo": 3.19,
+"fa_mid": 5.53,
+"fa_hi": 7.43,
+"stay_mid": 6.12,
+"by_len": {
+"1": 3.2,
+"2": 5.23,
+"3": 8.3,
+"4": 8.13
+},
+"cap_pct_mid": 1.837
+},
+{
+"gsis": "00-0038596",
+"player": "Antonio Johnson",
+"position": "S",
+"team": "Jaguars",
+"age": 25.8,
+"prod": 56.8,
+"fa_lo": 3.08,
+"fa_mid": 5.53,
+"fa_hi": 10.72,
+"stay_mid": 6.47,
+"by_len": {
+"1": 3.73,
+"2": 5.5,
+"3": 9.97,
+"4": 10.78
+},
+"cap_pct_mid": 1.836
+},
+{
+"gsis": "00-0036990",
+"player": "Divine Deablo",
+"position": "LB",
+"team": "Falcons",
+"age": 29.0,
+"prod": 53.2,
+"fa_lo": 3.17,
+"fa_mid": 5.53,
+"fa_hi": 7.46,
+"stay_mid": 5.88,
+"by_len": {
+"1": 3.87,
+"2": 5.5,
+"3": 7.48,
+"4": 7.82
+},
+"cap_pct_mid": 1.836
+},
+{
+"gsis": "00-0035588",
+"player": "Garrett Bradbury",
+"position": "C",
+"team": "Bears",
+"age": 32.2,
+"prod": 76.8,
+"fa_lo": 3.6,
+"fa_mid": 5.65,
+"fa_hi": 8.99,
+"stay_mid": 5.86,
+"by_len": {
+"1": 4.61,
+"2": 6.17,
+"3": 7.66,
+"4": 8.54
+},
+"cap_pct_mid": 1.877
+},
+{
+"gsis": "00-0036248",
+"player": "Austin Jackson",
+"position": "RT",
+"team": "Dolphins",
+"age": 28.1,
+"prod": 50.2,
+"fa_lo": 3.77,
+"fa_mid": 5.64,
+"fa_hi": 8.02,
+"stay_mid": 6.04,
+"by_len": {
+"1": 5.32,
+"2": 6.6,
+"3": 8.02,
+"4": 10.72
+},
+"cap_pct_mid": 1.873
+},
+{
+"gsis": "00-0035237",
+"player": "Jawaan Taylor",
+"position": "RT",
+"team": "Falcons",
+"age": 29.8,
+"prod": 56.6,
+"fa_lo": 3.69,
+"fa_mid": 5.58,
+"fa_hi": 11.67,
+"stay_mid": 6.67,
+"by_len": {
+"1": 4.91,
+"2": 6.01,
+"3": 9.5,
+"4": 11.95
+},
+"cap_pct_mid": 1.853
+},
+{
+"gsis": "00-0039165",
+"player": "Zach Charbonnet",
+"position": "RB",
+"team": "Seahawks",
+"age": 26.6,
+"prod": 65.1,
+"fa_lo": 2.29,
+"fa_mid": 5.31,
+"fa_hi": 8.31,
+"stay_mid": 7.58,
+"by_len": {
+"1": 2.42,
+"2": 5.27,
+"3": 7.48,
+"4": 9.18
+},
+"cap_pct_mid": 1.762
+},
+{
+"gsis": "00-0033553",
+"player": "James Conner",
+"position": "RB",
+"team": "Cardinals",
+"age": 32.3,
+"prod": 85.2,
+"fa_lo": 4.31,
+"fa_mid": 5.52,
+"fa_hi": 7.43,
+"stay_mid": 4.97,
+"by_len": {
+"1": 4.18,
+"2": 5.46,
+"3": 6.82,
+"4": 7.29
+},
+"cap_pct_mid": 1.833
+},
+{
+"gsis": "00-0038618",
+"player": "Xavier Hutchinson",
+"position": "WR",
+"team": "Texans",
+"age": 27.2,
+"prod": 61.6,
+"fa_lo": 2.89,
+"fa_mid": 5.25,
+"fa_hi": 11.83,
+"stay_mid": 11.63,
+"by_len": {
+"1": 3.24,
+"2": 4.69,
+"3": 11.38,
+"4": 12.66
+},
+"cap_pct_mid": 1.743
+},
+{
+"gsis": "00-0036995",
+"player": "Baron Browning",
+"position": "ED",
+"team": "Cardinals",
+"age": 28.5,
+"prod": 44.5,
+"fa_lo": 3.52,
+"fa_mid": 5.22,
+"fa_hi": 8.04,
+"stay_mid": 5.12,
+"by_len": {
+"1": 4.53,
+"2": 5.78,
+"3": 6.94,
+"4": 7.34
+},
+"cap_pct_mid": 1.733
+},
+{
+"gsis": "00-0037196",
+"player": "Rasheed Walker",
+"position": "LT",
+"team": "Panthers",
+"age": 27.5,
+"prod": 61.5,
+"fa_lo": 3.6,
+"fa_mid": 5.43,
+"fa_hi": 12.46,
+"stay_mid": 6.65,
+"by_len": {
+"1": 4.21,
+"2": 5.72,
+"3": 8.99,
+"4": 12.07
+},
+"cap_pct_mid": 1.803
+},
+{
+"gsis": "00-0034782",
+"player": "Harrison Phillips",
+"position": "IDL",
+"team": "Jets",
+"age": 31.6,
+"prod": 44.3,
+"fa_lo": 3.41,
+"fa_mid": 5.16,
+"fa_hi": 8.15,
+"stay_mid": 5.31,
+"by_len": {
+"1": 4.18,
+"2": 6.37,
+"3": 7.54,
+"4": 8.19
+},
+"cap_pct_mid": 1.713
+},
+{
+"gsis": "00-0039446",
+"player": "Bryan Hudson",
+"position": "C",
+"team": "Giants",
+"age": 26.6,
+"prod": 42.6,
+"fa_lo": 2.25,
+"fa_mid": 5.12,
+"fa_hi": 8.88,
+"stay_mid": 2.92,
+"by_len": {
+"1": 2.47,
+"2": 4.97,
+"3": 8.33,
+"4": 8.98
+},
+"cap_pct_mid": 1.698
+},
+{
+"gsis": "00-0037814",
+"player": "Luke Fortner",
+"position": "C",
+"team": "Panthers",
+"age": 29.3,
+"prod": 53.2,
+"fa_lo": 1.84,
+"fa_mid": 5.1,
+"fa_hi": 6.89,
+"stay_mid": 4.23,
+"by_len": {
+"1": 2.53,
+"2": 4.91,
+"3": 5.52,
+"4": 5.92
+},
+"cap_pct_mid": 1.694
+},
+{
+"gsis": "00-0033046",
+"player": "Jihad Ward",
+"position": "ED",
+"team": "Vikings",
+"age": 33.3,
+"prod": 64.9,
+"fa_lo": 3.4,
+"fa_mid": 5.02,
+"fa_hi": 9.6,
+"stay_mid": 5.01,
+"by_len": {
+"1": 4.35,
+"2": 5.4,
+"3": 10.18,
+"4": 11.06
+},
+"cap_pct_mid": 1.666
+},
+{
+"gsis": "00-0033546",
+"player": "Dalvin Tomlinson",
+"position": "IDL",
+"team": "Chargers",
+"age": 33.5,
+"prod": 46.7,
+"fa_lo": 3.27,
+"fa_mid": 5.01,
+"fa_hi": 7.23,
+"stay_mid": 4.87,
+"by_len": {
+"1": 4.03,
+"2": 5.98,
+"3": 6.52,
+"4": 6.87
+},
+"cap_pct_mid": 1.664
+},
+{
+"gsis": "00-0036898",
+"player": "Davis Mills",
+"position": "QB",
+"team": "Texans",
+"age": 28.9,
+"prod": 31.5,
+"fa_lo": 3.5,
+"fa_mid": 5.0,
+"fa_hi": 7.1,
+"stay_mid": 4.79,
+"by_len": {
+"1": 5.32,
+"2": 4.85,
+"3": 5.02,
+"4": 4.95
+},
+"cap_pct_mid": 1.659
+},
+{
+"gsis": "00-0038765",
+"player": "Ty Okada",
+"position": "S",
+"team": "Seahawks",
+"age": 28.2,
+"prod": 62.2,
+"fa_lo": 2.53,
+"fa_mid": 4.99,
+"fa_hi": 9.15,
+"stay_mid": 5.07,
+"by_len": {
+"1": 2.89,
+"2": 4.79,
+"3": 7.73,
+"4": 9.46
+},
+"cap_pct_mid": 1.657
+},
+{
+"gsis": "00-0040202",
+"player": "Devin Neal",
+"position": "RB",
+"team": "Commanders",
+"age": 24.1,
+"prod": 39.7,
+"fa_lo": 2.59,
+"fa_mid": 4.98,
+"fa_hi": 6.8,
+"stay_mid": 3.69,
+"by_len": {
+"1": 2.96,
+"2": 5.68,
+"3": 6.25,
+"4": 6.74
+},
+"cap_pct_mid": 1.653
+},
+{
+"gsis": "00-0039006",
+"player": "Felix Anudike-Uzomah",
+"position": "ED",
+"team": "Chiefs",
+"age": 25.6,
+"prod": 42.5,
+"fa_lo": 3.33,
+"fa_mid": 4.97,
+"fa_hi": 6.93,
+"stay_mid": 7.18,
+"by_len": {
+"1": 4.76,
+"2": 5.92,
+"3": 7.7,
+"4": 8.78
+},
+"cap_pct_mid": 1.651
+},
+{
+"gsis": "00-0039373",
+"player": "Audric Estime",
+"position": "RB",
+"team": "Saints",
+"age": 24.0,
+"prod": 40.2,
+"fa_lo": 2.62,
+"fa_mid": 4.97,
+"fa_hi": 6.89,
+"stay_mid": 3.71,
+"by_len": {
+"1": 3.01,
+"2": 5.8,
+"3": 6.08,
+"4": 6.97
+},
+"cap_pct_mid": 1.65
+},
+{
+"gsis": "00-0039074",
+"player": "Davis Allen",
+"position": "TE",
+"team": "Rams",
+"age": 26.6,
+"prod": 44.5,
+"fa_lo": 3.45,
+"fa_mid": 4.97,
+"fa_hi": 7.11,
+"stay_mid": 5.31,
+"by_len": {
+"1": 3.07,
+"2": 4.75,
+"3": 6.76,
+"4": 7.22
+},
+"cap_pct_mid": 1.649
+},
+{
+"gsis": "00-0035719",
+"player": "Deebo Samuel",
+"position": "WR",
+"team": "49ers",
+"age": 31.6,
+"prod": 72.0,
+"fa_lo": 3.56,
+"fa_mid": 4.95,
+"fa_hi": 9.51,
+"stay_mid": 6.17,
+"by_len": {
+"1": 4.36,
+"2": 5.85,
+"3": 8.73,
+"4": 9.94
+},
+"cap_pct_mid": 1.642
+},
+{
+"gsis": "00-0036883",
+"player": "Tommy Togiai",
+"position": "IDL",
+"team": "Texans",
+"age": 28.0,
+"prod": 50.6,
+"fa_lo": 3.1,
+"fa_mid": 4.93,
+"fa_hi": 8.0,
+"stay_mid": 4.64,
+"by_len": {
+"1": 3.57,
+"2": 4.78,
+"3": 6.09,
+"4": 7.68
+},
+"cap_pct_mid": 1.638
+},
+{
+"gsis": "00-0039067",
+"player": "Rashee Rice",
+"position": "WR",
+"team": "Chiefs",
+"age": 27.4,
+"prod": 62.2,
+"fa_lo": 2.89,
+"fa_mid": 4.92,
+"fa_hi": 10.78,
+"stay_mid": 12.38,
+"by_len": {
+"1": 3.49,
+"2": 4.93,
+"3": 10.55,
+"4": 13.2
+},
+"cap_pct_mid": 1.632
+},
+{
+"gsis": "00-0033901",
+"player": "Ethan Pocic",
+"position": "C",
+"team": "Ravens",
+"age": 32.1,
+"prod": 65.2,
+"fa_lo": 2.42,
+"fa_mid": 4.87,
+"fa_hi": 7.52,
+"stay_mid": 5.18,
+"by_len": {
+"1": 3.03,
+"2": 5.43,
+"3": 5.86,
+"4": 6.28
+},
+"cap_pct_mid": 1.618
+},
+{
+"gsis": "00-0036416",
+"player": "Kristian Fulton",
+"position": "CB",
+"team": "Chiefs",
+"age": 29.0,
+"prod": 39.9,
+"fa_lo": 3.15,
+"fa_mid": 4.83,
+"fa_hi": 7.01,
+"stay_mid": 4.63,
+"by_len": {
+"1": 3.88,
+"2": 5.52,
+"3": 6.48,
+"4": 7.13
+},
+"cap_pct_mid": 1.604
+},
+{
+"gsis": "00-0038623",
+"player": "Dante Stills",
+"position": "IDL",
+"team": "Cardinals",
+"age": 27.7,
+"prod": 45.6,
+"fa_lo": 2.94,
+"fa_mid": 4.82,
+"fa_hi": 8.24,
+"stay_mid": 5.3,
+"by_len": {
+"1": 3.61,
+"2": 5.13,
+"3": 7.63,
+"4": 10.95
+},
+"cap_pct_mid": 1.601
+},
+{
+"gsis": "00-0033881",
+"player": "Evan Engram",
+"position": "TE",
+"team": "Broncos",
+"age": 33.0,
+"prod": 53.7,
+"fa_lo": 3.92,
+"fa_mid": 4.79,
+"fa_hi": 5.81,
+"stay_mid": 5.42,
+"by_len": {
+"1": 4.7,
+"2": 5.21,
+"3": 6.85,
+"4": 7.63
+},
+"cap_pct_mid": 1.591
+},
+{
+"gsis": "00-0037259",
+"player": "Micah McFadden",
+"position": "LB",
+"team": "Giants",
+"age": 27.7,
+"prod": 52.9,
+"fa_lo": 2.5,
+"fa_mid": 4.78,
+"fa_hi": 6.45,
+"stay_mid": 4.82,
+"by_len": {
+"1": 3.08,
+"2": 4.54,
+"3": 5.91,
+"4": 6.19
+},
+"cap_pct_mid": 1.586
+},
+{
+"gsis": "00-0038557",
+"player": "Dorian Williams",
+"position": "LB",
+"team": "Bills",
+"age": 26.2,
+"prod": 45.1,
+"fa_lo": 3.43,
+"fa_mid": 4.76,
+"fa_hi": 7.45,
+"stay_mid": 5.49,
+"by_len": {
+"1": 3.48,
+"2": 4.99,
+"3": 8.99,
+"4": 8.45
+},
+"cap_pct_mid": 1.582
+},
+{
+"gsis": "00-0035228",
+"player": "Kyler Murray",
+"position": "QB",
+"team": "Vikings",
+"age": 30.1,
+"prod": 63.4,
+"fa_lo": 2.19,
+"fa_mid": 4.95,
+"fa_hi": 8.89,
+"stay_mid": 4.68,
+"by_len": {
+"1": 4.84,
+"2": 4.85,
+"3": 8.07,
+"4": 8.38
+},
+"cap_pct_mid": 1.642
+},
+{
+"gsis": "00-0039151",
+"player": "Emmanuel Forbes",
+"position": "CB",
+"team": "LAR/WAS",
+"age": 26.6,
+"prod": 53.1,
+"fa_lo": 2.37,
+"fa_mid": 4.7,
+"fa_hi": 7.25,
+"stay_mid": 8.17,
+"by_len": {
+"1": 3.0,
+"2": 5.66,
+"3": 7.64,
+"4": 10.92
+},
+"cap_pct_mid": 1.561
+},
+{
+"gsis": "00-0039109",
+"player": "Broderick Jones",
+"position": "RT",
+"team": "Cowboys",
+"age": 26.3,
+"prod": 31.9,
+"fa_lo": 2.69,
+"fa_mid": 4.69,
+"fa_hi": 6.02,
+"stay_mid": 5.46,
+"by_len": {
+"1": 3.04,
+"2": 5.21,
+"3": 5.7,
+"4": 7.03
+},
+"cap_pct_mid": 1.556
+},
+{
+"gsis": "00-0038407",
+"player": "Jaylon Jones",
+"position": "CB",
+"team": "Titans",
+"age": 25.4,
+"prod": 65.1,
+"fa_lo": 1.87,
+"fa_mid": 4.63,
+"fa_hi": 8.13,
+"stay_mid": 5.19,
+"by_len": {
+"1": 2.91,
+"2": 4.81,
+"3": 6.79,
+"4": 7.77
+},
+"cap_pct_mid": 1.536
+},
+{
+"gsis": "00-0035289",
+"player": "Gardner Minshew",
+"position": "QB",
+"team": "Cardinals",
+"age": 31.3,
+"prod": 30.4,
+"fa_lo": 3.0,
+"fa_mid": 4.6,
+"fa_hi": 6.05,
+"stay_mid": 4.62,
+"by_len": {
+"1": 4.79,
+"2": 4.52,
+"3": 4.61,
+"4": 4.56
+},
+"cap_pct_mid": 1.527
+},
+{
+"gsis": "00-0033555",
+"player": "Mack Hollins",
+"position": "WR",
+"team": "Patriots",
+"age": 34.0,
+"prod": 69.6,
+"fa_lo": 3.46,
+"fa_mid": 4.57,
+"fa_hi": 6.81,
+"stay_mid": 5.17,
+"by_len": {
+"1": 4.28,
+"2": 5.77,
+"3": 8.44,
+"4": 8.46
+},
+"cap_pct_mid": 1.517
+},
+{
+"gsis": "00-0036298",
+"player": "Akeem Davis-Gaither",
+"position": "LB",
+"team": "Colts",
+"age": 29.9,
+"prod": 60.8,
+"fa_lo": 2.2,
+"fa_mid": 4.52,
+"fa_hi": 6.11,
+"stay_mid": 4.71,
+"by_len": {
+"1": 2.76,
+"2": 4.33,
+"3": 5.56,
+"4": 5.98
+},
+"cap_pct_mid": 1.502
+},
+{
+"gsis": "00-0035262",
+"player": "Drue Tranquill",
+"position": "LB",
+"team": "Chiefs",
+"age": 32.0,
+"prod": 66.9,
+"fa_lo": 2.26,
+"fa_mid": 4.51,
+"fa_hi": 6.53,
+"stay_mid": 5.01,
+"by_len": {
+"1": 3.21,
+"2": 4.65,
+"3": 5.82,
+"4": 6.35
+},
+"cap_pct_mid": 1.497
+},
+{
+"gsis": "00-0039019",
+"player": "John Michael Schmitz",
+"position": "C",
+"team": "Giants",
+"age": 28.4,
+"prod": 43.9,
+"fa_lo": 1.81,
+"fa_mid": 4.39,
+"fa_hi": 6.92,
+"stay_mid": 5.89,
+"by_len": {
+"1": 2.04,
+"2": 4.54,
+"3": 7.42,
+"4": 7.89
+},
+"cap_pct_mid": 1.459
+},
+{
+"gsis": "00-0036262",
+"player": "Davon Hamilton",
+"position": "IDL",
+"team": "Jaguars",
+"age": 30.6,
+"prod": 35.4,
+"fa_lo": 3.24,
+"fa_mid": 4.37,
+"fa_hi": 7.63,
+"stay_mid": 4.52,
+"by_len": {
+"1": 3.99,
+"2": 5.6,
+"3": 7.63,
+"4": 8.24
+},
+"cap_pct_mid": 1.452
+},
+{
+"gsis": "00-0034982",
+"player": "Dre Greenlaw",
+"position": "LB",
+"team": "49ers",
+"age": 30.3,
+"prod": 51.1,
+"fa_lo": 2.73,
+"fa_mid": 4.36,
+"fa_hi": 6.72,
+"stay_mid": 4.85,
+"by_len": {
+"1": 3.48,
+"2": 4.6,
+"3": 6.33,
+"4": 6.73
+},
+"cap_pct_mid": 1.448
+},
+{
+"gsis": "00-0037839",
+"player": "Cobie Durant",
+"position": "CB",
+"team": "Cowboys",
+"age": 29.6,
+"prod": 55.8,
+"fa_lo": 2.4,
+"fa_mid": 4.35,
+"fa_hi": 6.77,
+"stay_mid": 4.35,
+"by_len": {
+"1": 3.35,
+"2": 4.63,
+"3": 5.98,
+"4": 6.68
+},
+"cap_pct_mid": 1.444
+},
+{
+"gsis": "00-0036986",
+"player": "Nahshon Wright",
+"position": "CB",
+"team": "Jets",
+"age": 28.9,
+"prod": 55.8,
+"fa_lo": 2.29,
+"fa_mid": 4.33,
+"fa_hi": 6.73,
+"stay_mid": 4.28,
+"by_len": {
+"1": 3.35,
+"2": 4.79,
+"3": 6.1,
+"4": 7.07
+},
+"cap_pct_mid": 1.436
+},
+{
+"gsis": "00-0036617",
+"player": "Asante Samuel Jr.",
+"position": "CB",
+"team": "Steelers",
+"age": 27.9,
+"prod": 52.3,
+"fa_lo": 2.42,
+"fa_mid": 4.3,
+"fa_hi": 7.1,
+"stay_mid": 4.35,
+"by_len": {
+"1": 3.46,
+"2": 5.11,
+"3": 6.28,
+"4": 7.45
+},
+"cap_pct_mid": 1.428
+},
+{
+"gsis": "00-0033293",
+"player": "Aaron Jones",
+"position": "RB",
+"team": "Vikings",
+"age": 32.7,
+"prod": 68.5,
+"fa_lo": 2.21,
+"fa_mid": 4.26,
+"fa_hi": 5.74,
+"stay_mid": 4.88,
+"by_len": {
+"1": 3.27,
+"2": 4.28,
+"3": 5.01,
+"4": 7.93
+},
+"cap_pct_mid": 1.413
+},
+{
+"gsis": "00-0038400",
+"player": "Tanner McKee",
+"position": "QB",
+"team": "Eagles",
+"age": 27.3,
+"prod": 31.4,
+"fa_lo": 2.5,
+"fa_mid": 4.24,
+"fa_hi": 5.88,
+"stay_mid": 5.11,
+"by_len": {
+"1": 4.74,
+"2": 3.42,
+"3": 3.75,
+"4": 2.61
+},
+"cap_pct_mid": 1.409
+},
+{
+"gsis": "00-0037241",
+"player": "Trevor Penning",
+"position": "LT",
+"team": "Chargers",
+"age": 28.3,
+"prod": 53.9,
+"fa_lo": 2.92,
+"fa_mid": 4.43,
+"fa_hi": 9.5,
+"stay_mid": 5.31,
+"by_len": {
+"1": 3.84,
+"2": 5.08,
+"3": 6.57,
+"4": 11.61
+},
+"cap_pct_mid": 1.472
+},
+{
+"gsis": "00-0035100",
+"player": "Jake Browning",
+"position": "QB",
+"team": "Chargers",
+"age": 31.4,
+"prod": 46.5,
+"fa_lo": 2.56,
+"fa_mid": 4.21,
+"fa_hi": 6.15,
+"stay_mid": 3.37,
+"by_len": {
+"1": 4.43,
+"2": 4.04,
+"3": 4.29,
+"4": 4.33
+},
+"cap_pct_mid": 1.396
+},
+{
+"gsis": "00-0039398",
+"player": "Joe Milton III",
+"position": "QB",
+"team": "Eagles",
+"age": 27.5,
+"prod": 31.8,
+"fa_lo": 2.56,
+"fa_mid": 4.2,
+"fa_hi": 5.96,
+"stay_mid": 3.33,
+"by_len": {
+"1": 5.29,
+"2": 3.35,
+"3": 3.75,
+"4": 3.0
+},
+"cap_pct_mid": 1.395
+},
+{
+"gsis": "00-0036441",
+"player": "Kenneth Murray",
+"position": "LB",
+"team": "Texans",
+"age": 28.8,
+"prod": 48.8,
+"fa_lo": 2.78,
+"fa_mid": 4.2,
+"fa_hi": 6.26,
+"stay_mid": 4.64,
+"by_len": {
+"1": 3.13,
+"2": 4.57,
+"3": 7.29,
+"4": 7.71
+},
+"cap_pct_mid": 1.395
+},
+{
+"gsis": "00-0033463",
+"player": "Carl Lawson",
+"position": "ED",
+"team": "Colts",
+"age": 32.2,
+"prod": 59.3,
+"fa_lo": 2.88,
+"fa_mid": 4.15,
+"fa_hi": 7.96,
+"stay_mid": 3.89,
+"by_len": {
+"1": 3.5,
+"2": 4.52,
+"3": 6.56,
+"4": 8.18
+},
+"cap_pct_mid": 1.378
+},
+{
+"gsis": "00-0038556",
+"player": "DeMarvion Overshown",
+"position": "LB",
+"team": "Cowboys",
+"age": 27.0,
+"prod": 43.6,
+"fa_lo": 2.98,
+"fa_mid": 4.13,
+"fa_hi": 6.47,
+"stay_mid": 4.82,
+"by_len": {
+"1": 3.08,
+"2": 4.45,
+"3": 7.4,
+"4": 7.39
+},
+"cap_pct_mid": 1.37
+},
+{
+"gsis": "00-0038579",
+"player": "Aidan O'Connell",
+"position": "QB",
+"team": "Raiders",
+"age": 29.0,
+"prod": 47.9,
+"fa_lo": 2.58,
+"fa_mid": 4.12,
+"fa_hi": 6.75,
+"stay_mid": 3.87,
+"by_len": {
+"1": 4.11,
+"2": 3.76,
+"3": 4.16,
+"4": 3.99
+},
+"cap_pct_mid": 1.368
+},
+{
+"gsis": "00-0035663",
+"player": "Taylor Rapp",
+"position": "S",
+"team": "Broncos",
+"age": 29.7,
+"prod": 57.4,
+"fa_lo": 1.86,
+"fa_mid": 4.12,
+"fa_hi": 6.34,
+"stay_mid": 4.34,
+"by_len": {
+"1": 2.62,
+"2": 4.24,
+"3": 6.23,
+"4": 7.92
+},
+"cap_pct_mid": 1.366
+},
+{
+"gsis": "00-0030279",
+"player": "Keenan Allen",
+"position": "WR",
+"team": "SF/IND",
+"age": 35.3,
+"prod": 71.8,
+"fa_lo": 2.62,
+"fa_mid": 4.1,
+"fa_hi": 6.38,
+"stay_mid": 4.75,
+"by_len": {
+"1": 4.01,
+"2": 5.1,
+"3": 7.65,
+"4": 9.34
+},
+"cap_pct_mid": 1.362
+},
+{
+"gsis": "00-0036754",
+"player": "Brock Wright",
+"position": "TE",
+"team": "Lions",
+"age": 28.8,
+"prod": 43.8,
+"fa_lo": 3.15,
+"fa_mid": 4.1,
+"fa_hi": 5.64,
+"stay_mid": 4.35,
+"by_len": {
+"1": 3.15,
+"2": 4.1,
+"3": 5.32,
+"4": 5.88
+},
+"cap_pct_mid": 1.36
+},
+{
+"gsis": "00-0034771",
+"player": "Mason Rudolph",
+"position": "QB",
+"team": "Steelers",
+"age": 32.1,
+"prod": 41.7,
+"fa_lo": 2.55,
+"fa_mid": 4.06,
+"fa_hi": 5.45,
+"stay_mid": 4.14,
+"by_len": {
+"1": 3.75,
+"2": 4.02,
+"3": 4.21,
+"4": 4.24
+},
+"cap_pct_mid": 1.347
+},
+{
+"gsis": "00-0039144",
+"player": "Luke Musgrave",
+"position": "TE",
+"team": "Packers",
+"age": 27.0,
+"prod": 34.0,
+"fa_lo": 2.78,
+"fa_mid": 4.05,
+"fa_hi": 5.98,
+"stay_mid": 4.26,
+"by_len": {
+"1": 2.8,
+"2": 3.98,
+"3": 6.28,
+"4": 6.66
+},
+"cap_pct_mid": 1.344
+},
+{
+"gsis": "00-0038381",
+"player": "Kyu Blu Kelly",
+"position": "CB",
+"team": "Chargers",
+"age": 26.3,
+"prod": 49.9,
+"fa_lo": 2.34,
+"fa_mid": 4.02,
+"fa_hi": 6.36,
+"stay_mid": 3.75,
+"by_len": {
+"1": 2.81,
+"2": 4.81,
+"3": 6.68,
+"4": 9.47
+},
+"cap_pct_mid": 1.333
+},
+{
+"gsis": "00-0034356",
+"player": "Donte Jackson",
+"position": "CB",
+"team": "Chargers",
+"age": 31.8,
+"prod": 48.9,
+"fa_lo": 2.4,
+"fa_mid": 4.0,
+"fa_hi": 6.35,
+"stay_mid": 4.18,
+"by_len": {
+"1": 3.33,
+"2": 4.44,
+"3": 5.69,
+"4": 6.01
+},
+"cap_pct_mid": 1.328
+},
+{
+"gsis": "00-0038980",
+"player": "Zach Harrison",
+"position": "ED",
+"team": "Falcons",
+"age": 26.0,
+"prod": 32.2,
+"fa_lo": 2.79,
+"fa_mid": 3.93,
+"fa_hi": 5.6,
+"stay_mid": 3.93,
+"by_len": {
+"1": 3.56,
+"2": 4.3,
+"3": 5.37,
+"4": 9.43
+},
+"cap_pct_mid": 1.304
+},
+{
+"gsis": "00-0035687",
+"player": "Bobby Okereke",
+"position": "LB",
+"team": "Panthers",
+"age": 31.1,
+"prod": 76.5,
+"fa_lo": 2.1,
+"fa_mid": 3.91,
+"fa_hi": 6.09,
+"stay_mid": 4.49,
+"by_len": {
+"1": 2.74,
+"2": 4.16,
+"3": 5.53,
+"4": 5.89
+},
+"cap_pct_mid": 1.297
+},
+{
+"gsis": "00-0037753",
+"player": "Cam Taylor-Britt",
+"position": "CB",
+"team": "Colts",
+"age": 27.9,
+"prod": 47.1,
+"fa_lo": 2.26,
+"fa_mid": 3.86,
+"fa_hi": 5.68,
+"stay_mid": 3.73,
+"by_len": {
+"1": 2.72,
+"2": 4.39,
+"3": 5.65,
+"4": 7.71
+},
+"cap_pct_mid": 1.28
+},
+{
+"gsis": "00-0038619",
+"player": "Andrei Iosivas",
+"position": "WR",
+"team": "Bengals",
+"age": 27.9,
+"prod": 55.6,
+"fa_lo": 2.45,
+"fa_mid": 3.82,
+"fa_hi": 8.98,
+"stay_mid": 8.99,
+"by_len": {
+"1": 2.79,
+"2": 4.01,
+"3": 8.8,
+"4": 10.67
+},
+"cap_pct_mid": 1.269
+},
+{
+"gsis": "00-0038621",
+"player": "Demario Douglas",
+"position": "WR",
+"team": "Patriots",
+"age": 26.7,
+"prod": 52.6,
+"fa_lo": 2.31,
+"fa_mid": 3.82,
+"fa_hi": 9.62,
+"stay_mid": 9.62,
+"by_len": {
+"1": 2.61,
+"2": 4.21,
+"3": 9.33,
+"4": 10.92
+},
+"cap_pct_mid": 1.268
+},
+{
+"gsis": "00-0039772",
+"player": "Josh Wallace",
+"position": "CB",
+"team": "Rams",
+"age": 27.2,
+"prod": 48.1,
+"fa_lo": 2.32,
+"fa_mid": 3.8,
+"fa_hi": 5.87,
+"stay_mid": 5.19,
+"by_len": {
+"1": 2.7,
+"2": 4.34,
+"3": 5.99,
+"4": 8.33
+},
+"cap_pct_mid": 1.262
+},
+{
+"gsis": "00-0031576",
+"player": "Za'Darius Smith",
+"position": "ED",
+"team": "Falcons",
+"age": 35.0,
+"prod": 43.8,
+"fa_lo": 2.82,
+"fa_mid": 3.8,
+"fa_hi": 6.91,
+"stay_mid": 4.2,
+"by_len": {
+"1": 3.6,
+"2": 4.13,
+"3": 4.75,
+"4": 12.8
+},
+"cap_pct_mid": 1.262
+},
+{
+"gsis": "00-0031550",
+"player": "Shaq Thompson",
+"position": "LB",
+"team": "Bills",
+"age": 33.4,
+"prod": 55.5,
+"fa_lo": 2.08,
+"fa_mid": 3.78,
+"fa_hi": 5.1,
+"stay_mid": 4.29,
+"by_len": {
+"1": 3.11,
+"2": 4.2,
+"3": 5.92,
+"4": 6.62
+},
+"cap_pct_mid": 1.253
+},
+{
+"gsis": "00-0037602",
+"player": "Sam Okuayinonu",
+"position": "ED",
+"team": "49ers",
+"age": 29.3,
+"prod": 53.5,
+"fa_lo": 2.51,
+"fa_mid": 3.76,
+"fa_hi": 6.86,
+"stay_mid": 3.56,
+"by_len": {
+"1": 3.25,
+"2": 4.23,
+"3": 5.2,
+"4": 5.59
+},
+"cap_pct_mid": 1.25
+},
+{
+"gsis": "00-0038792",
+"player": "Demontrey Jacobs",
+"position": "RT",
+"team": "Cardinals",
+"age": 28.8,
+"prod": 37.5,
+"fa_lo": 2.34,
+"fa_mid": 3.75,
+"fa_hi": 4.79,
+"stay_mid": 3.64,
+"by_len": {
+"1": 2.65,
+"2": 4.23,
+"3": 4.97,
+"4": 5.69
+},
+"cap_pct_mid": 1.245
+},
+{
+"gsis": "00-0035704",
+"player": "Drew Lock",
+"position": "QB",
+"team": "Seahawks",
+"age": 30.8,
+"prod": 52.1,
+"fa_lo": 2.28,
+"fa_mid": 3.73,
+"fa_hi": 6.16,
+"stay_mid": 3.61,
+"by_len": {
+"1": 3.27,
+"2": 3.7,
+"3": 4.07,
+"4": 4.03
+},
+"cap_pct_mid": 1.238
+},
+{
+"gsis": "00-0038663",
+"player": "Starling Thomas V",
+"position": "CB",
+"team": "Cardinals",
+"age": 27.6,
+"prod": 47.4,
+"fa_lo": 2.35,
+"fa_mid": 3.73,
+"fa_hi": 5.51,
+"stay_mid": 3.36,
+"by_len": {
+"1": 2.68,
+"2": 4.32,
+"3": 5.77,
+"4": 7.15
+},
+"cap_pct_mid": 1.238
+},
+{
+"gsis": "00-0032071",
+"player": "Trent Brown",
+"position": "RT",
+"team": "Texans",
+"age": 34.4,
+"prod": 45.0,
+"fa_lo": 2.67,
+"fa_mid": 3.69,
+"fa_hi": 10.85,
+"stay_mid": 5.25,
+"by_len": {
+"1": 2.99,
+"2": 4.8,
+"3": 8.0,
+"4": 8.27
+},
+"cap_pct_mid": 1.226
+},
+{
+"gsis": "00-0039049",
+"player": "SirVocea Dennis",
+"position": "LB",
+"team": "Buccaneers",
+"age": 27.5,
+"prod": 41.7,
+"fa_lo": 2.65,
+"fa_mid": 3.66,
+"fa_hi": 5.71,
+"stay_mid": 3.82,
+"by_len": {
+"1": 2.69,
+"2": 3.84,
+"3": 5.88,
+"4": 6.4
+},
+"cap_pct_mid": 1.215
+},
+{
+"gsis": "00-0033551",
+"player": "Rasul Douglas",
+"position": "CB",
+"team": "Commanders",
+"age": 33.0,
+"prod": 74.6,
+"fa_lo": 1.48,
+"fa_mid": 3.65,
+"fa_hi": 7.4,
+"stay_mid": 3.6,
+"by_len": {
+"1": 2.65,
+"2": 4.03,
+"3": 6.18,
+"4": 6.62
+},
+"cap_pct_mid": 1.212
+},
+{
+"gsis": "00-0036429",
+"player": "Charlie Woerner",
+"position": "TE",
+"team": "Falcons",
+"age": 29.9,
+"prod": 38.3,
+"fa_lo": 2.56,
+"fa_mid": 3.61,
+"fa_hi": 4.93,
+"stay_mid": 3.66,
+"by_len": {
+"1": 2.9,
+"2": 3.83,
+"3": 4.75,
+"4": 5.36
+},
+"cap_pct_mid": 1.198
+},
+{
+"gsis": "00-0038106",
+"player": "Eyioma Uwazurike",
+"position": "IDL",
+"team": "Broncos",
+"age": 29.3,
+"prod": 40.0,
+"fa_lo": 2.59,
+"fa_mid": 3.61,
+"fa_hi": 6.33,
+"stay_mid": 3.81,
+"by_len": {
+"1": 2.83,
+"2": 4.34,
+"3": 6.51,
+"4": 7.53
+},
+"cap_pct_mid": 1.197
+},
+{
+"gsis": "00-0036871",
+"player": "Nate Hobbs",
+"position": "CB",
+"team": "49ers",
+"age": 28.2,
+"prod": 45.2,
+"fa_lo": 2.32,
+"fa_mid": 3.6,
+"fa_hi": 5.37,
+"stay_mid": 3.51,
+"by_len": {
+"1": 2.83,
+"2": 4.15,
+"3": 4.88,
+"4": 5.78
+},
+"cap_pct_mid": 1.194
+},
+{
+"gsis": "00-0036587",
+"player": "Ar'Darius Washington",
+"position": "S",
+"team": "Giants",
+"age": 27.8,
+"prod": 51.7,
+"fa_lo": 2.01,
+"fa_mid": 3.6,
+"fa_hi": 5.9,
+"stay_mid": 3.73,
+"by_len": {
+"1": 3.04,
+"2": 4.06,
+"3": 5.45,
+"4": 6.22
+},
+"cap_pct_mid": 1.194
+},
+{
+"gsis": "00-0037302",
+"player": "Austin Deculus",
+"position": "RT",
+"team": "Texans",
+"age": 28.5,
+"prod": 32.9,
+"fa_lo": 2.31,
+"fa_mid": 3.59,
+"fa_hi": 4.56,
+"stay_mid": 3.15,
+"by_len": {
+"1": 2.67,
+"2": 4.25,
+"3": 4.66,
+"4": 5.06
+},
+"cap_pct_mid": 1.191
+},
+{
+"gsis": "00-0037525",
+"player": "Jordan Mason",
+"position": "RB",
+"team": "Vikings",
+"age": 28.3,
+"prod": 51.4,
+"fa_lo": 2.5,
+"fa_mid": 3.59,
+"fa_hi": 6.68,
+"stay_mid": 3.73,
+"by_len": {
+"1": 2.99,
+"2": 4.74,
+"3": 5.36,
+"4": 5.97
+},
+"cap_pct_mid": 1.19
+},
+{
+"gsis": "00-0040014",
+"player": "Kyle McCord",
+"position": "QB",
+"team": "Dolphins",
+"age": 25.0,
+"prod": 43.4,
+"fa_lo": 2.63,
+"fa_mid": 3.58,
+"fa_hi": 6.38,
+"stay_mid": 3.58,
+"by_len": {
+"1": 3.02,
+"2": 3.77,
+"3": 5.3,
+"4": 3.88
+},
+"cap_pct_mid": 1.19
+},
+{
+"gsis": "00-0037081",
+"player": "Braxton Jones",
+"position": "LT",
+"team": "Bears",
+"age": 28.4,
+"prod": 34.3,
+"fa_lo": 2.77,
+"fa_mid": 3.58,
+"fa_hi": 5.83,
+"stay_mid": 3.83,
+"by_len": {
+"1": 3.3,
+"2": 4.64,
+"3": 5.38,
+"4": 5.53
+},
+"cap_pct_mid": 1.188
+},
+{
+"gsis": "00-0035702",
+"player": "Dalton Risner",
+"position": "RG",
+"team": "Bengals",
+"age": 32.1,
+"prod": 53.2,
+"fa_lo": 2.06,
+"fa_mid": 3.58,
+"fa_hi": 8.14,
+"stay_mid": 3.57,
+"by_len": {
+"1": 3.02,
+"2": 5.58,
+"3": 6.48,
+"4": 7.46
+},
+"cap_pct_mid": 1.188
+},
+{
+"gsis": "00-0039391",
+"player": "Kimani Vidal",
+"position": "RB",
+"team": "Chargers",
+"age": 26.0,
+"prod": 47.7,
+"fa_lo": 2.42,
+"fa_mid": 3.52,
+"fa_hi": 5.99,
+"stay_mid": 3.38,
+"by_len": {
+"1": 2.78,
+"2": 5.02,
+"3": 5.77,
+"4": 6.34
+},
+"cap_pct_mid": 1.169
+},
+{
+"gsis": "00-0038731",
+"player": "T.J. Bass",
+"position": "RG",
+"team": "Cowboys",
+"age": 28.4,
+"prod": 32.2,
+"fa_lo": 2.71,
+"fa_mid": 3.52,
+"fa_hi": 4.27,
+"stay_mid": 3.48,
+"by_len": {
+"1": 3.26,
+"2": 3.81,
+"3": 4.83,
+"4": 5.42
+},
+"cap_pct_mid": 1.167
+},
+{
+"gsis": "00-0032950",
+"player": "Carson Wentz",
+"position": "QB",
+"team": "Vikings",
+"age": 34.7,
+"prod": 43.2,
+"fa_lo": 2.11,
+"fa_mid": 3.49,
+"fa_hi": 5.26,
+"stay_mid": 3.87,
+"by_len": {
+"1": 2.74,
+"2": 3.71,
+"3": 3.81,
+"4": 4.08
+},
+"cap_pct_mid": 1.157
+},
+{
+"gsis": "00-0038711",
+"player": "Mohamoud Diabate",
+"position": "LB",
+"team": "Packers",
+"age": 26.3,
+"prod": 35.8,
+"fa_lo": 2.5,
+"fa_mid": 3.47,
+"fa_hi": 5.08,
+"stay_mid": 3.56,
+"by_len": {
+"1": 2.77,
+"2": 3.78,
+"3": 5.8,
+"4": 6.43
+},
+"cap_pct_mid": 1.151
+},
+{
+"gsis": "00-0038039",
+"player": "Jack Jones",
+"position": "CB",
+"team": "49ers",
+"age": 29.7,
+"prod": 47.4,
+"fa_lo": 2.27,
+"fa_mid": 3.46,
+"fa_hi": 5.73,
+"stay_mid": 3.18,
+"by_len": {
+"1": 2.52,
+"2": 4.22,
+"3": 4.93,
+"4": 6.17
+},
+"cap_pct_mid": 1.149
+},
+{
+"gsis": "00-0032667",
+"player": "Roy Robertson-Harris",
+"position": "IDL",
+"team": "Giants",
+"age": 34.1,
+"prod": 38.2,
+"fa_lo": 2.56,
+"fa_mid": 3.45,
+"fa_hi": 6.32,
+"stay_mid": 3.48,
+"by_len": {
+"1": 3.16,
+"2": 4.48,
+"3": 5.15,
+"4": 5.43
+},
+"cap_pct_mid": 1.146
+},
+{
+"gsis": "00-0037512",
+"player": "Isaiah Pola-Mao",
+"position": "S",
+"team": "Raiders",
+"age": 28.2,
+"prod": 44.8,
+"fa_lo": 2.0,
+"fa_mid": 3.45,
+"fa_hi": 4.66,
+"stay_mid": 3.58,
+"by_len": {
+"1": 2.98,
+"2": 3.7,
+"3": 4.53,
+"4": 4.92
+},
+"cap_pct_mid": 1.146
+},
+{
+"gsis": "00-0039774",
+"player": "Omar Speights",
+"position": "LB",
+"team": "Rams",
+"age": 26.5,
+"prod": 35.5,
+"fa_lo": 2.44,
+"fa_mid": 3.44,
+"fa_hi": 4.66,
+"stay_mid": 3.36,
+"by_len": {
+"1": 2.72,
+"2": 3.72,
+"3": 5.34,
+"4": 6.27
+},
+"cap_pct_mid": 1.142
+},
+{
+"gsis": "00-0039149",
+"player": "Quan Martin",
+"position": "S",
+"team": "Commanders",
+"age": 27.4,
+"prod": 43.3,
+"fa_lo": 1.89,
+"fa_mid": 3.42,
+"fa_hi": 4.61,
+"stay_mid": 3.56,
+"by_len": {
+"1": 2.86,
+"2": 3.86,
+"3": 5.69,
+"4": 6.99
+},
+"cap_pct_mid": 1.135
+},
+{
+"gsis": "00-0038541",
+"player": "Tyree Wilson",
+"position": "ED",
+"team": "LV/NO",
+"age": 27.3,
+"prod": 32.6,
+"fa_lo": 2.6,
+"fa_mid": 3.41,
+"fa_hi": 4.56,
+"stay_mid": 3.7,
+"by_len": {
+"1": 3.31,
+"2": 4.01,
+"3": 5.1,
+"4": 6.79
+},
+"cap_pct_mid": 1.133
+},
+{
+"gsis": "00-0038570",
+"player": "Ventrell Miller",
+"position": "LB",
+"team": "Jaguars",
+"age": 28.6,
+"prod": 43.2,
+"fa_lo": 2.49,
+"fa_mid": 3.41,
+"fa_hi": 5.28,
+"stay_mid": 3.57,
+"by_len": {
+"1": 2.79,
+"2": 3.57,
+"3": 5.08,
+"4": 6.14
+},
+"cap_pct_mid": 1.132
+},
+{
+"gsis": "00-0039323",
+"player": "Ryan Rehkow",
+"position": "P",
+"team": "Bengals",
+"age": 29.0,
+"prod": 78.2,
+"fa_lo": 2.85,
+"fa_mid": 3.39,
+"fa_hi": 3.74,
+"stay_mid": 3.14,
+"by_len": {
+"1": 2.37,
+"2": 2.96,
+"3": 3.47,
+"4": 3.66
+},
+"cap_pct_mid": 1.125
+},
+{
+"gsis": "00-0038119",
+"player": "Jalyn Armour-Davis",
+"position": "CB",
+"team": "Chargers",
+"age": 28.0,
+"prod": 43.4,
+"fa_lo": 2.2,
+"fa_mid": 3.39,
+"fa_hi": 5.07,
+"stay_mid": 3.08,
+"by_len": {
+"1": 2.49,
+"2": 4.18,
+"3": 4.94,
+"4": 6.16
+},
+"cap_pct_mid": 1.125
+},
+{
+"gsis": "00-0035358",
+"player": "Chase McLaughlin",
+"position": "K",
+"team": "Buccaneers",
+"age": 31.4,
+"prod": 83.2,
+"fa_lo": 2.23,
+"fa_mid": 3.53,
+"fa_hi": 7.87,
+"stay_mid": 5.2,
+"by_len": {
+"1": 2.36,
+"2": 2.75,
+"3": 5.87,
+"4": 6.56
+},
+"cap_pct_mid": 1.173
+},
+{
+"gsis": "00-0033964",
+"player": "Al-Quadin Muhammad",
+"position": "ED",
+"team": "Buccaneers",
+"age": 32.4,
+"prod": 51.8,
+"fa_lo": 2.34,
+"fa_mid": 3.35,
+"fa_hi": 5.52,
+"stay_mid": 3.48,
+"by_len": {
+"1": 3.18,
+"2": 3.73,
+"3": 5.02,
+"4": 5.77
+},
+"cap_pct_mid": 1.112
+},
+{
+"gsis": "00-0035156",
+"player": "Jack Fox",
+"position": "P",
+"team": "Lions",
+"age": 31.0,
+"prod": 82.7,
+"fa_lo": 2.92,
+"fa_mid": 3.5,
+"fa_hi": 3.88,
+"stay_mid": 3.5,
+"by_len": {
+"1": 2.67,
+"2": 3.25,
+"3": 3.8,
+"4": 4.04
+},
+"cap_pct_mid": 1.163
+},
+{
+"gsis": "00-0035378",
+"player": "Andrew Wingard",
+"position": "S",
+"team": "Cardinals",
+"age": 30.7,
+"prod": 66.1,
+"fa_lo": 1.87,
+"fa_mid": 3.32,
+"fa_hi": 6.35,
+"stay_mid": 4.17,
+"by_len": {
+"1": 2.43,
+"2": 4.03,
+"3": 5.32,
+"4": 6.57
+},
+"cap_pct_mid": 1.103
+},
+{
+"gsis": "00-0038977",
+"player": "Tank Dell",
+"position": "WR",
+"team": "Texans",
+"age": 27.8,
+"prod": 58.0,
+"fa_lo": 2.33,
+"fa_mid": 3.3,
+"fa_hi": 7.66,
+"stay_mid": 3.74,
+"by_len": {
+"1": 3.0,
+"2": 3.74,
+"3": 6.34,
+"4": 6.93
+},
+"cap_pct_mid": 1.096
+},
+{
+"gsis": "00-0038936",
+"player": "Juice Scruggs",
+"position": "C",
+"team": "DET/HOU",
+"age": 27.6,
+"prod": 35.4,
+"fa_lo": 1.78,
+"fa_mid": 3.3,
+"fa_hi": 5.92,
+"stay_mid": 3.69,
+"by_len": {
+"1": 2.18,
+"2": 3.63,
+"3": 7.26,
+"4": 6.58
+},
+"cap_pct_mid": 1.095
+},
+{
+"gsis": "00-0036204",
+"player": "Lacale London",
+"position": "IDL",
+"team": "Falcons",
+"age": 30.1,
+"prod": 39.5,
+"fa_lo": 2.34,
+"fa_mid": 3.27,
+"fa_hi": 5.66,
+"stay_mid": 3.34,
+"by_len": {
+"1": 2.73,
+"2": 3.79,
+"3": 4.99,
+"4": 5.5
+},
+"cap_pct_mid": 1.086
+},
+{
+"gsis": "00-0033885",
+"player": "David Njoku",
+"position": "TE",
+"team": "Chargers",
+"age": 31.1,
+"prod": 52.0,
+"fa_lo": 2.68,
+"fa_mid": 3.26,
+"fa_hi": 4.47,
+"stay_mid": 4.08,
+"by_len": {
+"1": 3.04,
+"2": 3.59,
+"3": 4.87,
+"4": 5.16
+},
+"cap_pct_mid": 1.084
+},
+{
+"gsis": "00-0038348",
+"player": "Josh Butler",
+"position": "CB",
+"team": "Bears",
+"age": 30.8,
+"prod": 49.1,
+"fa_lo": 1.95,
+"fa_mid": 3.25,
+"fa_hi": 5.24,
+"stay_mid": 3.13,
+"by_len": {
+"1": 2.38,
+"2": 3.63,
+"3": 4.62,
+"4": 5.68
+},
+"cap_pct_mid": 1.08
+},
+{
+"gsis": "00-0036165",
+"player": "Isaiah Hodgins",
+"position": "WR",
+"team": "Steelers",
+"age": 28.9,
+"prod": 52.2,
+"fa_lo": 2.36,
+"fa_mid": 3.25,
+"fa_hi": 5.72,
+"stay_mid": 3.51,
+"by_len": {
+"1": 2.77,
+"2": 3.77,
+"3": 6.58,
+"4": 8.38
+},
+"cap_pct_mid": 1.078
+},
+{
+"gsis": "00-0033945",
+"player": "Samson Ebukam",
+"position": "ED",
+"team": "Falcons",
+"age": 32.3,
+"prod": 56.2,
+"fa_lo": 2.39,
+"fa_mid": 3.24,
+"fa_hi": 6.32,
+"stay_mid": 3.28,
+"by_len": {
+"1": 3.12,
+"2": 3.69,
+"3": 4.8,
+"4": 5.45
+},
+"cap_pct_mid": 1.075
+},
+{
+"gsis": "00-0039634",
+"player": "Austin McNamara",
+"position": "P",
+"team": "Jets",
+"age": 26.5,
+"prod": 79.4,
+"fa_lo": 3.04,
+"fa_mid": 3.39,
+"fa_hi": 3.86,
+"stay_mid": 3.24,
+"by_len": {
+"1": 2.16,
+"2": 3.37,
+"3": 3.96,
+"4": 3.95
+},
+"cap_pct_mid": 1.126
+},
+{
+"gsis": "00-0035631",
+"player": "Drew Sample",
+"position": "TE",
+"team": "Bengals",
+"age": 31.4,
+"prod": 44.6,
+"fa_lo": 2.66,
+"fa_mid": 3.22,
+"fa_hi": 3.93,
+"stay_mid": 3.68,
+"by_len": {
+"1": 2.98,
+"2": 3.49,
+"3": 4.42,
+"4": 5.05
+},
+"cap_pct_mid": 1.069
+},
+{
+"gsis": "00-0038653",
+"player": "Cory Durden",
+"position": "IDL",
+"team": "Patriots",
+"age": 28.6,
+"prod": 35.8,
+"fa_lo": 2.37,
+"fa_mid": 3.2,
+"fa_hi": 5.72,
+"stay_mid": 3.37,
+"by_len": {
+"1": 2.75,
+"2": 3.83,
+"3": 5.77,
+"4": 7.26
+},
+"cap_pct_mid": 1.064
+},
+{
+"gsis": "00-0033884",
+"player": "Tre'Davious White",
+"position": "CB",
+"team": "Bills",
+"age": 32.6,
+"prod": 56.0,
+"fa_lo": 1.65,
+"fa_mid": 3.2,
+"fa_hi": 5.32,
+"stay_mid": 3.37,
+"by_len": {
+"1": 2.62,
+"2": 3.61,
+"3": 5.14,
+"4": 5.69
+},
+"cap_pct_mid": 1.062
+},
+{
+"gsis": "00-0036309",
+"player": "Darnell Mooney",
+"position": "WR",
+"team": "Giants",
+"age": 29.8,
+"prod": 52.8,
+"fa_lo": 2.43,
+"fa_mid": 3.19,
+"fa_hi": 5.05,
+"stay_mid": 3.27,
+"by_len": {
+"1": 2.93,
+"2": 3.55,
+"3": 4.95,
+"4": 5.4
+},
+"cap_pct_mid": 1.058
+},
+{
+"gsis": "00-0037830",
+"player": "Samuel Womack",
+"position": "CB",
+"team": "Jets",
+"age": 28.2,
+"prod": 40.1,
+"fa_lo": 2.01,
+"fa_mid": 3.19,
+"fa_hi": 4.87,
+"stay_mid": 2.89,
+"by_len": {
+"1": 2.37,
+"2": 3.81,
+"3": 4.65,
+"4": 5.47
+},
+"cap_pct_mid": 1.058
+},
+{
+"gsis": "00-0037262",
+"player": "Thomas Booker",
+"position": "IDL",
+"team": "Raiders",
+"age": 27.8,
+"prod": 30.4,
+"fa_lo": 2.34,
+"fa_mid": 3.16,
+"fa_hi": 5.71,
+"stay_mid": 3.23,
+"by_len": {
+"1": 2.86,
+"2": 3.84,
+"3": 4.93,
+"4": 5.97
+},
+"cap_pct_mid": 1.048
+},
+{
+"gsis": "00-0037004",
+"player": "Hunter Long",
+"position": "TE",
+"team": "ARI/JAX",
+"age": 29.0,
+"prod": 30.9,
+"fa_lo": 1.83,
+"fa_mid": 3.16,
+"fa_hi": 4.26,
+"stay_mid": 2.7,
+"by_len": {
+"1": 2.46,
+"2": 3.37,
+"3": 4.37,
+"4": 4.87
+},
+"cap_pct_mid": 1.048
+},
+{
+"gsis": "00-0035269",
+"player": "Matt Gay",
+"position": "K",
+"team": "Raiders",
+"age": 33.5,
+"prod": 81.0,
+"fa_lo": 1.11,
+"fa_mid": 3.31,
+"fa_hi": 4.46,
+"stay_mid": 3.52,
+"by_len": {
+"1": 1.56,
+"2": 2.68,
+"3": 3.69,
+"4": 3.99
+},
+"cap_pct_mid": 1.098
+},
+{
+"gsis": "00-0035270",
+"player": "Amani Oruwariye",
+"position": "CB",
+"team": "Ravens",
+"age": 31.6,
+"prod": 50.9,
+"fa_lo": 1.78,
+"fa_mid": 3.14,
+"fa_hi": 4.89,
+"stay_mid": 3.06,
+"by_len": {
+"1": 2.29,
+"2": 3.37,
+"3": 4.54,
+"4": 5.39
+},
+"cap_pct_mid": 1.043
+},
+{
+"gsis": "00-0039032",
+"player": "Tyjae Spears",
+"position": "RB",
+"team": "Titans",
+"age": 26.2,
+"prod": 39.5,
+"fa_lo": 2.31,
+"fa_mid": 3.11,
+"fa_hi": 5.75,
+"stay_mid": 3.64,
+"by_len": {
+"1": 2.89,
+"2": 5.04,
+"3": 5.2,
+"4": 6.01
+},
+"cap_pct_mid": 1.034
+},
+{
+"gsis": "00-0039156",
+"player": "Julius Brents",
+"position": "CB",
+"team": "IND/MIA",
+"age": 27.6,
+"prod": 33.5,
+"fa_lo": 1.82,
+"fa_mid": 3.11,
+"fa_hi": 4.08,
+"stay_mid": 3.1,
+"by_len": {
+"1": 2.48,
+"2": 3.59,
+"3": 4.21,
+"4": 5.0
+},
+"cap_pct_mid": 1.033
+},
+{
+"gsis": "00-0037665",
+"player": "Sam Williams",
+"position": "ED",
+"team": "Browns",
+"age": 28.4,
+"prod": 31.3,
+"fa_lo": 2.22,
+"fa_mid": 3.09,
+"fa_hi": 4.54,
+"stay_mid": 2.82,
+"by_len": {
+"1": 2.89,
+"2": 3.47,
+"3": 4.61,
+"4": 5.57
+},
+"cap_pct_mid": 1.024
+},
+{
+"gsis": "00-0038390",
+"player": "Noah Sewell",
+"position": "LB",
+"team": "Bears",
+"age": 25.3,
+"prod": 31.0,
+"fa_lo": 2.23,
+"fa_mid": 3.07,
+"fa_hi": 4.43,
+"stay_mid": 3.04,
+"by_len": {
+"1": 2.79,
+"2": 3.58,
+"3": 5.5,
+"4": 6.17
+},
+"cap_pct_mid": 1.018
+},
+{
+"gsis": "00-0039007",
+"player": "Garrett Williams",
+"position": "CB",
+"team": "Cardinals",
+"age": 26.3,
+"prod": 37.3,
+"fa_lo": 2.06,
+"fa_mid": 3.07,
+"fa_hi": 4.27,
+"stay_mid": 3.7,
+"by_len": {
+"1": 2.74,
+"2": 3.96,
+"3": 5.11,
+"4": 5.83
+},
+"cap_pct_mid": 1.018
+},
+{
+"gsis": "00-0038463",
+"player": "Brenton Cox Jr.",
+"position": "ED",
+"team": "Packers",
+"age": 27.6,
+"prod": 40.2,
+"fa_lo": 1.95,
+"fa_mid": 3.06,
+"fa_hi": 4.39,
+"stay_mid": 2.94,
+"by_len": {
+"1": 2.64,
+"2": 3.28,
+"3": 3.92,
+"4": 4.29
+},
+"cap_pct_mid": 1.017
+},
+{
+"gsis": "00-0038565",
+"player": "Mekhi Blackmon",
+"position": "CB",
+"team": "Browns",
+"age": 28.5,
+"prod": 34.7,
+"fa_lo": 1.81,
+"fa_mid": 3.05,
+"fa_hi": 4.0,
+"stay_mid": 2.72,
+"by_len": {
+"1": 2.36,
+"2": 3.6,
+"3": 4.17,
+"4": 4.71
+},
+"cap_pct_mid": 1.013
+},
+{
+"gsis": "00-0037711",
+"player": "Jeremiah Pharms",
+"position": "IDL",
+"team": "Patriots",
+"age": 30.9,
+"prod": 36.6,
+"fa_lo": 2.26,
+"fa_mid": 3.05,
+"fa_hi": 5.39,
+"stay_mid": 3.21,
+"by_len": {
+"1": 2.63,
+"2": 3.95,
+"3": 5.75,
+"4": 6.35
+},
+"cap_pct_mid": 1.013
+},
+{
+"gsis": "00-0033073",
+"player": "Emmanuel Ogbah",
+"position": "ED",
+"team": "Chiefs",
+"age": 33.8,
+"prod": 48.2,
+"fa_lo": 2.23,
+"fa_mid": 3.05,
+"fa_hi": 4.84,
+"stay_mid": 3.05,
+"by_len": {
+"1": 3.01,
+"2": 3.3,
+"3": 4.13,
+"4": 15.68
+},
+"cap_pct_mid": 1.011
+},
+{
+"gsis": "00-0034371",
+"player": "Da'Shawn Hand",
+"position": "ED",
+"team": "Falcons",
+"age": 31.8,
+"prod": 50.1,
+"fa_lo": 2.13,
+"fa_mid": 3.03,
+"fa_hi": 4.87,
+"stay_mid": 3.01,
+"by_len": {
+"1": 2.88,
+"2": 3.39,
+"3": 4.55,
+"4": 4.89
+},
+"cap_pct_mid": 1.005
+},
+{
+"gsis": "00-0032385",
+"player": "Sterling Shepard",
+"position": "WR",
+"team": "Jets",
+"age": 34.6,
+"prod": 50.8,
+"fa_lo": 2.35,
+"fa_mid": 3.01,
+"fa_hi": 4.64,
+"stay_mid": 2.38,
+"by_len": {
+"1": 2.81,
+"2": 4.57,
+"3": 5.21,
+"4": 5.6
+},
+"cap_pct_mid": 0.999
+},
+{
+"gsis": "00-0037428",
+"player": "Alec Anderson",
+"position": "LG",
+"team": "Bills",
+"age": 27.9,
+"prod": 43.5,
+"fa_lo": 2.14,
+"fa_mid": 2.98,
+"fa_hi": 7.92,
+"stay_mid": 2.86,
+"by_len": {
+"1": 2.8,
+"2": 3.52,
+"3": 5.95,
+"4": 7.92
+},
+"cap_pct_mid": 0.991
+},
+{
+"gsis": "00-0036287",
+"player": "Noah Igbinoghene",
+"position": "CB",
+"team": "Browns",
+"age": 27.8,
+"prod": 36.4,
+"fa_lo": 2.0,
+"fa_mid": 2.98,
+"fa_hi": 4.34,
+"stay_mid": 2.86,
+"by_len": {
+"1": 2.5,
+"2": 3.81,
+"3": 5.06,
+"4": 5.44
+},
+"cap_pct_mid": 0.99
+},
+{
+"gsis": "00-0037549",
+"player": "Darrell Baker Jr.",
+"position": "CB",
+"team": "Dolphins",
+"age": 29.4,
+"prod": 39.0,
+"fa_lo": 1.9,
+"fa_mid": 2.98,
+"fa_hi": 4.74,
+"stay_mid": 2.67,
+"by_len": {
+"1": 2.23,
+"2": 3.48,
+"3": 4.07,
+"4": 4.93
+},
+"cap_pct_mid": 0.988
+},
+{
+"gsis": "00-0035692",
+"player": "Clelin Ferrell",
+"position": "ED",
+"team": "Dolphins",
+"age": 30.3,
+"prod": 55.0,
+"fa_lo": 1.98,
+"fa_mid": 2.96,
+"fa_hi": 5.4,
+"stay_mid": 2.86,
+"by_len": {
+"1": 2.79,
+"2": 3.46,
+"3": 4.52,
+"4": 4.93
+},
+"cap_pct_mid": 0.984
+},
+{
+"gsis": "00-0039660",
+"player": "Thomas Harper",
+"position": "CB",
+"team": "Lions",
+"age": 26.8,
+"prod": 37.1,
+"fa_lo": 2.05,
+"fa_mid": 2.95,
+"fa_hi": 4.44,
+"stay_mid": 3.0,
+"by_len": {
+"1": 2.64,
+"2": 3.87,
+"3": 4.7,
+"4": 5.47
+},
+"cap_pct_mid": 0.978
+},
+{
+"gsis": "00-0033877",
+"player": "Malik Hooker",
+"position": "S",
+"team": "Cowboys",
+"age": 31.4,
+"prod": 46.3,
+"fa_lo": 2.1,
+"fa_mid": 2.94,
+"fa_hi": 4.57,
+"stay_mid": 3.07,
+"by_len": {
+"1": 2.53,
+"2": 3.45,
+"3": 4.68,
+"4": 5.2
+},
+"cap_pct_mid": 0.975
+},
+{
+"gsis": "00-0036305",
+"player": "Trevis Gipson",
+"position": "ED",
+"team": "Panthers",
+"age": 30.2,
+"prod": 39.0,
+"fa_lo": 1.88,
+"fa_mid": 2.94,
+"fa_hi": 4.52,
+"stay_mid": 2.58,
+"by_len": {
+"1": 2.61,
+"2": 3.19,
+"3": 4.79,
+"4": 5.22
+},
+"cap_pct_mid": 0.975
+},
+{
+"gsis": "00-0037086",
+"player": "Grant Calcaterra",
+"position": "TE",
+"team": "Eagles",
+"age": 28.7,
+"prod": 33.3,
+"fa_lo": 1.63,
+"fa_mid": 2.93,
+"fa_hi": 3.96,
+"stay_mid": 2.58,
+"by_len": {
+"1": 2.23,
+"2": 2.99,
+"3": 3.9,
+"4": 4.25
+},
+"cap_pct_mid": 0.973
+},
+{
+"gsis": "00-0036884",
+"player": "Marco Wilson",
+"position": "CB",
+"team": "Panthers",
+"age": 28.5,
+"prod": 31.9,
+"fa_lo": 1.95,
+"fa_mid": 2.93,
+"fa_hi": 4.1,
+"stay_mid": 2.5,
+"by_len": {
+"1": 2.37,
+"2": 3.52,
+"3": 3.99,
+"4": 4.54
+},
+"cap_pct_mid": 0.973
+},
+{
+"gsis": "00-0036953",
+"player": "Teven Jenkins",
+"position": "RG",
+"team": "Browns",
+"age": 29.5,
+"prod": 32.8,
+"fa_lo": 2.4,
+"fa_mid": 2.91,
+"fa_hi": 4.12,
+"stay_mid": 3.02,
+"by_len": {
+"1": 2.88,
+"2": 3.32,
+"3": 4.4,
+"4": 4.9
+},
+"cap_pct_mid": 0.965
+},
+{
+"gsis": "00-0031610",
+"player": "Darren Waller",
+"position": "TE",
+"team": "Panthers",
+"age": 35.0,
+"prod": 61.2,
+"fa_lo": 2.27,
+"fa_mid": 2.9,
+"fa_hi": 3.21,
+"stay_mid": 3.09,
+"by_len": {
+"1": 2.93,
+"2": 3.28,
+"3": 3.74,
+"4": 6.66
+},
+"cap_pct_mid": 0.963
+},
+{
+"gsis": "00-0032464",
+"player": "Kalif Raymond",
+"position": "WR",
+"team": "Bears",
+"age": 33.1,
+"prod": 44.1,
+"fa_lo": 2.24,
+"fa_mid": 2.9,
+"fa_hi": 4.61,
+"stay_mid": 2.72,
+"by_len": {
+"1": 2.7,
+"2": 3.41,
+"3": 3.84,
+"4": 4.37
+},
+"cap_pct_mid": 0.963
+},
+{
+"gsis": "00-0036502",
+"player": "Jason Pinnock",
+"position": "S",
+"team": "Packers",
+"age": 28.2,
+"prod": 41.0,
+"fa_lo": 1.82,
+"fa_mid": 2.89,
+"fa_hi": 3.72,
+"stay_mid": 3.07,
+"by_len": {
+"1": 2.09,
+"2": 3.13,
+"3": 3.84,
+"4": 4.24
+},
+"cap_pct_mid": 0.958
+},
+{
+"gsis": "00-0034251",
+"player": "Daniel Ekuale",
+"position": "IDL",
+"team": "Commanders",
+"age": 33.6,
+"prod": 36.5,
+"fa_lo": 2.15,
+"fa_mid": 2.89,
+"fa_hi": 4.79,
+"stay_mid": 2.91,
+"by_len": {
+"1": 2.66,
+"2": 3.66,
+"3": 4.31,
+"4": 4.6
+},
+"cap_pct_mid": 0.958
+},
+{
+"gsis": "00-0037457",
+"player": "Jake Hansen",
+"position": "LB",
+"team": "Texans",
+"age": 29.2,
+"prod": 32.6,
+"fa_lo": 2.03,
+"fa_mid": 2.87,
+"fa_hi": 3.58,
+"stay_mid": 2.97,
+"by_len": {
+"1": 2.47,
+"2": 3.08,
+"3": 3.58,
+"4": 3.96
+},
+"cap_pct_mid": 0.953
+},
+{
+"gsis": "00-0037267",
+"player": "Jerome Ford",
+"position": "RB",
+"team": "Cardinals",
+"age": 28.0,
+"prod": 41.5,
+"fa_lo": 2.01,
+"fa_mid": 2.86,
+"fa_hi": 4.99,
+"stay_mid": 2.68,
+"by_len": {
+"1": 2.43,
+"2": 4.39,
+"3": 4.86,
+"4": 5.59
+},
+"cap_pct_mid": 0.949
+},
+{
+"gsis": "00-0032775",
+"player": "Demarcus Robinson",
+"position": "WR",
+"team": "49ers",
+"age": 32.9,
+"prod": 34.7,
+"fa_lo": 2.18,
+"fa_mid": 2.85,
+"fa_hi": 4.83,
+"stay_mid": 2.7,
+"by_len": {
+"1": 2.66,
+"2": 3.43,
+"3": 3.94,
+"4": 4.2
+},
+"cap_pct_mid": 0.946
+},
+{
+"gsis": "00-0036941",
+"player": "Andre Cisco",
+"position": "S",
+"team": "DET/NYJ",
+"age": 27.4,
+"prod": 39.5,
+"fa_lo": 1.72,
+"fa_mid": 2.85,
+"fa_hi": 3.73,
+"stay_mid": 2.96,
+"by_len": {
+"1": 2.61,
+"2": 3.16,
+"3": 3.79,
+"4": 4.01
+},
+"cap_pct_mid": 0.946
+},
+{
+"gsis": "00-0039387",
+"player": "Caelen Carson",
+"position": "CB",
+"team": "Panthers",
+"age": 25.5,
+"prod": 35.3,
+"fa_lo": 2.0,
+"fa_mid": 2.84,
+"fa_hi": 4.03,
+"stay_mid": 2.75,
+"by_len": {
+"1": 2.7,
+"2": 3.88,
+"3": 4.44,
+"4": 5.56
+},
+"cap_pct_mid": 0.944
+},
+{
+"gsis": "00-0034975",
+"player": "Justice Hill",
+"position": "RB",
+"team": "Ravens",
+"age": 29.8,
+"prod": 52.3,
+"fa_lo": 1.91,
+"fa_mid": 2.84,
+"fa_hi": 4.74,
+"stay_mid": 2.9,
+"by_len": {
+"1": 2.41,
+"2": 3.71,
+"3": 4.25,
+"4": 4.9
+},
+"cap_pct_mid": 0.944
+},
+{
+"gsis": "00-0037289",
+"player": "Malcolm Rodriguez",
+"position": "LB",
+"team": "Lions",
+"age": 28.4,
+"prod": 30.1,
+"fa_lo": 2.07,
+"fa_mid": 2.84,
+"fa_hi": 3.71,
+"stay_mid": 2.92,
+"by_len": {
+"1": 2.47,
+"2": 3.14,
+"3": 3.71,
+"4": 4.02
+},
+"cap_pct_mid": 0.942
+},
+{
+"gsis": "00-0039405",
+"player": "Jawhar Jordan",
+"position": "RB",
+"team": "Texans",
+"age": 28.0,
+"prod": 43.3,
+"fa_lo": 2.06,
+"fa_mid": 2.82,
+"fa_hi": 5.08,
+"stay_mid": 2.67,
+"by_len": {
+"1": 2.42,
+"2": 4.51,
+"3": 4.98,
+"4": 5.77
+},
+"cap_pct_mid": 0.937
+},
+{
+"gsis": "00-0038408",
+"player": "Carrington Valentine",
+"position": "CB",
+"team": "Packers",
+"age": 26.0,
+"prod": 31.7,
+"fa_lo": 1.95,
+"fa_mid": 2.82,
+"fa_hi": 3.98,
+"stay_mid": 2.74,
+"by_len": {
+"1": 2.57,
+"2": 3.63,
+"3": 4.09,
+"4": 5.08
+},
+"cap_pct_mid": 0.936
+},
+{
+"gsis": "00-0039174",
+"player": "Chukwuebuka Godrick",
+"position": "LT",
+"team": "Dolphins",
+"age": 26.9,
+"prod": 30.5,
+"fa_lo": 2.13,
+"fa_mid": 2.82,
+"fa_hi": 4.99,
+"stay_mid": 2.83,
+"by_len": {
+"1": 2.58,
+"2": 4.68,
+"3": 5.39,
+"4": 5.79
+},
+"cap_pct_mid": 0.935
+},
+{
+"gsis": "00-0039324",
+"player": "Christian Roland-Wallace",
+"position": "CB",
+"team": "Chiefs",
+"age": 25.8,
+"prod": 30.9,
+"fa_lo": 1.94,
+"fa_mid": 2.81,
+"fa_hi": 3.94,
+"stay_mid": 2.72,
+"by_len": {
+"1": 2.58,
+"2": 3.62,
+"3": 4.08,
+"4": 4.8
+},
+"cap_pct_mid": 0.932
+},
+{
+"gsis": "00-0037742",
+"player": "Treylon Burks",
+"position": "WR",
+"team": "Commanders",
+"age": 27.4,
+"prod": 44.0,
+"fa_lo": 1.88,
+"fa_mid": 2.81,
+"fa_hi": 5.11,
+"stay_mid": 2.95,
+"by_len": {
+"1": 2.53,
+"2": 3.47,
+"3": 4.43,
+"4": 5.2
+},
+"cap_pct_mid": 0.932
+},
+{
+"gsis": "00-0037799",
+"player": "Dondrea Tillman",
+"position": "ED",
+"team": "Broncos",
+"age": 29.3,
+"prod": 31.9,
+"fa_lo": 1.84,
+"fa_mid": 2.8,
+"fa_hi": 4.17,
+"stay_mid": 2.37,
+"by_len": {
+"1": 2.6,
+"2": 3.05,
+"3": 4.17,
+"4": 4.76
+},
+"cap_pct_mid": 0.93
+},
+{
+"gsis": "00-0035227",
+"player": "P.J. Locke",
+"position": "S",
+"team": "Cowboys",
+"age": 30.5,
+"prod": 40.2,
+"fa_lo": 1.98,
+"fa_mid": 2.8,
+"fa_hi": 3.92,
+"stay_mid": 2.89,
+"by_len": {
+"1": 2.23,
+"2": 3.05,
+"3": 4.1,
+"4": 4.34
+},
+"cap_pct_mid": 0.93
+},
+{
+"gsis": "00-0035637",
+"player": "Rock Ya-Sin",
+"position": "CB",
+"team": "Lions",
+"age": 31.3,
+"prod": 40.9,
+"fa_lo": 1.9,
+"fa_mid": 2.8,
+"fa_hi": 4.39,
+"stay_mid": 2.83,
+"by_len": {
+"1": 2.48,
+"2": 3.3,
+"3": 3.66,
+"4": 3.91
+},
+"cap_pct_mid": 0.929
+},
+{
+"gsis": "00-0037336",
+"player": "Brock Hoffman",
+"position": "RG",
+"team": "Steelers",
+"age": 28.2,
+"prod": 38.1,
+"fa_lo": 2.06,
+"fa_mid": 2.8,
+"fa_hi": 4.29,
+"stay_mid": 2.68,
+"by_len": {
+"1": 2.61,
+"2": 3.07,
+"3": 5.46,
+"4": 6.98
+},
+"cap_pct_mid": 0.929
+},
+{
+"gsis": "00-0039459",
+"player": "Theo Benedet",
+"position": "LT",
+"team": "Bears",
+"age": 25.7,
+"prod": 35.7,
+"fa_lo": 2.04,
+"fa_mid": 2.75,
+"fa_hi": 5.06,
+"stay_mid": 2.93,
+"by_len": {
+"1": 2.68,
+"2": 4.72,
+"3": 5.51,
+"4": 5.91
+},
+"cap_pct_mid": 0.914
+},
+{
+"gsis": "00-0033906",
+"player": "Alvin Kamara",
+"position": "RB",
+"team": "Saints",
+"age": 32.1,
+"prod": 40.0,
+"fa_lo": 2.13,
+"fa_mid": 2.74,
+"fa_hi": 4.57,
+"stay_mid": 2.61,
+"by_len": {
+"1": 2.58,
+"2": 3.2,
+"3": 3.6,
+"4": 5.27
+},
+"cap_pct_mid": 0.909
+},
+{
+"gsis": "00-0038383",
+"player": "Andrew Vorhees",
+"position": "RG",
+"team": "Falcons",
+"age": 28.6,
+"prod": 44.7,
+"fa_lo": 1.84,
+"fa_mid": 2.72,
+"fa_hi": 7.65,
+"stay_mid": 2.51,
+"by_len": {
+"1": 2.47,
+"2": 3.08,
+"3": 5.7,
+"4": 6.74
+},
+"cap_pct_mid": 0.904
+},
+{
+"gsis": "00-0039451",
+"player": "Isaiah Williams",
+"position": "WR",
+"team": "Jets",
+"age": 26.6,
+"prod": 34.9,
+"fa_lo": 1.92,
+"fa_mid": 2.72,
+"fa_hi": 5.7,
+"stay_mid": 3.31,
+"by_len": {
+"1": 2.42,
+"2": 3.86,
+"3": 4.75,
+"4": 6.71
+},
+"cap_pct_mid": 0.904
+},
+{
+"gsis": "00-0037250",
+"player": "Martin Emerson",
+"position": "CB",
+"team": "Saints",
+"age": 26.9,
+"prod": 46.3,
+"fa_lo": 1.72,
+"fa_mid": 2.72,
+"fa_hi": 4.04,
+"stay_mid": 2.7,
+"by_len": {
+"1": 2.31,
+"2": 3.28,
+"3": 4.03,
+"4": 4.84
+},
+"cap_pct_mid": 0.903
+},
+{
+"gsis": "00-0031054",
+"player": "DaQuan Jones",
+"position": "IDL",
+"team": "Patriots",
+"age": 35.7,
+"prod": 30.8,
+"fa_lo": 2.2,
+"fa_mid": 2.7,
+"fa_hi": 3.85,
+"stay_mid": 2.7,
+"by_len": {
+"1": 2.6,
+"2": 3.09,
+"3": 3.66,
+"4": 3.92
+},
+"cap_pct_mid": 0.898
+},
+{
+"gsis": "00-0035656",
+"player": "Khalen Saunders",
+"position": "IDL",
+"team": "Broncos",
+"age": 31.1,
+"prod": 31.8,
+"fa_lo": 2.0,
+"fa_mid": 2.69,
+"fa_hi": 4.53,
+"stay_mid": 2.76,
+"by_len": {
+"1": 2.45,
+"2": 3.57,
+"3": 5.14,
+"4": 5.84
+},
+"cap_pct_mid": 0.895
+},
+{
+"gsis": "00-0035942",
+"player": "Christian Rozeboom",
+"position": "LB",
+"team": "Buccaneers",
+"age": 30.6,
+"prod": 50.0,
+"fa_lo": 1.68,
+"fa_mid": 2.69,
+"fa_hi": 3.89,
+"stay_mid": 2.94,
+"by_len": {
+"1": 2.31,
+"2": 2.93,
+"3": 4.01,
+"4": 4.25
+},
+"cap_pct_mid": 0.892
+},
+{
+"gsis": "00-0039755",
+"player": "K.T. Leveston",
+"position": "LG",
+"team": "Browns",
+"age": 27.8,
+"prod": 35.5,
+"fa_lo": 2.1,
+"fa_mid": 2.68,
+"fa_hi": 3.42,
+"stay_mid": 2.65,
+"by_len": {
+"1": 2.52,
+"2": 3.14,
+"3": 3.91,
+"4": 4.69
+},
+"cap_pct_mid": 0.891
+},
+{
+"gsis": "00-0033907",
+"player": "Dawuane Smoot",
+"position": "ED",
+"team": "Giants",
+"age": 32.5,
+"prod": 44.7,
+"fa_lo": 1.96,
+"fa_mid": 2.68,
+"fa_hi": 4.46,
+"stay_mid": 2.91,
+"by_len": {
+"1": 2.76,
+"2": 3.12,
+"3": 4.44,
+"4": 6.03
+},
+"cap_pct_mid": 0.89
+},
+{
+"gsis": "00-0036378",
+"player": "Mike Danna",
+"position": "ED",
+"team": "Bills",
+"age": 29.7,
+"prod": 46.9,
+"fa_lo": 1.79,
+"fa_mid": 2.68,
+"fa_hi": 4.26,
+"stay_mid": 2.44,
+"by_len": {
+"1": 2.49,
+"2": 3.21,
+"3": 3.89,
+"4": 4.1
+},
+"cap_pct_mid": 0.889
+},
+{
+"gsis": "00-0035239",
+"player": "Sean Murphy-Bunting",
+"position": "CB",
+"team": "Steelers",
+"age": 30.2,
+"prod": 33.5,
+"fa_lo": 1.7,
+"fa_mid": 2.68,
+"fa_hi": 3.47,
+"stay_mid": 2.62,
+"by_len": {
+"1": 2.17,
+"2": 3.23,
+"3": 3.61,
+"4": 3.86
+},
+"cap_pct_mid": 0.889
+},
+{
+"gsis": "00-0036338",
+"player": "Troy Dye",
+"position": "LB",
+"team": "Chargers",
+"age": 31.0,
+"prod": 33.2,
+"fa_lo": 1.64,
+"fa_mid": 2.67,
+"fa_hi": 3.41,
+"stay_mid": 2.83,
+"by_len": {
+"1": 2.35,
+"2": 2.92,
+"3": 3.41,
+"4": 3.61
+},
+"cap_pct_mid": 0.885
+},
+{
+"gsis": "00-0034807",
+"player": "Ogbonnia Okoronkwo",
+"position": "ED",
+"team": "49ers",
+"age": 32.4,
+"prod": 32.9,
+"fa_lo": 1.64,
+"fa_mid": 2.66,
+"fa_hi": 3.63,
+"stay_mid": 2.45,
+"by_len": {
+"1": 2.48,
+"2": 2.89,
+"3": 2.72,
+"4": 3.78
+},
+"cap_pct_mid": 0.883
+},
+{
+"gsis": "00-0038645",
+"player": "Spencer Anderson",
+"position": "LG",
+"team": "Steelers",
+"age": 27.2,
+"prod": 30.7,
+"fa_lo": 2.06,
+"fa_mid": 2.64,
+"fa_hi": 3.18,
+"stay_mid": 2.63,
+"by_len": {
+"1": 2.48,
+"2": 3.01,
+"3": 3.45,
+"4": 3.97
+},
+"cap_pct_mid": 0.876
+},
+{
+"gsis": "00-0034775",
+"player": "Christian Kirk",
+"position": "WR",
+"team": "49ers",
+"age": 30.8,
+"prod": 38.4,
+"fa_lo": 1.94,
+"fa_mid": 2.63,
+"fa_hi": 4.4,
+"stay_mid": 2.62,
+"by_len": {
+"1": 2.5,
+"2": 3.1,
+"3": 3.57,
+"4": 3.87
+},
+"cap_pct_mid": 0.874
+},
+{
+"gsis": "00-0032392",
+"player": "Austin Hooper",
+"position": "TE",
+"team": "Falcons",
+"age": 32.8,
+"prod": 34.0,
+"fa_lo": 1.6,
+"fa_mid": 2.63,
+"fa_hi": 3.37,
+"stay_mid": 2.73,
+"by_len": {
+"1": 2.38,
+"2": 2.91,
+"3": 3.35,
+"4": 3.51
+},
+"cap_pct_mid": 0.873
+},
+{
+"gsis": "00-0034386",
+"player": "Justin Watson",
+"position": "WR",
+"team": "Chiefs",
+"age": 31.4,
+"prod": 42.8,
+"fa_lo": 1.95,
+"fa_mid": 2.62,
+"fa_hi": 4.19,
+"stay_mid": 2.57,
+"by_len": {
+"1": 2.44,
+"2": 2.95,
+"3": 3.36,
+"4": 3.54
+},
+"cap_pct_mid": 0.871
+},
+{
+"gsis": "00-0037837",
+"player": "Calvin Austin III",
+"position": "WR",
+"team": "Giants",
+"age": 28.4,
+"prod": 54.3,
+"fa_lo": 1.85,
+"fa_mid": 2.62,
+"fa_hi": 4.47,
+"stay_mid": 2.84,
+"by_len": {
+"1": 2.37,
+"2": 2.92,
+"3": 4.35,
+"4": 5.27
+},
+"cap_pct_mid": 0.87
+},
+{
+"gsis": "00-0038979",
+"player": "Cedric Tillman",
+"position": "WR",
+"team": "Saints",
+"age": 27.4,
+"prod": 36.6,
+"fa_lo": 1.85,
+"fa_mid": 2.62,
+"fa_hi": 5.33,
+"stay_mid": 3.09,
+"by_len": {
+"1": 2.37,
+"2": 3.82,
+"3": 4.84,
+"4": 6.35
+},
+"cap_pct_mid": 0.869
+},
+{
+"gsis": "00-0036993",
+"player": "Ifeatu Melifonwu",
+"position": "S",
+"team": "Buccaneers",
+"age": 28.3,
+"prod": 35.0,
+"fa_lo": 1.75,
+"fa_mid": 2.61,
+"fa_hi": 3.51,
+"stay_mid": 2.8,
+"by_len": {
+"1": 2.1,
+"2": 2.99,
+"3": 3.91,
+"4": 4.31
+},
+"cap_pct_mid": 0.867
+},
+{
+"gsis": "00-0037155",
+"player": "Tony Adams",
+"position": "S",
+"team": "Titans",
+"age": 28.6,
+"prod": 41.7,
+"fa_lo": 1.67,
+"fa_mid": 2.6,
+"fa_hi": 3.43,
+"stay_mid": 2.71,
+"by_len": {
+"1": 2.18,
+"2": 2.85,
+"3": 3.52,
+"4": 3.72
+},
+"cap_pct_mid": 0.863
+},
+{
+"gsis": "00-0036604",
+"player": "Jordan Meredith",
+"position": "LG",
+"team": "Jets",
+"age": 29.7,
+"prod": 43.4,
+"fa_lo": 1.71,
+"fa_mid": 2.54,
+"fa_hi": 5.63,
+"stay_mid": 2.41,
+"by_len": {
+"1": 2.27,
+"2": 2.87,
+"3": 5.2,
+"4": 6.64
+},
+"cap_pct_mid": 0.844
+},
+{
+"gsis": "00-0037256",
+"player": "Rachaad White",
+"position": "RB",
+"team": "Commanders",
+"age": 28.6,
+"prod": 53.0,
+"fa_lo": 1.71,
+"fa_mid": 2.47,
+"fa_hi": 4.62,
+"stay_mid": 2.61,
+"by_len": {
+"1": 2.22,
+"2": 3.48,
+"3": 4.01,
+"4": 4.46
+},
+"cap_pct_mid": 0.821
+},
+{
+"gsis": "00-0037746",
+"player": "Brian Robinson Jr.",
+"position": "RB",
+"team": "Falcons",
+"age": 28.4,
+"prod": 37.0,
+"fa_lo": 1.83,
+"fa_mid": 2.47,
+"fa_hi": 4.5,
+"stay_mid": 2.45,
+"by_len": {
+"1": 2.3,
+"2": 3.32,
+"3": 3.74,
+"4": 3.97
+},
+"cap_pct_mid": 0.82
+},
+{
+"gsis": "00-0034275",
+"player": "Folorunso Fatukasi",
+"position": "IDL",
+"team": "Raiders",
+"age": 32.5,
+"prod": 31.4,
+"fa_lo": 1.83,
+"fa_mid": 2.46,
+"fa_hi": 4.12,
+"stay_mid": 2.48,
+"by_len": {
+"1": 2.3,
+"2": 2.98,
+"3": 4.5,
+"4": 5.0
+},
+"cap_pct_mid": 0.818
+},
+{
+"gsis": "00-0034446",
+"player": "Jalen Davis",
+"position": "CB",
+"team": "Bengals",
+"age": 31.6,
+"prod": 49.1,
+"fa_lo": 1.42,
+"fa_mid": 2.45,
+"fa_hi": 3.79,
+"stay_mid": 2.52,
+"by_len": {
+"1": 2.0,
+"2": 2.67,
+"3": 3.39,
+"4": 3.58
+},
+"cap_pct_mid": 0.814
+},
+{
+"gsis": "00-0035821",
+"player": "Corliss Waitman",
+"position": "P",
+"team": "49ers",
+"age": 32.1,
+"prod": 73.6,
+"fa_lo": 1.91,
+"fa_mid": 2.45,
+"fa_hi": 2.8,
+"stay_mid": 2.64,
+"by_len": {
+"1": 1.83,
+"2": 2.42,
+"3": 2.71,
+"4": 3.55
+},
+"cap_pct_mid": 0.813
+},
+{
+"gsis": "00-0036081",
+"player": "Broderick Washington",
+"position": "IDL",
+"team": "Ravens",
+"age": 30.7,
+"prod": 31.6,
+"fa_lo": 1.81,
+"fa_mid": 2.45,
+"fa_hi": 4.07,
+"stay_mid": 2.5,
+"by_len": {
+"1": 2.2,
+"2": 2.88,
+"3": 3.83,
+"4": 4.14
+},
+"cap_pct_mid": 0.812
+},
+{
+"gsis": "00-0034721",
+"player": "Corey Bojorquez",
+"position": "P",
+"team": "Browns",
+"age": 31.0,
+"prod": 74.0,
+"fa_lo": 2.04,
+"fa_mid": 2.44,
+"fa_hi": 2.69,
+"stay_mid": 2.45,
+"by_len": {
+"1": 1.95,
+"2": 2.35,
+"3": 2.66,
+"4": 2.87
+},
+"cap_pct_mid": 0.809
+},
+{
+"gsis": "00-0036888",
+"player": "Damar Hamlin",
+"position": "S",
+"team": "Bills",
+"age": 29.4,
+"prod": 40.2,
+"fa_lo": 1.73,
+"fa_mid": 2.43,
+"fa_hi": 3.48,
+"stay_mid": 2.58,
+"by_len": {
+"1": 1.88,
+"2": 2.89,
+"3": 3.78,
+"4": 4.16
+},
+"cap_pct_mid": 0.807
+},
+{
+"gsis": "00-0039776",
+"player": "Jaylen McCollough",
+"position": "S",
+"team": "Rams",
+"age": 26.9,
+"prod": 30.8,
+"fa_lo": 1.83,
+"fa_mid": 2.43,
+"fa_hi": 3.14,
+"stay_mid": 2.23,
+"by_len": {
+"1": 2.0,
+"2": 2.88,
+"3": 3.51,
+"4": 3.75
+},
+"cap_pct_mid": 0.807
+},
+{
+"gsis": "00-0036415",
+"player": "Van Jefferson",
+"position": "WR",
+"team": "Commanders",
+"age": 31.1,
+"prod": 39.9,
+"fa_lo": 1.77,
+"fa_mid": 2.41,
+"fa_hi": 4.0,
+"stay_mid": 2.3,
+"by_len": {
+"1": 2.29,
+"2": 2.93,
+"3": 3.31,
+"4": 4.16
+},
+"cap_pct_mid": 0.802
+},
+{
+"gsis": "00-0037666",
+"player": "Jalen Tolbert",
+"position": "WR",
+"team": "Dolphins",
+"age": 28.5,
+"prod": 31.6,
+"fa_lo": 1.78,
+"fa_mid": 2.41,
+"fa_hi": 4.3,
+"stay_mid": 2.6,
+"by_len": {
+"1": 2.2,
+"2": 3.29,
+"3": 4.08,
+"4": 4.8
+},
+"cap_pct_mid": 0.799
+},
+{
+"gsis": "00-0037198",
+"player": "Nazeeh Johnson",
+"position": "S",
+"team": "Titans",
+"age": 29.1,
+"prod": 37.8,
+"fa_lo": 1.73,
+"fa_mid": 2.4,
+"fa_hi": 3.33,
+"stay_mid": 2.6,
+"by_len": {
+"1": 1.84,
+"2": 2.79,
+"3": 3.58,
+"4": 3.88
+},
+"cap_pct_mid": 0.798
+},
+{
+"gsis": "00-0036775",
+"player": "Brandon Smith",
+"position": "WR",
+"team": "Steelers",
+"age": 28.7,
+"prod": 34.2,
+"fa_lo": 1.84,
+"fa_mid": 2.4,
+"fa_hi": 3.93,
+"stay_mid": 2.67,
+"by_len": {
+"1": 2.15,
+"2": 3.11,
+"3": 4.06,
+"4": 4.46
+},
+"cap_pct_mid": 0.796
+},
+{
+"gsis": "00-0035636",
+"player": "L.J. Collier",
+"position": "ED",
+"team": "Cardinals",
+"age": 32.0,
+"prod": 42.5,
+"fa_lo": 1.76,
+"fa_mid": 2.39,
+"fa_hi": 3.76,
+"stay_mid": 2.49,
+"by_len": {
+"1": 2.55,
+"2": 2.88,
+"3": 3.63,
+"4": 3.95
+},
+"cap_pct_mid": 0.794
+},
+{
+"gsis": "00-0037242",
+"player": "Kaiir Elam",
+"position": "CB",
+"team": "Chargers",
+"age": 26.3,
+"prod": 32.5,
+"fa_lo": 1.67,
+"fa_mid": 2.39,
+"fa_hi": 3.38,
+"stay_mid": 2.31,
+"by_len": {
+"1": 2.42,
+"2": 3.2,
+"3": 3.72,
+"4": 4.05
+},
+"cap_pct_mid": 0.794
+},
+{
+"gsis": "00-0031622",
+"player": "Bobby Hart",
+"position": "RT",
+"team": "Seahawks",
+"age": 33.0,
+"prod": 40.3,
+"fa_lo": 1.76,
+"fa_mid": 2.38,
+"fa_hi": 5.04,
+"stay_mid": 3.86,
+"by_len": {
+"1": 2.17,
+"2": 3.53,
+"3": 7.62,
+"4": 8.41
+},
+"cap_pct_mid": 0.789
+},
+{
+"gsis": "00-0037614",
+"player": "John Metchie III",
+"position": "WR",
+"team": "Panthers",
+"age": 27.1,
+"prod": 32.4,
+"fa_lo": 1.76,
+"fa_mid": 2.37,
+"fa_hi": 4.38,
+"stay_mid": 2.64,
+"by_len": {
+"1": 2.26,
+"2": 3.17,
+"3": 3.67,
+"4": 4.03
+},
+"cap_pct_mid": 0.788
+},
+{
+"gsis": "00-0036736",
+"player": "Kayode Awosika",
+"position": "LG",
+"team": "Chargers",
+"age": 28.8,
+"prod": 35.4,
+"fa_lo": 1.78,
+"fa_mid": 2.36,
+"fa_hi": 3.06,
+"stay_mid": 2.45,
+"by_len": {
+"1": 2.26,
+"2": 2.68,
+"3": 3.31,
+"4": 3.8
+},
+"cap_pct_mid": 0.785
+},
+{
+"gsis": "00-0033858",
+"player": "Jonnu Smith",
+"position": "TE",
+"team": "Packers",
+"age": 32.0,
+"prod": 36.9,
+"fa_lo": 1.5,
+"fa_mid": 2.36,
+"fa_hi": 3.11,
+"stay_mid": 2.52,
+"by_len": {
+"1": 2.16,
+"2": 2.65,
+"3": 3.29,
+"4": 3.59
+},
+"cap_pct_mid": 0.785
+},
+{
+"gsis": "00-0036374",
+"player": "L'Jarius Sneed",
+"position": "CB",
+"team": "Chiefs",
+"age": 30.6,
+"prod": 46.0,
+"fa_lo": 1.42,
+"fa_mid": 2.35,
+"fa_hi": 3.64,
+"stay_mid": 2.25,
+"by_len": {
+"1": 1.96,
+"2": 2.74,
+"3": 3.38,
+"4": 3.83
+},
+"cap_pct_mid": 0.779
+},
+{
+"gsis": "00-0032265",
+"player": "Mario Edwards Jr.",
+"position": "IDL",
+"team": "Texans",
+"age": 33.6,
+"prod": 36.9,
+"fa_lo": 1.73,
+"fa_mid": 2.34,
+"fa_hi": 3.93,
+"stay_mid": 2.37,
+"by_len": {
+"1": 2.25,
+"2": 3.18,
+"3": 3.71,
+"4": 3.95
+},
+"cap_pct_mid": 0.776
+},
+{
+"gsis": "00-0031236",
+"player": "Brandin Cooks",
+"position": "WR",
+"team": "49ers",
+"age": 33.9,
+"prod": 42.7,
+"fa_lo": 1.76,
+"fa_mid": 2.32,
+"fa_hi": 3.98,
+"stay_mid": 2.14,
+"by_len": {
+"1": 2.36,
+"2": 3.02,
+"3": 3.4,
+"4": 4.02
+},
+"cap_pct_mid": 0.771
+},
+{
+"gsis": "00-0033729",
+"player": "Cameron Johnston",
+"position": "P",
+"team": "Steelers",
+"age": 35.5,
+"prod": 78.3,
+"fa_lo": 1.5,
+"fa_mid": 2.43,
+"fa_hi": 3.05,
+"stay_mid": 2.88,
+"by_len": {
+"1": 1.6,
+"2": 2.45,
+"3": 2.74,
+"4": 3.29
+},
+"cap_pct_mid": 0.806
+},
+{
+"gsis": "00-0035359",
+"player": "David Sills",
+"position": "WR",
+"team": "Buccaneers",
+"age": 32.3,
+"prod": 37.6,
+"fa_lo": 1.71,
+"fa_mid": 2.31,
+"fa_hi": 4.04,
+"stay_mid": 2.21,
+"by_len": {
+"1": 2.18,
+"2": 2.88,
+"3": 3.21,
+"4": 4.04
+},
+"cap_pct_mid": 0.767
+},
+{
+"gsis": "00-0039059",
+"player": "Ethan Evans",
+"position": "P",
+"team": "Rams",
+"age": 26.1,
+"prod": 37.9,
+"fa_lo": 1.88,
+"fa_mid": 2.3,
+"fa_hi": 2.92,
+"stay_mid": 2.24,
+"by_len": {
+"1": 1.92,
+"2": 2.51,
+"3": 3.43
+},
+"cap_pct_mid": 0.765
+},
+{
+"gsis": "00-0037197",
+"player": "Isiah Pacheco",
+"position": "RB",
+"team": "Lions",
+"age": 28.5,
+"prod": 43.1,
+"fa_lo": 1.69,
+"fa_mid": 2.28,
+"fa_hi": 4.03,
+"stay_mid": 2.27,
+"by_len": {
+"1": 2.04,
+"2": 3.06,
+"3": 3.37,
+"4": 3.57
+},
+"cap_pct_mid": 0.758
+},
+{
+"gsis": "00-0036345",
+"player": "K.J. Osborn",
+"position": "WR",
+"team": "Titans",
+"age": 30.2,
+"prod": 32.9,
+"fa_lo": 1.7,
+"fa_mid": 2.27,
+"fa_hi": 3.53,
+"stay_mid": 2.38,
+"by_len": {
+"1": 2.1,
+"2": 2.82,
+"3": 3.44,
+"4": 3.89
+},
+"cap_pct_mid": 0.753
+},
+{
+"gsis": "00-0035669",
+"player": "Nick Scott",
+"position": "S",
+"team": "Panthers",
+"age": 32.3,
+"prod": 57.6,
+"fa_lo": 1.44,
+"fa_mid": 2.24,
+"fa_hi": 3.67,
+"stay_mid": 2.3,
+"by_len": {
+"1": 1.92,
+"2": 2.63,
+"3": 3.49,
+"4": 4.74
+},
+"cap_pct_mid": 0.745
+},
+{
+"gsis": "00-0038797",
+"player": "Emanuel Wilson",
+"position": "RB",
+"team": "Seahawks",
+"age": 28.3,
+"prod": 43.2,
+"fa_lo": 1.63,
+"fa_mid": 2.2,
+"fa_hi": 3.99,
+"stay_mid": 2.19,
+"by_len": {
+"1": 2.0,
+"2": 3.0,
+"3": 3.28,
+"4": 3.52
+},
+"cap_pct_mid": 0.73
+},
+{
+"gsis": "00-0039030",
+"player": "Jake Andrews",
+"position": "C",
+"team": "NE/HOU",
+"age": 27.8,
+"prod": 32.6,
+"fa_lo": 1.62,
+"fa_mid": 2.18,
+"fa_hi": 4.69,
+"stay_mid": 3.98,
+"by_len": {
+"1": 2.11,
+"2": 3.17,
+"3": 6.01,
+"4": 6.78
+},
+"cap_pct_mid": 0.725
+},
+{
+"gsis": "00-0038610",
+"player": "Bryce Baringer",
+"position": "P",
+"team": "Rams",
+"age": 28.4,
+"prod": 58.1,
+"fa_lo": 1.72,
+"fa_mid": 2.17,
+"fa_hi": 2.84,
+"stay_mid": 2.18,
+"by_len": {
+"1": 1.83,
+"2": 2.42,
+"3": 3.38,
+"4": 3.67
+},
+"cap_pct_mid": 0.722
+},
+{
+"gsis": "00-0039576",
+"player": "Spencer Shrader",
+"position": "K",
+"team": "Colts",
+"age": 28.3,
+"prod": 80.6,
+"fa_lo": 1.67,
+"fa_mid": 2.26,
+"fa_hi": 5.04,
+"stay_mid": 3.07,
+"by_len": {
+"1": 1.57,
+"2": 1.98,
+"3": 3.27,
+"4": 5.37
+},
+"cap_pct_mid": 0.752
+},
+{
+"gsis": "00-0033375",
+"player": "Tim Patrick",
+"position": "WR",
+"team": "Jets",
+"age": 33.8,
+"prod": 34.0,
+"fa_lo": 1.67,
+"fa_mid": 2.15,
+"fa_hi": 3.58,
+"stay_mid": 1.99,
+"by_len": {
+"1": 2.0,
+"2": 2.69,
+"3": 3.06,
+"4": 3.25
+},
+"cap_pct_mid": 0.713
+},
+{
+"gsis": "00-0035192",
+"player": "Joey Slye",
+"position": "K",
+"team": "Titans",
+"age": 31.4,
+"prod": 77.3,
+"fa_lo": 1.51,
+"fa_mid": 2.14,
+"fa_hi": 5.15,
+"stay_mid": 3.61,
+"by_len": {
+"1": 1.69,
+"2": 1.98,
+"3": 3.86,
+"4": 4.24
+},
+"cap_pct_mid": 0.712
+},
+{
+"gsis": "00-0034272",
+"player": "Marquez Valdes-Scantling",
+"position": "WR",
+"team": "Cowboys",
+"age": 32.9,
+"prod": 31.8,
+"fa_lo": 1.63,
+"fa_mid": 2.14,
+"fa_hi": 3.5,
+"stay_mid": 2.05,
+"by_len": {
+"1": 1.98,
+"2": 2.76,
+"3": 3.14,
+"4": 3.68
+},
+"cap_pct_mid": 0.709
+},
+{
+"gsis": "00-0032951",
+"player": "Laquon Treadwell",
+"position": "WR",
+"team": "Colts",
+"age": 32.2,
+"prod": 42.8,
+"fa_lo": 1.62,
+"fa_mid": 2.13,
+"fa_hi": 3.43,
+"stay_mid": 2.04,
+"by_len": {
+"1": 2.12,
+"2": 2.62,
+"3": 3.02,
+"4": 3.23
+},
+"cap_pct_mid": 0.706
+},
+{
+"gsis": "00-0034320",
+"player": "Kentavius Street",
+"position": "ED",
+"team": "Bears",
+"age": 31.3,
+"prod": 33.9,
+"fa_lo": 1.33,
+"fa_mid": 2.12,
+"fa_hi": 3.01,
+"stay_mid": 2.09,
+"by_len": {
+"1": 2.05,
+"2": 2.32,
+"3": 2.79,
+"4": 3.26
+},
+"cap_pct_mid": 0.704
+},
+{
+"gsis": "00-0038562",
+"player": "Jake Moody",
+"position": "K",
+"team": "Falcons",
+"age": 27.8,
+"prod": 42.3,
+"fa_lo": 1.53,
+"fa_mid": 2.1,
+"fa_hi": 4.21,
+"stay_mid": 2.65,
+"by_len": {
+"1": 1.77,
+"2": 3.42,
+"3": 4.67,
+"4": 5.0
+},
+"cap_pct_mid": 0.698
+},
+{
+"gsis": "00-0037284",
+"player": "Matt Araiza",
+"position": "P",
+"team": "Chiefs",
+"age": 27.3,
+"prod": 48.5,
+"fa_lo": 1.74,
+"fa_mid": 2.1,
+"fa_hi": 2.94,
+"stay_mid": 2.24,
+"by_len": {
+"1": 1.76,
+"2": 2.4,
+"3": 3.11,
+"4": 3.34
+},
+"cap_pct_mid": 0.697
+},
+{
+"gsis": "00-0033891",
+"player": "Zay Jones",
+"position": "WR",
+"team": "Cardinals",
+"age": 32.4,
+"prod": 30.4,
+"fa_lo": 1.6,
+"fa_mid": 2.09,
+"fa_hi": 3.54,
+"stay_mid": 1.95,
+"by_len": {
+"1": 2.08,
+"2": 2.76,
+"3": 3.14,
+"4": 3.83
+},
+"cap_pct_mid": 0.695
+},
+{
+"gsis": "00-0034162",
+"player": "J.K. Scott",
+"position": "P",
+"team": "Chargers",
+"age": 31.8,
+"prod": 62.9,
+"fa_lo": 1.82,
+"fa_mid": 2.08,
+"fa_hi": 2.62,
+"stay_mid": 2.12,
+"by_len": {
+"1": 1.6,
+"2": 2.12,
+"3": 2.84,
+"4": 3.04
+},
+"cap_pct_mid": 0.691
+},
+{
+"gsis": "00-0036727",
+"player": "Adam Prentice",
+"position": "FB",
+"team": "Broncos",
+"age": 30.6,
+"prod": 34.0,
+"fa_lo": 1.69,
+"fa_mid": 2.18,
+"fa_hi": 2.45,
+"stay_mid": 1.62,
+"by_len": {
+"1": 1.84,
+"2": 2.35,
+"3": 2.64
+},
+"cap_pct_mid": 0.725
+},
+{
+"gsis": "00-0035250",
+"player": "Devin Singletary",
+"position": "RB",
+"team": "Giants",
+"age": 30.0,
+"prod": 35.4,
+"fa_lo": 1.58,
+"fa_mid": 2.07,
+"fa_hi": 3.69,
+"stay_mid": 2.01,
+"by_len": {
+"1": 2.09,
+"2": 3.02,
+"3": 3.51,
+"4": 4.06
+},
+"cap_pct_mid": 0.688
+},
+{
+"gsis": "00-0032442",
+"player": "Elandon Roberts",
+"position": "LB",
+"team": "Steelers",
+"age": 33.4,
+"prod": 40.7,
+"fa_lo": 1.31,
+"fa_mid": 2.06,
+"fa_hi": 2.58,
+"stay_mid": 2.25,
+"by_len": {
+"1": 1.95,
+"2": 2.35,
+"3": 2.72,
+"4": 2.86
+},
+"cap_pct_mid": 0.684
+},
+{
+"gsis": "00-0039750",
+"player": "Joshua Karty",
+"position": "K",
+"team": "Rams",
+"age": 25.5,
+"prod": 38.5,
+"fa_lo": 1.5,
+"fa_mid": 2.03,
+"fa_hi": 4.35,
+"stay_mid": 2.57,
+"by_len": {
+"1": 1.82,
+"2": 2.94,
+"3": 4.94
+},
+"cap_pct_mid": 0.674
+},
+{
+"gsis": "00-0036816",
+"player": "Riley Patterson",
+"position": "K",
+"team": "Ravens",
+"age": 28.0,
+"prod": 50.4,
+"fa_lo": 1.45,
+"fa_mid": 1.96,
+"fa_hi": 4.04,
+"stay_mid": 2.39,
+"by_len": {
+"1": 1.69,
+"2": 2.51,
+"3": 4.3,
+"4": 4.99
+},
+"cap_pct_mid": 0.649
+},
+{
+"gsis": "00-0032943",
+"player": "Riley Dixon",
+"position": "P",
+"team": "Buccaneers",
+"age": 34.0,
+"prod": 49.0,
+"fa_lo": 1.76,
+"fa_mid": 1.94,
+"fa_hi": 2.29,
+"stay_mid": 1.95,
+"by_len": {
+"1": 1.82,
+"2": 2.12,
+"3": 2.41,
+"4": 2.58
+},
+"cap_pct_mid": 0.644
+},
+{
+"gsis": "00-0033294",
+"player": "Chuck Clark",
+"position": "S",
+"team": "Lions",
+"age": 32.4,
+"prod": 54.9,
+"fa_lo": 1.23,
+"fa_mid": 1.94,
+"fa_hi": 3.02,
+"stay_mid": 1.93,
+"by_len": {
+"1": 1.68,
+"2": 2.25,
+"3": 3.01,
+"4": 3.61
+},
+"cap_pct_mid": 0.643
+},
+{
+"gsis": "00-0033526",
+"player": "Samaje Perine",
+"position": "RB",
+"team": "Bengals",
+"age": 32.0,
+"prod": 43.4,
+"fa_lo": 1.48,
+"fa_mid": 1.91,
+"fa_hi": 3.14,
+"stay_mid": 1.81,
+"by_len": {
+"1": 1.79,
+"2": 2.24,
+"3": 2.93,
+"4": 3.14
+},
+"cap_pct_mid": 0.633
+},
+{
+"gsis": "00-0034941",
+"player": "Mitch Wishnowsky",
+"position": "P",
+"team": "Patriots",
+"age": 35.5,
+"prod": 73.2,
+"fa_lo": 1.53,
+"fa_mid": 1.9,
+"fa_hi": 2.92,
+"stay_mid": 2.67,
+"by_len": {
+"1": 1.7,
+"2": 2.5,
+"3": 3.13,
+"4": 3.18
+},
+"cap_pct_mid": 0.631
+},
+{
+"gsis": "00-0033393",
+"player": "Kenny Moore",
+"position": "CB",
+"team": "Eagles",
+"age": 32.0,
+"prod": 37.0,
+"fa_lo": 1.36,
+"fa_mid": 1.89,
+"fa_hi": 2.75,
+"stay_mid": 1.83,
+"by_len": {
+"1": 1.81,
+"2": 2.46,
+"3": 2.75,
+"4": 2.9
+},
+"cap_pct_mid": 0.627
+},
+{
+"gsis": "00-0034794",
+"player": "Jason Sanders",
+"position": "K",
+"team": "Jets",
+"age": 31.8,
+"prod": 80.4,
+"fa_lo": 1.37,
+"fa_mid": 1.88,
+"fa_hi": 4.91,
+"stay_mid": 3.4,
+"by_len": {
+"1": 1.55,
+"2": 1.78,
+"3": 3.82,
+"4": 4.13
+},
+"cap_pct_mid": 0.626
+},
+{
+"gsis": "00-0038905",
+"player": "Blake Grupe",
+"position": "K",
+"team": "Rams",
+"age": 28.8,
+"prod": 64.6,
+"fa_lo": 1.4,
+"fa_mid": 1.88,
+"fa_hi": 4.09,
+"stay_mid": 1.98,
+"by_len": {
+"1": 1.73,
+"2": 2.12,
+"3": 2.48,
+"4": 4.84
+},
+"cap_pct_mid": 0.625
+},
+{
+"gsis": "00-0038428",
+"player": "Andre Szmyt",
+"position": "K",
+"team": "Browns",
+"age": 28.9,
+"prod": 63.1,
+"fa_lo": 1.39,
+"fa_mid": 1.88,
+"fa_hi": 4.1,
+"stay_mid": 2.0,
+"by_len": {
+"1": 1.71,
+"2": 2.12,
+"3": 2.49,
+"4": 4.9
+},
+"cap_pct_mid": 0.625
+},
+{
+"gsis": "00-0035859",
+"player": "Blake Gillikin",
+"position": "P",
+"team": "Cardinals",
+"age": 29.6,
+"prod": 44.4,
+"fa_lo": 1.65,
+"fa_mid": 1.88,
+"fa_hi": 2.58,
+"stay_mid": 1.9,
+"by_len": {
+"1": 1.73,
+"2": 1.98,
+"3": 2.52,
+"4": 2.93
+},
+"cap_pct_mid": 0.624
+},
+{
+"gsis": "00-0039172",
+"player": "Jake Bates",
+"position": "K",
+"team": "Lions",
+"age": 28.5,
+"prod": 55.4,
+"fa_lo": 1.39,
+"fa_mid": 1.87,
+"fa_hi": 4.01,
+"stay_mid": 2.21,
+"by_len": {
+"1": 1.61,
+"2": 2.22,
+"3": 3.74,
+"4": 4.78
+},
+"cap_pct_mid": 0.622
+},
+{
+"gsis": "00-0038567",
+"player": "Chad Ryland",
+"position": "K",
+"team": "Cardinals",
+"age": 27.9,
+"prod": 69.6,
+"fa_lo": 1.38,
+"fa_mid": 1.87,
+"fa_hi": 4.2,
+"stay_mid": 1.99,
+"by_len": {
+"1": 1.71,
+"2": 2.07,
+"3": 2.37,
+"4": 3.67
+},
+"cap_pct_mid": 0.619
+},
+{
+"gsis": "00-0036231",
+"player": "Kyle Dugger",
+"position": "S",
+"team": "Bengals",
+"age": 31.4,
+"prod": 34.4,
+"fa_lo": 1.42,
+"fa_mid": 1.8,
+"fa_hi": 2.78,
+"stay_mid": 1.96,
+"by_len": {
+"1": 1.68,
+"2": 2.6,
+"3": 3.68,
+"4": 4.04
+},
+"cap_pct_mid": 0.597
+},
+{
+"gsis": "00-0032580",
+"player": "Jonathan Jones",
+"position": "CB",
+"team": "Eagles",
+"age": 33.9,
+"prod": 30.9,
+"fa_lo": 1.34,
+"fa_mid": 1.78,
+"fa_hi": 3.0,
+"stay_mid": 1.79,
+"by_len": {
+"1": 1.73,
+"2": 2.17,
+"3": 2.61,
+"4": 2.91
+},
+"cap_pct_mid": 0.592
+},
+{
+"gsis": "00-0034161",
+"player": "Daniel Carlson",
+"position": "K",
+"team": "Dolphins",
+"age": 32.6,
+"prod": 49.1,
+"fa_lo": 1.31,
+"fa_mid": 1.77,
+"fa_hi": 4.38,
+"stay_mid": 3.95,
+"by_len": {
+"1": 1.67,
+"2": 2.15,
+"3": 4.28,
+"4": 4.66
+},
+"cap_pct_mid": 0.589
+},
+{
+"gsis": "00-0034261",
+"player": "Austin Corbett",
+"position": "RG",
+"team": "Bills",
+"age": 32.0,
+"prod": 30.2,
+"fa_lo": 1.44,
+"fa_mid": 1.73,
+"fa_hi": 2.46,
+"stay_mid": 1.98,
+"by_len": {
+"1": 1.78,
+"2": 2.09,
+"3": 2.7,
+"4": 3.19
+},
+"cap_pct_mid": 0.574
+},
+{
+"gsis": "00-0036391",
+"player": "Lloyd Cushenberry",
+"position": "C",
+"team": "Bills",
+"age": 29.8,
+"prod": 32.7,
+"fa_lo": 1.31,
+"fa_mid": 1.71,
+"fa_hi": 3.39,
+"stay_mid": 1.7,
+"by_len": {
+"1": 1.86,
+"2": 2.21,
+"3": 3.85,
+"4": 4.13
+},
+"cap_pct_mid": 0.567
+},
+{
+"gsis": "00-0033699",
+"player": "Austin Ekeler",
+"position": "RB",
+"team": "Commanders",
+"age": 32.3,
+"prod": 37.1,
+"fa_lo": 1.42,
+"fa_mid": 1.69,
+"fa_hi": 2.38,
+"stay_mid": 1.72,
+"by_len": {
+"1": 1.58,
+"2": 2.17,
+"3": 3.4,
+"4": 4.24
+},
+"cap_pct_mid": 0.561
+},
+{
+"gsis": "00-0034993",
+"player": "Marcus Epps",
+"position": "S",
+"team": "Eagles",
+"age": 31.6,
+"prod": 30.8,
+"fa_lo": 1.32,
+"fa_mid": 1.66,
+"fa_hi": 2.53,
+"stay_mid": 1.86,
+"by_len": {
+"1": 1.52,
+"2": 2.1,
+"3": 2.7,
+"4": 2.86
+},
+"cap_pct_mid": 0.55
+},
+{
+"gsis": "00-0033955",
+"player": "Jeremy McNichols",
+"position": "RB",
+"team": "Commanders",
+"age": 31.7,
+"prod": 31.9,
+"fa_lo": 1.41,
+"fa_mid": 1.63,
+"fa_hi": 2.2,
+"stay_mid": 1.61,
+"by_len": {
+"1": 1.59,
+"2": 1.85,
+"3": 2.19,
+"4": 2.74
+},
+"cap_pct_mid": 0.543
+},
+{
+"gsis": "00-0031156",
+"player": "Tyler Ott",
+"position": "LS",
+"team": "Commanders",
+"age": 35.5,
+"prod": 58.1,
+"fa_lo": 1.5,
+"fa_mid": 1.66,
+"fa_hi": 1.87,
+"stay_mid": 1.64,
+"by_len": {
+"1": 1.48,
+"2": 1.69,
+"3": 1.89,
+"4": 2.09
+},
+"cap_pct_mid": 0.552
+},
+{
+"gsis": "00-0038817",
+"player": "Evan Deckers",
+"position": "LS",
+"team": "Buccaneers",
+"age": 28.5,
+"prod": 41.9,
+"fa_lo": 1.42,
+"fa_mid": 1.57,
+"fa_hi": 1.73,
+"stay_mid": 1.57,
+"by_len": {
+"1": 1.42,
+"2": 1.64,
+"3": 1.93,
+"4": 2.02
+},
+"cap_pct_mid": 0.521
+},
+{
+"gsis": "00-0038360",
+"player": "Alex Ward",
+"position": "LS",
+"team": "Raiders",
+"age": 28.4,
+"prod": 40.9,
+"fa_lo": 1.42,
+"fa_mid": 1.56,
+"fa_hi": 1.73,
+"stay_mid": 1.56,
+"by_len": {
+"1": 1.42,
+"2": 1.65,
+"3": 1.92,
+"4": 2.01
+},
+"cap_pct_mid": 0.519
+},
+{
+"gsis": "00-0034051",
+"player": "Christian Kuntz",
+"position": "LS",
+"team": "Steelers",
+"age": 33.4,
+"prod": 55.6,
+"fa_lo": 1.39,
+"fa_mid": 1.54,
+"fa_hi": 1.7,
+"stay_mid": 1.61,
+"by_len": {
+"1": 1.35,
+"2": 1.57,
+"3": 1.81,
+"4": 2.04
+},
+"cap_pct_mid": 0.511
+},
+{
+"gsis": "00-0032065",
+"player": "Bradley Pinion",
+"position": "P",
+"team": "Dolphins",
+"age": 33.3,
+"prod": 53.8,
+"fa_lo": 1.36,
+"fa_mid": 1.5,
+"fa_hi": 1.84,
+"stay_mid": 1.56,
+"by_len": {
+"1": 1.43,
+"2": 1.65,
+"3": 2.1,
+"4": 2.06
+},
+"cap_pct_mid": 0.499
+},
+{
+"gsis": "00-0036943",
+"player": "Mitchell Fraboni",
+"position": "LS",
+"team": "Broncos",
+"age": 30.8,
+"prod": 66.7,
+"fa_lo": 1.41,
+"fa_mid": 1.55,
+"fa_hi": 1.76,
+"stay_mid": 1.47,
+"by_len": {
+"1": 1.41,
+"2": 1.58,
+"3": 1.81,
+"4": 2.07
+},
+"cap_pct_mid": 0.516
+},
+{
+"gsis": "00-0033082",
+"player": "Lucas Patrick",
+"position": "C",
+"team": "Commanders",
+"age": 34.1,
+"prod": 37.1,
+"fa_lo": 1.32,
+"fa_mid": 1.46,
+"fa_hi": 1.62,
+"stay_mid": 1.48,
+"by_len": {
+"1": 1.61,
+"2": 1.83,
+"3": 2.05,
+"4": 4.66
+},
+"cap_pct_mid": 0.486
+},
+{
+"gsis": "00-0039445",
+"player": "Hogan Hatten",
+"position": "LS",
+"team": "Lions",
+"age": 27.1,
+"prod": 62.6,
+"fa_lo": 1.38,
+"fa_mid": 1.53,
+"fa_hi": 1.69,
+"stay_mid": 1.45,
+"by_len": {
+"1": 1.47,
+"2": 1.66,
+"3": 1.86,
+"4": 1.96
+},
+"cap_pct_mid": 0.507
+},
+{
+"gsis": "00-0030294",
+"player": "Tony Jefferson",
+"position": "S",
+"team": "Chargers",
+"age": 35.6,
+"prod": 49.6,
+"fa_lo": 1.11,
+"fa_mid": 1.42,
+"fa_hi": 2.72,
+"stay_mid": 1.51,
+"by_len": {
+"1": 1.57,
+"2": 1.77,
+"3": 3.74,
+"4": 4.09
+},
+"cap_pct_mid": 0.472
+}
+]
+}

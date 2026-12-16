@@ -259,6 +259,10 @@ def prior_signal(row):
     cap = CAP.get(y)
     if not cap or (h["apy"] or 0) < 1.10 * VET_MIN_7.get(y, 1.0):
         return np.nan, np.nan
+    # A one-year prove-it deal is priced low by design; it says little about
+    # what he's worth once he has proved it.
+    if PRIOR_SKIP_ONE_YEAR and (h.get("yrs") or 1) <= 1 and h["contract_type"] not in ("Franchise", "Transition"):
+        return np.nan, np.nan
     return (h["apy"] or 0) / cap * 100, row.year_signed - y
 
 
@@ -289,7 +293,10 @@ def prepare(contracts, players, prod):
     info = [production_for(table, g, y) if isinstance(g, str) else None
             for g, y in zip(c.gsis_id, c.year_signed)]
     c["prod_pct"] = [i["prod_pct"] if i else np.nan for i in info]
-    st = {(g, int(s)): (n or 0) / (sg or 17) for g, s, n, sg in prod[["gsis_id", "season", "starts", "season_games"]].itertuples(index=False)}
+    # share of the games he played that he started (6+ games played), so a
+    # starter who got hurt late still counts as the starter
+    st = {(g, int(s)): ((n or 0) / gm if (gm or 0) >= 6 else 0.0)
+          for g, s, n, gm in prod[["gsis_id", "season", "starts", "games"]].itertuples(index=False)}
     c["starter_last"] = [st.get((g, int(y) - 1), np.nan) if isinstance(g, str) else np.nan for g, y in zip(c.gsis_id, c.year_signed)]
     c["prod_quality"] = [i["quality"] if i else np.nan for i in info]
     c["availability"] = [i["availability"] if i else np.nan for i in info]
@@ -547,7 +554,7 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
     return cand[cand.weight > 0.01].sort_values("weight", ascending=False)
 
 
-STARTER_CUT = 0.75  # started this share of last season's games
+STARTER_CUT = 0.75  # started this share of the games he played last season (6+ games)
 STARTER_W = 0.3  # QB comps in the other role (starter vs backup) count this much
 LEN_DECAY = 0.40  # a comp one contract year longer or shorter counts 40%, two years 16%
 MAX_AGE_SLOPE = 0.10  # at most 10% less pay per year older
@@ -630,6 +637,7 @@ TOP_FLOOR_FADE_TO = 33.0
 CEIL_LIFT = 1.05          # how far past the richest comparable deal the fair middle may go
 ANCHOR_WEIGHT = 0.30    # how much a post-release contract counts
 FIRST_DEAL_W = 0.5      # weight of veterans' later deals as comps for a first market deal
+PRIOR_SKIP_ONE_YEAR = False  # ignore a last contract that was a one-year deal
 PRIOR_WEIGHT = 0.35     # how much his last veteran contract counts
 PRIOR_FADE = 0.80       # ...fading each league year past two since it was signed
 

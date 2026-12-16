@@ -130,7 +130,23 @@
     var k = Math.exp(sl / sw) / r.mid;
     r.lo *= k; r.mid *= k; r.hi *= k;
     r.adj = r.adj.map(function (v) { return v * k; });
-    return m2Blend(t, r);
+    return r;
+  }
+
+  // With a length picked: same as render.length_prices on the free agent
+  // pages. The smoothed price for any length, times (price at this length,
+  // with the second opinion) / (price for any length), both unsmoothed.
+  function computeFor(t) {
+    if (!t.len) return computeSmooth(t);
+    var any = Object.assign({}, t, { len: 0 });
+    var rs = computeSmooth(any), r0 = compute(any), rl = compute(t);
+    if (!rl) return rs;
+    rl = m2Blend(t, rl);
+    if (!rs || !r0 || !(r0.mid > 0)) return rl;
+    var k = rs.mid / r0.mid;
+    rl.lo *= k; rl.mid *= k; rl.hi *= k;
+    rl.adj = rl.adj.map(function (v) { return v * k; });
+    return rl;
   }
 
   // Second opinion (valuation.m2_blend): a formula fit on every deal of the
@@ -290,7 +306,7 @@
       t.elite = !!picked[4]; t.band = picked[5]; t.prior = picked[6]; t.priorAgo = picked[7]; t.anchor = picked[8]; t.scarce = picked[9] || 1;
       t.first = picked[6] == null;
     }
-    render(t, computeSmooth(t));
+    render(t, computeFor(t));
   });
 
   nameIn.addEventListener("input", function () {
