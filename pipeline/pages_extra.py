@@ -104,6 +104,9 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
 </section>"""
 
 
+ACC = {}
+
+
 def length_table(x, mid, fr, smart_yrs):
     """Open-market price for each contract length."""
     bl = x.get("by_len") or {}
@@ -121,7 +124,8 @@ def length_table(x, mid, fr, smart_yrs):
         cells.append(f"<div><span>{lab}</span><b class='money'>{money(mid * r)}</b><em>{' &middot; '.join(tags) if tags else '&nbsp;'}</em></div>")
     return (f"<h3>Price by contract length</h3><p>The fair middle above uses deals of every length, because nobody knows his length yet. "
             f"A one-year prove-it deal pays less per year than a long commitment, so once the length is known, this is the number to hold it to. "
-            f"In testing, knowing the length cut the typical miss from about 39% to 30%.</p><div class='facts'>{''.join(cells)}</div>")
+            + (f"Tested on past free agents, the typical miss was {ACC['fa_blind_miss'] * 100:.0f}% before the length was known and {ACC['fa_known_miss'] * 100:.0f}% once it was." if ACC.get('fa_blind_miss') else "") + "</p>"
+            f"<div class='facts'>{''.join(cells)}</div>")
 
 
 def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
@@ -423,7 +427,7 @@ def team_page(t, T, url_of, fa_url, year=None):
                        f"<td class='num'>{money(r.apy)}</td><td><span class='stamp sm team'><span class='grade'>{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td><td>{SM.chip(SMART.get(r.deal_id))}</td></tr>"
                        for r in df.itertuples() if r.deal_id in url_of)
     best, worst = deal_rows(g[g.apy >= 3].head(6)), deal_rows(g[g.apy >= 3].tail(6).iloc[::-1])
-    deals_html = f"""<section class="panel reveal"><h2>Their deals, graded</h2><p>The team's side of every veteran deal they've signed since {V.GRADED_FROM}, averaged: <strong>{esc(t['fo_grade'])}</strong>.</p><div class="grid-2"><div><h3>Best deals they signed</h3><div class="table-wrap"><table><tbody>{best}</tbody></table></div></div>
+    deals_html = f"""<section class="panel reveal"><h2>Their deals, graded</h2><p>The team's side of every veteran deal they've signed since {V.GRADED_FROM}, weighted by dollars, ranks <strong>{t.get('fo_rank', '&ndash;')} of 32</strong>: a <strong>{esc(t['fo_grade'])}</strong> on a curve against the other teams. (Averaged straight, almost every team lands at a B, because hundreds of deals even out; this one: {esc(t.get('fo_avg_grade', t['fo_grade']))}.)</p><div class="grid-2"><div><h3>Best deals they signed</h3><div class="table-wrap"><table><tbody>{best}</tbody></table></div></div>
 <div><h3>Worst deals they signed</h3><div class="table-wrap"><table><tbody>{worst}</tbody></table></div></div></div></section>"""
     body = head + terms + tabs([
         ("overview", "Overview", advice + war_html),

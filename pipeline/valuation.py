@@ -32,7 +32,7 @@ RECENCY = 0.70  # a comp from one league year earlier counts 70%
 PROD_BW = 10       # production closeness: comps 10 points apart count ~60%
 MAX_SLOPE = 0.025  # at most +2.5% pay per production point
 MAX_SHIFT = math.log(1.25)
-MIN_SPREAD = 0.20
+MIN_SPREAD = 0.30   # no tighter than ±15%: the method itself typically misses by more than that
 MAX_SPREAD = 0.60
 SIBLINGS = {"LT": "RT", "RT": "LT", "LG": "RG", "RG": "LG"}
 TYPE_LABEL = {"rookie_ext": "Rookie extension", "free_agent": "Free agent",
@@ -69,6 +69,8 @@ def age_at(dob, year):
 # ---------------------------------------------------------------- production
 SEASON_W = (0.6, 0.4)      # last season, the one before
 REACH_BACK_W = 0.25        # the season before those, when one of them was cut short by injury
+STARTER_MIN_STARTS = 0     # starts needed last season to count as the starter
+QB_SEASON_W = None         # quarterbacks: a longer track record (three seasons), None = same as everyone
 ELITE_RATE = 88            # per-game percentile that counts as elite for the top-of-market rule
 CHRONIC_SHARE = 0.70       # a season under 70% of games played counts as a missed-time season
 CHRONIC_SEASONS = 2        # ...and 2 of the last 3 makes an injury history
@@ -82,7 +84,7 @@ def season_table(prod):
             t[["gsis_id", "season", "rate_pct", "production_pct", "games", "season_games", "inj_games"]].itertuples(index=False)}
 
 
-def production_for(table, g, y):
+def production_for(table, g, y, long=False):
     """Production a player carries into a deal signed in league year y.
 
     quality       how good he was per game, last season 60% and the one before
@@ -104,10 +106,10 @@ def production_for(table, g, y):
                             "season_pct": float(pp) if not pd.isna(pp) else None,
                             "games": int(gm), "of": int(sg), "hurt": int(ij or 0)})
     num = den = 0.0
-    use = list(zip(seasons[:2], SEASON_W))
+    use = list(zip(seasons[:3], QB_SEASON_W)) if long and QB_SEASON_W else list(zip(seasons[:2], SEASON_W))
     # An injury-shortened season (under half the games) says little about how
     # good he is. Reach back one more season so one injury doesn't define him.
-    if any(sd["games"] < 0.5 * sd["of"] for sd in seasons[:2]):
+    if len(use) == 2 and any(sd["games"] < 0.5 * sd["of"] for sd in seasons[:2]):
         use.append((seasons[2], REACH_BACK_W))
     for sd, w in use:
         if sd["rate"] is not None:
@@ -141,6 +143,16 @@ def _team_name(t):
     return TEAM_RENAMES.get(t, t) if isinstance(t, str) else t
 
 
+def signing_team(row):
+    hist = row.contract_history
+    if hist is None or len(hist) == 0:
+        return None
+    for c in sorted(hist, key=lambda c: (c["year_signed"] or 0)):
+        if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01:
+            return _team_name(c["team"])
+    return None
+
+
 def classify(row):
     """Return (otc_contract_type, our_type, previous_team)."""
     hist = row.contract_history
@@ -155,6 +167,16 @@ def classify(row):
             idx = i
             break
     if idx is None:
+        # A brand-new deal Over The Cap hasn't added to his history yet: read
+        # it from the last deal he was on.
+        last = hist[-1]
+        if last["year_signed"] and row.year_signed >= last["year_signed"]:
+            same = _team_name(last["team"]) == _team_name(row.team)
+            still_under = (last["year_signed"] + (last.get("yrs") or 1) - 1) >= row.year_signed
+            otc = "Extension" if same and still_under else "NEW"
+            if same and last["contract_type"] in ("Drafted", "UDFA"):
+                return otc, "rookie_ext", last["team"]
+            return otc, ("re_sign" if same else "free_agent"), last["team"]
         return "NOMATCH", None, None
     otc = hist[idx]["contract_type"]
     prev = hist[idx - 1] if idx > 0 else None
@@ -271,6 +293,17 @@ def prepare(contracts, players, prod):
     c = c[c.year_signed >= BACKTEST_FROM - COMP_YEARS].copy()
     cls = c.apply(classify, axis=1, result_type="expand")
     c["otc_type"], c["deal_type"], c["prev_team"] = cls[0], cls[1], cls[2]
+    # Over The Cap sometimes lists a deal's years inconsistently with its total
+    # and yearly average (a one-year deal with two years' money). When total /
+    # average is a whole number of years, trust that.
+    implied = c.value / c.apy
+    fix = (c.apy > 0) & ((implied - implied.round()).abs() < 0.05) & implied.round().between(1, 7) & (implied.round() != c.years)
+    c.loc[fix, "years"] = implied[fix].round()
+    c["years_fixed"] = fix
+    # Newest deals: not in his Over The Cap history yet, so guarantee details
+    # may not be reported. Grade the money only until they are.
+    c["is_new"] = c.apply(lambda r: r.contract_history is not None and len(r.contract_history) > 0 and signing_team(r) is None, axis=1) & (c.year_signed == c.year_signed.max())
+    c["details_pending"] = c.is_new & (c.guaranteed.fillna(0) <= 0)
 
     dob = dict(players.dropna(subset=["gsis_id", "birth_date"])[["gsis_id", "birth_date"]].values)
     c["dob"] = [dob.get(g) or d for g, d in zip(c.gsis_id, c.date_of_birth)]
@@ -290,15 +323,16 @@ def prepare(contracts, players, prod):
     c["term"] = (c.years.fillna(1) + (c.otc_type == "Extension").astype(int)).clip(upper=5)
 
     table = season_table(prod)
-    info = [production_for(table, g, y) if isinstance(g, str) else None
-            for g, y in zip(c.gsis_id, c.year_signed)]
+    info = [production_for(table, g, y, long=(p == "QB")) if isinstance(g, str) else None
+            for g, y, p in zip(c.gsis_id, c.year_signed, c.position)]
     c["prod_pct"] = [i["prod_pct"] if i else np.nan for i in info]
     # share of the games he played that he started (6+ games played), so a
     # starter who got hurt late still counts as the starter
-    st = {(g, int(s)): ((n or 0) / gm if (gm or 0) >= 6 else 0.0)
+    st = {(g, int(s)): ((n or 0) / gm if (gm or 0) >= 6 and (n or 0) >= STARTER_MIN_STARTS else 0.0)
           for g, s, n, gm in prod[["gsis_id", "season", "starts", "games"]].itertuples(index=False)}
     c["starter_last"] = [st.get((g, int(y) - 1), np.nan) if isinstance(g, str) else np.nan for g, y in zip(c.gsis_id, c.year_signed)]
     c["prod_quality"] = [i["quality"] if i else np.nan for i in info]
+    c["games_last2"] = [sum(sd["games"] for sd in i["seasons"][:2]) if i else 0 for i in info]
     c["availability"] = [i["availability"] if i else np.nan for i in info]
     c["injury_flag"] = [bool(i and i["chronic"]) for i in info]
     c["prod_last"] = [i["seasons"][0]["rate"] if i else np.nan for i in info]
@@ -313,6 +347,10 @@ def prepare(contracts, players, prod):
     # A tag row and the long-term deal signed off it in the same year share an
     # id; keep the long-term deal.
     c = c.sort_values("years", ascending=False, kind="stable").drop_duplicates("deal_id").sort_index()
+    # Traded players carry a two-team code ("NYJ/GB"); show the team that signed the deal.
+    c["team_code"] = c.team
+    st = c.apply(signing_team, axis=1)
+    c["team"] = np.where(c.team.str.contains("/", na=False) & st.notna(), st, c.team)
     c = c.drop_duplicates(["player", "year_signed", "apy", "years"])
     return c
 
@@ -716,6 +754,9 @@ def verdict(net):
     return "BARGAIN"
 
 
+GRADE_MAX_SPREAD = 0.45
+
+
 def grade(target, comps, fr):
     """Money decides most of each grade. Structure nudges it by up to
     15 points either way: guarantees and early cash help the player; a low
@@ -723,7 +764,9 @@ def grade(target, comps, fr):
     w = comps.weight.values
     ratio = target.apy_pct / fr["apy_pct_mid"]
     # z: how many "spreads" above (+) or below (-) the fair midpoint he was paid
-    z = math.log(ratio) / fr["spread"]
+    # A very wide comp range shouldn't let a deal 60% over the middle pass as
+    # fair, so the spread used for grading is capped.
+    z = math.log(ratio) / min(fr["spread"], GRADE_MAX_SPREAD)
     money = 50 + 50 * math.tanh(z / 1.5)
     gtd = wpercentile_of(target.gtd_share, comps.gtd_share.values, w)
     cash = wpercentile_of(target.cash3_share if pd.notna(target.cash3_share) else 100,
@@ -735,6 +778,8 @@ def grade(target, comps, fr):
 
     p_struct = (0.6 * gtd + 0.4 * cash - 50) * 0.3
     t_struct = (0.5 * (100 - gtd) + 0.5 * flex - 50) * 0.3
+    if bool(target.get("details_pending", False)):
+        p_struct = t_struct = 0.0
     player = float(np.clip(money + p_struct, 0, 100))
     team = float(np.clip(100 - money + t_struct, 0, 100))
     net = money + 0.5 * (p_struct - t_struct)
@@ -779,7 +824,7 @@ def _grade_row(i):
         rec["status"] = "ROOKIE" if t.otc_type == "Drafted" else "MINIMUM"
     elif t.is_minimum:
         rec["status"] = "MINIMUM"
-    elif pd.isna(t.age) or pd.isna(t.prod_pct) or t.prod_pct == 0:
+    elif pd.isna(t.age) or pd.isna(t.prod_pct) or t.prod_pct == 0 or t.get("games_last2", 1) == 0:
         # no age, or he didn't play in either of the two seasons before
         # signing (a return from retirement, a long injury): nothing to grade on
         rec["status"] = "NO_DATA"

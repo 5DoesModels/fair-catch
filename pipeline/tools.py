@@ -276,6 +276,51 @@ def compare_page():
 <p class="lede">Put any two graded contracts side by side: the money, its share of the cap, the guarantee, and where each landed against its own fair range.</p>
 <div class="card builder-form">{box(1)}{box(2)}</div>
 <div id="cmp-out" aria-live="polite"></div>
-<p class="opinion">Grades are opinion and analysis. Comparing shares of the cap puts deals from different years on the same footing.</p>
+<p class="opinion">Comparing shares of the cap puts deals from different years on the same footing.</p>
 <script src="/static/compare.js" defer></script>"""
     return layout("Compare two deals", body, active="/positions/", description="Compare any two graded NFL contracts side by side.")
+
+
+# ------------------------------------------------------------------ agents
+def market_watch(graded, url_of, latest):
+    """Top of the market at each position: the richest active deal, the
+    fifth-richest (where a top player's ask starts), and the newest big one."""
+    g = graded[graded.year_signed >= latest - 4]
+    if "is_active" in g:
+        g = g[g.is_active.fillna(True).astype(bool)]
+    rows = []
+    for p, name in POS_NAME.items():
+        s = g[g.position == p].sort_values("apy", ascending=False)
+        if len(s) < 5:
+            continue
+        top, fifth = s.iloc[0], s.iloc[4]
+        newest = s.head(10).sort_values(["year_signed", "apy"], ascending=False).iloc[0]
+        link = lambda r: f'<a href="{url_of[r.deal_id]}">{esc(r.player)}</a>' if r.deal_id in url_of else esc(r.player)
+        rows.append(f"<tr><td>{esc(name)}</td><td>{link(top)}<br><span class='small'>{esc(str(top.team))}, {top.year_signed}</span></td>"
+                    f"<td class='num'>{money(top.apy)}<br><span class='small'>{pct(top.apy_pct)} of cap</span></td>"
+                    f"<td class='num'>{money(fifth.apy)}<br><span class='small'>{pct(fifth.apy_pct)} of cap</span></td>"
+                    f"<td>{link(newest)}<br><span class='small'>{money(newest.apy)}, {newest.year_signed}</span></td></tr>")
+    return ("<div class='table-wrap'><table><thead><tr><th>Position</th><th>Richest deal</th><th class='num'>APY</th>"
+            "<th class='num'>5th richest</th><th>Newest top-10 deal</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>")
+
+
+def agents_page(graded, url_of, meta):
+    latest = int(graded.year_signed.max())
+    ny = meta["next_year"]
+    tool = lambda href, t, d: f'<a class="path" href="{href}"><h3>{t}</h3><p>{d}</p></a>'
+    body = f"""<p class="kicker">For agents and anyone at the table</p>
+<h1>Agent tools</h1>
+<p class="lede">Everything on Fair Catch an agent would reach for before a negotiation, in one place: the market at each position, a printable brief for every free agent, extension timing, and the contract terms that come up at the table.</p>
+<div class="paths">
+{tool("/free-agents/", "Negotiation briefs", f"Every {ny} free agent has a one-page brief: fair range from both sides, price by length, the closest comps and the tag math. Open a player, then Print brief.")}
+{tool("/free-agents/extensions/", "Extension timing", "Players on rookie deals: when they can extend, the 5th-year option price, and a fair extension today.")}
+{tool("/compare/", "Compare two deals", "Any two graded contracts side by side, on shares of the cap so different years line up.")}
+{tool("/builder/", "Price any deal", "Position, age, production, length and signing year in; a fair, smart and strong-ask number out.")}
+{tool("/free-agents/#franchise-tag", "Tag prices", f"Every position's {ny} tag estimate and when tagging beats a long deal.")}
+{tool("/cba/", "Contract terms", "Plain-English summaries of the CBA terms that come up in a negotiation, with article citations.")}
+</div>
+<section class="panel reveal"><h2>Market watch</h2>
+<p>The top of each position's market among active deals signed {latest - 4} to {latest}. The fifth-richest deal is where a top player's ask usually starts; the newest top-10 deal is the one the other side will quote.</p>
+{market_watch(graded, url_of, latest)}</section>
+<p class="opinion">Fair ranges and grades are opinion and analysis, not advice. Contract data: Over The Cap via nflverse.</p>"""
+    return layout("Agent tools", body, active="/guide/", description="Negotiation briefs, market watch, extension timing and contract terms for agents.")

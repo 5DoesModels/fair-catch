@@ -277,7 +277,7 @@ def market_map(g, url_of, years):
                     xfmt=lambda v: C.fmt_num(v, "%"), aria="Fair price against actual price for recent deals")
     return f"""<section class="panel reveal">
 <h2>The market map: {years}</h2>
-<p>Every deal of $5M a year or more. Across: what Fair Catch says was fair. Up: what he actually signed for. Above the dashed line, the player won; below it, the team did.</p>
+<p>Every deal of $5M a year or more. Across: what Fair Catch says was fair. Up: what he actually signed for. Above the dashed line, the price favored the player; below it, the team.</p>
 {C.verdict_legend()}
 {svg}
 </section>"""

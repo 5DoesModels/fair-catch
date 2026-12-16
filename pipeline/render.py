@@ -85,7 +85,7 @@ def chip(verdict):
 
 # ------------------------------------------------------------------ layout
 def layout(title, body, active="", description=""):
-    nav = [("/guide/", "Start here"), ("/positions/", "Contracts"), ("/free-agents/", "Free agents"), ("/teams/", "Teams"),
+    nav = [("/guide/", "Start here"), ("/teams/", "Teams"), ("/positions/", "Contracts"), ("/free-agents/", "Free agents"),
            ("/builder/", "Build a deal"), ("/methods/", "How it works")]
     if active == "/track-record/":
         active = "/methods/"
@@ -189,12 +189,15 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
   {stamps(r)}
 </div>
 <p class="opinion">Grades are opinion and analysis, judged at signing.</p>
+{'<p class="note"><strong>Read line grades with care.</strong> No public stat separates a good offensive lineman from a great one, so his production number mostly measures how much he played. A record-setting lineman deal will usually grade as pricey here.</p>' if r.position in ("LT", "LG", "C", "RG", "RT") else ''}
+{('<p class="note"><strong>A big gap.</strong> He signed for ' + ('more than double' if r.money_ratio > 1 else 'less than half') + ' the fair middle. Gaps this large usually mean teams saw something the numbers can\'t yet: a breakout season the market believed in, a scheme fit, or a medical worry. The grade says the price was far from comparable deals, not that the team was wrong.</p>') if (r.money_ratio >= 2 or r.money_ratio <= 0.5) else ''}
+{'<p class="note"><strong>Details still coming.</strong> This deal is new, and its guarantees aren\'t reported yet. Until they are, the grade judges the money only.</p>' if getattr(r, "details_pending", False) else ''}
 <dl class="terms">
   <div><dt>Years</dt><dd>{yrs}</dd></div>
   <div><dt>Total value</dt><dd>{money(r.value)}</dd></div>
   <div><dt>APY</dt><dd>{money(r.apy)}</dd></div>
   <div><dt>% of {r.year_signed} cap</dt><dd>{pct(r.apy_pct)}</dd></div>
-  <div><dt>Full guarantee at signing</dt><dd>{money(r.guaranteed)}</dd></div>
+  <div><dt>Full guarantee at signing</dt><dd>{"not reported yet" if getattr(r, "details_pending", False) else money(r.guaranteed)}</dd></div>
   <div><dt>Age at signing</dt><dd>{r.age:.1f}</dd></div>
 </dl>"""
 
@@ -392,6 +395,34 @@ def find_deal(graded, url_of, player, year):
     return g.iloc[0] if len(g) else None
 
 
+FIRST_SEEN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "first_seen.json")
+
+
+def recent_deals(graded, url_of, n=6):
+    """Newest deals first. Each deal's first-seen date is kept in data/first_seen.json;
+    a deal Over The Cap hasn't added to its history yet is brand new."""
+    try:
+        seen = json.load(open(FIRST_SEEN))
+    except (OSError, ValueError):
+        seen = {}
+    today, had = date.today().isoformat(), bool(seen)
+    for r in graded.itertuples():
+        if r.deal_id not in seen:
+            seen[r.deal_id] = today if getattr(r, "is_new", False) or had else f"{r.year_signed}-03-01"
+    try:
+        json.dump(dict(sorted(seen.items())), open(FIRST_SEEN, "w"), indent=0)
+    except OSError:
+        pass
+    g = graded[graded.apy >= 2].assign(seen=[seen[d] for d in graded[graded.apy >= 2].deal_id])
+    g = g.sort_values(["seen", "apy"], ascending=False).head(n)
+    cards = []
+    for r in g.itertuples():
+        when = ("Added " + date.fromisoformat(r.seen).strftime("%b %-d")) if not r.seen.endswith("-03-01") else f"{r.year_signed} league year"
+        cards.append(f'<a class="path" href="{url_of[r.deal_id]}"><span class="who">{esc(when)} &middot; {esc(r.team)}</span>'
+                     f'<h3>{esc(r.player)}</h3><p>{money(r.apy)} a year, {int(r.years)} yr{"s" if r.years > 1 else ""}. {chip(r.verdict)}</p></a>')
+    return f'<h2>Newest deals</h2>\n<div class="paths">{"".join(cards)}</div>'
+
+
 def home(graded, url_of, summary=None, next_year=None):
     latest = int(graded.year_signed.max())
     big = graded[graded.apy >= 5]
@@ -406,7 +437,7 @@ def home(graded, url_of, summary=None, next_year=None):
     teams = "".join(f'<a href="/teams/{slug(n)}/">{esc(n)}</a>' for n in sorted(TM.CITY))
     famous = []
     for p, y, why in [("Dak Prescott", 2024, "The record-setting quarterback deal"), ("Brock Purdy", 2025, "From last pick in the draft to a big extension"),
-                      ("Daniel Jones", 2023, "The deal everyone argued about")]:
+                      ("Lamar Jackson", 2023, "Negotiated without an agent")]:
         d = find_deal(graded, url_of, p, y)
         if d is not None and d.deal_id in url_of:
             famous.append(f'<a class="path" href="{url_of[d.deal_id]}"><span class="who">{y} &middot; {esc(d.team)}</span><h3>{esc(p)}</h3>'
@@ -422,13 +453,15 @@ def home(graded, url_of, summary=None, next_year=None):
   <a class="path" href="/guide/"><span class="who">New here?</span><h3>Start here</h3><p>A three-minute guide: how to read a grade, what WAR means, and the words agents use.</p></a>
   <a class="path" href="/free-agents/"><span class="who">Following free agency?</span><h3>The {ny} class, priced</h3><p>What each free agent should get, from his team, on the open market, or on the franchise tag.</p></a>
   <a class="path" href="/teams/"><span class="who">Rooting for a team?</span><h3>Your team's books</h3><p>How the roster is built, its wins above replacement, and who to keep, cut or tag.</p></a>
+  <a class="path" href="/agents/"><span class="who">Representing a player?</span><h3>Agent tools</h3><p>Market watch, a printable negotiation brief for every free agent, extension timing and the CBA terms that matter.</p></a>
   <a class="path" href="/methods/"><span class="who">Know the cap cold?</span><h3>How it works</h3><p>The full method, every number behind it, and how well it has priced past deals.</p></a>
 </div>
+{recent_deals(graded, url_of)}
 <h2>Try a famous deal</h2>
 <div class="paths">{''.join(famous)}</div>
 <section class="panel reveal"><h2>How to read a grade, in three steps</h2>
 <div class="how">
-  <div><b>1. The verdict</b>Who won the deal. {chip("PLAYER-FRIENDLY")} means the player got more than comparable players; {chip("TEAM-FRIENDLY")} means the team paid less. {chip("FAIR")} is market money.</div>
+  <div><b>1. The verdict</b>Who got the better price on signing day. {chip("PLAYER-FRIENDLY")} means the player got more than comparable players; {chip("TEAM-FRIENDLY")} means the team paid less. {chip("FAIR")} is market money.</div>
   <div><b>2. Two stamps</b>A letter grade, A+ to F, for each side: <span class="stamp sm"><span class="grade">B+</span></span> for the player, <span class="stamp sm team"><span class="grade">C</span></span> for the team. Money counts most; guarantees, cash timing and length count too.</div>
   <div><b>3. Wins</b>Each deal shows the wins above replacement (WAR) it pays for, and how many the player has actually given since he signed.</div>
 </div>
@@ -494,11 +527,11 @@ def guide_page(graded, url_of, meta):
 <dt id="comps">Comps</dt><dd>Comparable deals: same position, similar age and production, same kind of deal, signed in the last four league years. Closer comps count more.</dd>
 <dt id="war">WAR (wins above replacement)</dt><dd>How many wins a player added over a fill-in a team could sign for the minimum. Football has no box score for a guard's wins, so Fair Catch puts every position on one scale using the market: what teams pay for each level of production at each position. A team of fill-ins wins about 3 games in 17, so the whole league's WAR adds up to about 176 a season. In {full} a win above replacement cost about {money(price)}; the top player was worth about {lead[0][0]:.1f} WAR. Most good starters are worth 0.3 to 1 WAR; top quarterbacks 1.5 to 2. Because it's built from pay, it shows positions the way the market values them.</dd>
 <dt id="scarcity">Scarcity premium</dt><dd>The best few free agents at a position sign for more than comparable deals suggest, because every team with cap space bids on them. Fair Catch measures it on past classes and adds it to their open-market price.</dd>
-<dt id="verdicts">The verdicts</dt><dd>{chip("BARGAIN")} a steal for the team, {chip("TEAM-FRIENDLY")} the team won, {chip("FAIR")} market money, {chip("PLAYER-FRIENDLY")} the player won, {chip("OVERPAID")} well past the market.</dd>
+<dt id="verdicts">The verdicts</dt><dd>{chip("BARGAIN")} far under the market price, {chip("TEAM-FRIENDLY")} priced in the team's favor, {chip("FAIR")} market money, {chip("PLAYER-FRIENDLY")} priced in the player's favor, {chip("OVERPAID")} far over the market price. Verdicts judge the price on signing day, not how the player turned out; the <a href="/track-record/">track record</a> shows how each deal held up.</dd>
 <dt id="grades">Letter grades</dt><dd>A+ to F for each side. The money counts most; the guarantee, how fast the cash comes and the length move it up or down.</dd>
 </dl></section>
 <p>Want every number behind it? Read <a href="/methods/">How it works</a>, the <a href="/track-record/">track record</a>, and the <a href="/cba/">contract terms from the CBA</a>.</p>
-<p class="opinion">Grades are opinion and analysis.</p>"""
+"""
     return layout("Start here", body, active="/guide/", description="How to read Fair Catch: grades, free agent prices, team pages, WAR and the words agents use.")
 
 
@@ -621,7 +654,7 @@ def builder_page(meta):
   <div><label for="b-role">Role on the team</label><select id="b-role"><option value="any">Any</option><option value="starter" selected>Starter</option><option value="rotation">Rotation player</option><option value="backup">Backup</option></select></div>
   <div><label for="b-len">Contract length</label><select id="b-len"><option value="0" selected>Any length</option><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="4">4 years</option><option value="5">5+ years</option></select></div>
   <div><label for="b-dir">Team direction</label><select id="b-dir"><option value="contend">Contending now</option><option value="middle" selected>In the middle</option><option value="rebuild">Rebuilding</option></select></div>
-  <div><label for="b-year">Signing league year</label><input type="number" id="b-year" min="2023" max="{meta['next_year']}" value="{meta['next_year']}" data-caps='{json.dumps({y: c for y, c in V.CAP.items() if y >= 2023})}'></div>
+  <div><label for="b-year">Signing league year</label><select id="b-year" data-caps='{json.dumps({y: c for y, c in V.CAP.items() if y >= 2023})}'>{"".join(f'<option value="{y}"{" selected" if y == meta["next_year"] else ""}>{y}{" (cap estimated)" if y not in V.CAP else f" (cap ${V.CAP[y]:.1f}M)"}</option>' for y in range(meta["next_year"], 2022, -1))}</select></div>
   <div><label for="b-cap">Cap that year ($M)</label><input type="number" id="b-cap" step="0.1" value="{meta['cap_guess']:.1f}"></div>
   <div><button type="submit">Find the fair deal</button></div>
 </form>
@@ -648,7 +681,7 @@ def methods_page(meta, growth):
 <h1>How Fair Catch grades a contract</h1>
 <div class="prose">
 <p class="lede">Every number on this site comes from the steps below. Nothing is adjusted by hand after the fact. If a grade looks wrong, the fix goes into the method, and the method changes for every deal.</p>
-<p><strong>Grades are opinion and analysis.</strong> They judge each deal against the market around the time it was signed: the deals signed that league year and the few before it.</p>
+<p>Each grade judges the deal against the market around the time it was signed: the deals signed that league year and the few before it.</p>
 
 <h2>1. Which deals are graded</h2>
 <p>Veteran contracts signed from {V.GRADED_FROM} on: rookie extensions, free agent signings and re-signings. These aren't graded: rookie-scale contracts (set by the CBA), franchise and transition tags, restricted free agent tenders, and deals within 10% of the veteran minimum, because there's nothing negotiated to grade.</p>
@@ -669,7 +702,7 @@ def methods_page(meta, growth):
 <li><strong>Production:</strong> {V.PROD_BW} percentile points apart counts about 60%.</li>
 <li><strong>Kind of deal:</strong> the same kind counts fully. Free agent and re-sign deals count 40% for each other. Rookie extensions are their own market (15%).</li>
 <li><strong>Recency:</strong> each league year back counts {int(V.RECENCY * 100)}%.</li>
-<li><strong>Contract length:</strong> a one-year prove-it deal and a four-year commitment are different markets. One-year deals run about a quarter below the price of a similar player's multi-year deal, and three-year-plus deals well above it. So a comp one year longer or shorter counts {int(V.LEN_DECAY * 100)}%, two years apart {int(V.LEN_DECAY ** 2 * 100)}% (five years and up count as five; an extension counts one year longer than its new years, since he was already under contract). Free agent projections and the deal builder don't know the length yet, so they use every length unless you pick one. Added December 2026: in the backtest it cut the typical miss from 39% to 30%.</li>
+<li><strong>Contract length:</strong> a one-year prove-it deal and a four-year commitment are different markets. One-year deals run about a quarter below the price of a similar player's multi-year deal, and three-year-plus deals well above it. So a comp one year longer or shorter counts {int(V.LEN_DECAY * 100)}%, two years apart {int(V.LEN_DECAY ** 2 * 100)}% (five years and up count as five; an extension counts one year longer than its new years, since he was already under contract). Free agent projections and the deal builder don't know the length yet, so they use every length unless you pick one. Added December 2026: in the backtest, matching length was the single biggest accuracy gain.</li>
 <li><strong>Draft pedigree:</strong> for a player's first market deal (rookie extensions and players with no earlier veteran contract), comps drafted in the same band (round 1, rounds 2 to 3, later or undrafted) count fully, one band away 60%, and veterans' later deals 50%.</li>
 </ul>
 <p>A deal needs at least 5 comps to be graded. If only a few are close (fewer than 4 effective comps), the search looks back two more league years and lets other kinds of deals count more. If that still leaves fewer than 5, it widens once more (age within 5 years, production within 15 points).</p>
@@ -963,12 +996,7 @@ def fa_page(rows, meta):
   <div><span>&#9733; Top {O.SCARCE_TOP}</span><b class="money">+{(sc['factor'] - 1) * 100:.0f}%</b><em>the best few at each position get bid up</em></div>
   <div><span>Tag</span><b>One year</b><em>the franchise tag's price for him</em></div>
 </div>
-{('<p class="small"><strong>How close are these?</strong> Tested on ' + format(meta['fa_blind_n'], ',') + ' past free agent signings, a price made before the length is known missed by ' + f"{meta['fa_blind_miss'] * 100:.0f}%" + ' in a typical case; once the length is known (each player page lists a price per length) the typical miss was ' + f"{meta['fa_known_miss'] * 100:.0f}%" + '. Free agency is the hardest market to call: these are a starting point for a negotiation, not a forecast.</p>') if meta.get('fa_blind_miss') else ''}
-<p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Players on rookie deals: <a href="/free-agents/extensions/">extension watch and 5th-year option calls</a>.{' <a href="/free-agents/calls/">Our calls, frozen and scored</a>.' if meta.get('calls_live') else ''} Jump to: <a href="#class">the whole class</a> &middot; <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
-<section class="panel reveal" id="scarcity"><h2>Why the best free agents cost more</h2>
-<p>Every team with cap space chases the same few players at the top of a class. When we price past free agents with comparable deals, the top {O.SCARCE_TOP} at each position (by production) signed for <span class="money">{(sc['factor'] - 1) * 100:.1f}%</span> more, relative to their fair price, than everyone else in their class ({sc['n']} top deals vs {sc['n_rest']} others since {V.BACKTEST_FROM}). So the open-market price for the top {O.SCARCE_TOP} at each position this year includes that premium. Re-signing prices don't: his own team isn't bidding against anyone yet.</p></section>
-{tag_explainer(meta)}
-{('<section class="panel reveal">' + cand_html + '</section>') if cand_html else ''}
+<p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Players on rookie deals: <a href="/free-agents/extensions/">extension watch and 5th-year option calls</a>.{' <a href="/free-agents/calls/">Our calls, frozen and scored</a>.' if meta.get('calls_live') else ''} Jump to: <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
 <h2 id="class">The whole class</h2>
 <div class="filters">
   <label>Position <select id="f-pos" data-filter="pos"><option value="">All positions</option>{popts}</select></label>
@@ -979,6 +1007,11 @@ def fa_page(rows, meta):
 <th class="num" data-sort="num" title="Wins above replacement in {ly}">WAR {ly}</th>
 <th class="num" data-sort="num">Current APY</th><th class="num" data-sort="num">Stay (re-sign)</th><th class="num" data-sort="num">Open market</th><th class="num" data-sort="num">Tag</th>
 </tr></thead><tbody>{''.join(body_rows)}</tbody></table></div>
+{('<p class="small"><strong>How close are these?</strong> Tested on ' + format(meta['fa_blind_n'], ',') + ' past free agent signings, a price made before the length is known missed by ' + f"{meta['fa_blind_miss'] * 100:.0f}%" + ' in a typical case; once the length is known (each player page lists a price per length) the typical miss was ' + f"{meta['fa_known_miss'] * 100:.0f}%" + '. Free agency is the hardest market to call: these are a starting point for a negotiation, not a forecast.</p>') if meta.get('fa_blind_miss') else ''}
+<section class="panel reveal" id="scarcity"><h2>Why the best free agents cost more</h2>
+<p>Every team with cap space chases the same few players at the top of a class. When we price past free agents with comparable deals, the top {O.SCARCE_TOP} at each position (by production) signed for <span class="money">{(sc['factor'] - 1) * 100:.1f}%</span> more, relative to their fair price, than everyone else in their class ({sc['n']} top deals vs {sc['n_rest']} others since {V.BACKTEST_FROM}). So the open-market price for the top {O.SCARCE_TOP} at each position this year includes that premium. Re-signing prices don't: his own team isn't bidding against anyone yet.</p></section>
+{tag_explainer(meta)}
+{('<section class="panel reveal">' + cand_html + '</section>') if cand_html else ''}
 <p class="small">Dollar figures use the {meta['next_year'] - 1} cap (${cap:.1f}M) until the {meta['next_year']} cap is set. Production and WAR use seasons through {ly}{', still in progress' if meta['in_progress'] else ''}. Players who retire, get tagged or extend early drop off the list. "Breakout" marks a player whose projection is more than five times his current pay: he is priced mostly on one or two big seasons, so the range is wide.</p>
 <p class="opinion">Projections are opinion and analysis. Published before they sign.</p>
 <script src="/static/board.js" defer></script>"""
@@ -1139,6 +1172,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     if contracts is not None:
         import aging
         import pages_extra as PX
+        PX.ACC.update(meta)
         import teams as TM
         fa = upcoming_free_agents(contracts, c, prod, players, growth, next_year)
         O.apply_scarcity(fa, scarce["factor"])
@@ -1208,6 +1242,8 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     write(out, "methods/index.html", methods_page(meta, growth))
     write(out, "cba/index.html", TL.cba_page())
     write(out, "compare/index.html", TL.compare_page())
+    write(out, "agents/index.html", TL.agents_page(graded, url_of, meta))
+    search.append(["Agent tools", "Tool", "/agents/"])
     write(out, "data/deals.json", TL.deals_json(graded, url_of))
     search.append(["Contract terms (CBA)", "Glossary", "/cba/"])
     search.append(["Compare two deals", "Tool", "/compare/"])
