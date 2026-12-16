@@ -317,4 +317,36 @@ def build(cache, contracts, seasons, all_pro_path=None):
                 pcut = cut / psub.season_games.iloc[0] if col in ("fg_att", "pt_att", "st_snaps") else cut
                 df.loc[psub.index, "rate_pct"] = score(psub, recipe, psub[col] >= pcut, bonus[psub.index])
         out.append(df)
-    return pd.concat(out, ignore_index=True)
+    return add_injuries(pd.concat(out, ignore_index=True), cache)
+
+
+def injured_games(cache, season, season_games):
+    """Regular-season weeks each player was out hurt: on a reserve list (injured
+    reserve, PUP, non-football injury) or ruled out or doubtful on the injury
+    report. A healthy backup who sat on the bench isn't counted."""
+    hurt = {}
+    rp = os.path.join(cache, f"roster_{season}.parquet")
+    if os.path.exists(rp):
+        r = pd.read_parquet(rp, columns=["gsis_id", "week", "status", "game_type"])
+        r = r[(r.game_type == "REG") & (r.status == "RES") & r.gsis_id.notna()]
+        for g, w in zip(r.gsis_id, r.week):
+            hurt.setdefault(g, set()).add(int(w))
+    ip = os.path.join(cache, f"injuries_{season}.parquet")
+    if os.path.exists(ip):
+        i = pd.read_parquet(ip, columns=["gsis_id", "week", "report_status", "game_type"])
+        i = i[(i.game_type == "REG") & i.report_status.isin(["Out", "Doubtful"]) & i.gsis_id.notna()]
+        for g, w in zip(i.gsis_id, i.week):
+            hurt.setdefault(g, set()).add(int(w))
+    return {g: len(ws) for g, ws in hurt.items()}
+
+
+def add_injuries(df, cache):
+    """inj_games: games missed hurt, capped at the games he didn't play."""
+    df = df.copy()
+    df["inj_games"] = 0
+    for season, idx in df.groupby("season").groups.items():
+        sub = df.loc[idx]
+        hurt = injured_games(cache, int(season), int(sub.season_games.iloc[0]))
+        missed = (sub.season_games - sub.games).clip(lower=0)
+        df.loc[idx, "inj_games"] = np.minimum(sub.gsis_id.map(hurt).fillna(0).astype(int), missed)
+    return df

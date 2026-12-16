@@ -37,6 +37,7 @@ def _status_of(row):
     return None, None
 
 
+HOLDOUT_FROM = 2024  # report these years separately: the newest deals
 _BT = {}
 
 
@@ -69,7 +70,8 @@ def _one(i):
                "prod_pct": t.prod_pct, "apy": t.apy, "apy_pct": t.apy_pct,
                "fair_lo": fr["apy_pct_lo"], "fair_mid": fr["apy_pct_mid"], "fair_hi": fr["apy_pct_hi"],
                "baseline": base, "verdict": g["verdict"], "player_grade": g["player_grade"],
-               "team_grade": g["team_grade"], "money_z": g["money_z"]}
+               "team_grade": g["team_grade"], "money_z": g["money_z"],
+               "prior_pct": getattr(t, "prior_pct", np.nan), "prior_ago": getattr(t, "prior_ago", np.nan)}
 
         # Free agent projections don't know the length yet, so the scarcity
         # premium is measured against a length-blind fair price too.
@@ -122,6 +124,15 @@ def summarize(bt):
         "big_baseline_median_abs_err": float(np.expm1(big.base_err.abs().median())),
         "big_within20": float(big.within20.mean()),
     }
+    late = d[d.year_signed >= HOLDOUT_FROM]
+    out["price"]["late_n"] = int(len(late))
+    out["price"]["late_median_abs_err"] = float(np.expm1(late.err.abs().median())) if len(late) else float("nan")
+    # a tougher yardstick: his last veteran contract, as a share of the cap
+    if "prior_pct" in d:
+        pp = d[d.prior_pct > 0]
+        out["price"]["prior_n"] = int(len(pp))
+        out["price"]["prior_ours"] = float(np.expm1(pp.err.abs().median())) if len(pp) else float("nan")
+        out["price"]["prior_base"] = float(np.expm1(np.log(pp.apy_pct / pp.prior_pct).abs().median())) if len(pp) else float("nan")
     by_pos = d.groupby("position").agg(n=("err", "size"),
                                        err=("err", lambda e: float(np.expm1(e.abs().median()))),
                                        base=("base_err", lambda e: float(np.expm1(e.abs().median()))),

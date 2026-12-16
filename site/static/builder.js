@@ -130,6 +130,30 @@
     var k = Math.exp(sl / sw) / r.mid;
     r.lo *= k; r.mid *= k; r.hi *= k;
     r.adj = r.adj.map(function (v) { return v * k; });
+    return m2Blend(t, r);
+  }
+
+  // Second opinion (valuation.m2_blend): a formula fit on every deal of the
+  // six league years before, blended 25% when the contract length is known.
+  function m2Blend(t, r) {
+    var M = D.params.M2;
+    if (!M || !t.len || M.skip.indexOf(t.pos) !== -1) return r;
+    var beta = M.beta[String(t.year)] || M.beta[String(M.last)];
+    if (!beta) return r;
+    var f = [], pr = t.prod / 100;
+    M.pos.forEach(function (p) { var is = p === t.pos ? 1 : 0; f.push(is, is * pr, is * pr * pr); });
+    var a = (t.age - 28) / 4; f.push(a, a * a);
+    M.types.forEach(function (ty) { f.push(ty === t.type ? 1 : 0); });
+    var term = Math.min(t.len, 5);
+    for (var n = 1; n <= 5; n++) f.push(term === n ? 1 : 0);
+    if (t.prior != null && t.prior > 0) { f.push(Math.log(Math.max(t.prior, 0.2)), 0); } else { f.push(0, 1); }
+    f.push(band(t.band)); f.push(t.elite ? 1 : 0); f.push(1);
+    var lp = 0; for (var i = 0; i < f.length; i++) lp += f[i] * beta[i];
+    var sc = (t.type === "free_agent" && t.scarce > 1) ? t.scarce : 1;
+    var k = Math.pow(Math.exp(lp) / (r.mid / sc), M.w);
+    r.lo *= k; r.mid *= k; r.hi *= k;
+    r.adj = r.adj.map(function (v) { return v * k; });
+    r.notes.push("With the length set, a formula fit on every deal of the last six league years counts " + Math.round(M.w * 100) + "% (it says " + Math.exp(lp).toFixed(1) + "% of the cap).");
     return r;
   }
 
@@ -159,7 +183,7 @@
     var q = wquantile(adj, w, [0.25, 0.5, 0.75]), lo = q[0], mid = q[1], hi = q[2];
     var samePos = comps.map(function (c) { return c.d[1] === t.pos; });
     var lySame = ly.filter(function (_, i) { return samePos[i]; });
-    var ceiling = Math.exp(Math.max.apply(null, lySame.length ? lySame : ly));
+    var ceiling = (P.CEIL_LIFT || 1) * Math.exp(Math.max.apply(null, lySame.length ? lySame : ly));
     var raw = comps.map(function (c) { return c.d[6]; });
     var rawSame = raw.filter(function (_, i) { return samePos[i]; });
     var ceilingRaw = Math.max.apply(null, rawSame.length ? rawSame : raw);
@@ -169,8 +193,11 @@
     hi = Math.min(hi, Math.max(ceiling * 1.05, mid * 1.05));
     // market checks, same order as valuation.market_checks
     var k;
-    if (t.prod >= P.TOP_FLOOR_FROM && t.elite && t.age <= P.TOP_FLOOR_MAX_AGE) {
-      var floor = (0.70 + 0.20 * (t.prod - P.TOP_FLOOR_FROM) / (100 - P.TOP_FLOOR_FROM)) * ceilingRaw;
+    // the floor fades out between TOP_FLOOR_FADE_FROM and TOP_FLOOR_FADE_TO (valuation.market_checks)
+    var ageK = P.TOP_FLOOR_FADE_TO ? Math.min(1, Math.max(0, (P.TOP_FLOOR_FADE_TO - t.age) / (P.TOP_FLOOR_FADE_TO - P.TOP_FLOOR_FADE_FROM)))
+      : (t.age <= P.TOP_FLOOR_MAX_AGE ? 1 : 0);
+    if (t.prod >= P.TOP_FLOOR_FROM && t.elite && ageK > 0) {
+      var floor = ageK * (0.70 + 0.20 * (t.prod - P.TOP_FLOOR_FROM) / (100 - P.TOP_FLOOR_FROM)) * ceilingRaw;
       if (floor > mid) { k = floor / mid; lo *= k; hi = Math.max(hi * k, floor); mid = floor; notes.push("Top of the market: a proven star's fair middle can't fall below " + floor.toFixed(1) + "% of the cap."); }
     }
     var anchored = false;

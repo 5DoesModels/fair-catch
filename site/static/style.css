@@ -399,3 +399,26 @@ th[data-sort]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 
 /* the stamp "slam" animation starts at 1.9x size; keep it from widening the page on phones for that moment */
 .deal-head { overflow-x: clip; }
+
+/* ---- round 7: CBA notes, compare, briefs ---- */
+.margin-note { border-left: 3px solid var(--red, #b3261e); background: rgba(179, 38, 30, 0.05); padding: 8px 12px; margin: 14px 0; font-size: 14px; }
+.mn-label { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .08em; color: var(--red, #b3261e); margin-right: 4px; }
+.cba-term { border-top: 1px dashed var(--ink-3, #bbb); padding: 10px 0; }
+.cba-term h3 { margin: 0 0 4px; }
+.cba-term .why { font-size: 15px; }
+.cba-term .cite { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--ink-2, #555); margin: 0; }
+ul.cols { columns: 3 220px; }
+table.cmp th[scope=row] { text-align: left; font-weight: 600; white-space: nowrap; }
+table.cmp td { min-width: 200px; }
+.cmp-bar { position: relative; height: 14px; background: var(--paper-2, #eee); border-radius: 7px; min-width: 160px; }
+.cmp-range { position: absolute; top: 0; bottom: 0; background: rgba(201, 162, 39, 0.45); border-radius: 7px; }
+.cmp-dot { position: absolute; top: -2px; width: 10px; height: 18px; margin-left: -5px; background: var(--ink, #222); border-radius: 3px; }
+.brief-table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; }
+.brief-table th, .brief-table td { border-bottom: 1px solid #ccc; padding: 4px 6px; font-size: 14px; }
+@media print {
+  header, footer, nav, .skip, .no-print, .search, #search { display: none !important; }
+  body { background: #fff !important; }
+  .brief { font-size: 12px; }
+  .brief h1 { font-size: 22px; }
+  .brief a { color: inherit; text-decoration: none; }
+}

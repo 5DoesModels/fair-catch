@@ -1,0 +1,281 @@
+"""Round 7 pages: CBA glossary, extension watch, published calls, negotiation
+briefs and the compare-two-deals view."""
+import datetime as dt
+import json
+import math
+import os
+
+import numpy as np
+import pandas as pd
+
+import cba as CBA
+import offseason as O
+import valuation as V
+from render import POS_NAME, chip, esc, layout, money, pct, slug
+
+CALLS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "calls")
+
+
+# ---------------------------------------------------------------- CBA glossary
+def cba_page():
+    groups = []
+    for title, keys in CBA.GROUPS:
+        items = []
+        for k in keys:
+            term, what, why, cite = CBA.TERMS[k]
+            items.append(f"""<div class="cba-term" id="{k}"><h3>{esc(term)}</h3>
+<p>{esc(what)}</p><p class="why"><strong>At the table:</strong> {esc(why)}</p><p class="cite">{esc(cite)}</p></div>""")
+        groups.append(f'<section class="panel reveal"><h2>{esc(title)}</h2>{"".join(items)}</section>')
+    toc = "".join(f'<li><a href="#{k}">{esc(CBA.TERMS[k][0])}</a></li>' for _, keys in CBA.GROUPS for k in keys)
+    body = f"""<p class="kicker">How it works</p>
+<h1>Contract terms, from the CBA</h1>
+<p class="lede">The rules every NFL contract is written under, in plain English: who can negotiate with whom, how money counts against the cap, and what's really guaranteed. Each term cites the article and section of the agreement.</p>
+<p class="opinion">Plain-English summaries written by Fair Catch, not legal advice. The agreement itself controls: read the <a href="{CBA.SOURCE_URL}" rel="noopener">{esc(CBA.SOURCE)}</a>. Some numbers (minimum salaries, benefit caps) change every league year.</p>
+<details class="panel"><summary>All terms</summary><ul class="cols">{toc}</ul></details>
+{''.join(groups)}"""
+    return layout("Contract terms from the CBA", body, active="/methods/",
+                  description="Plain-English guide to NFL contract terms under the 2020 CBA: tags, options, bonuses, guarantees, June 1 cuts.")
+
+
+# ------------------------------------------------------------ extension watch
+def _draft_years(contracts):
+    d = contracts.dropna(subset=["gsis_id"]).drop_duplicates("gsis_id")
+    return dict(zip(d.gsis_id, d.draft_year)), dict(zip(d.gsis_id, d.draft_round))
+
+
+def ext_call(rnd, prod, value, option, cls_open):
+    """Our call for a player on his rookie deal.
+    cls_open: his team still has the option decision ahead of it."""
+    if rnd == 1 and option and cls_open:
+        if prod >= 70:
+            if option < 0.9 * value:
+                return "Pick up the option, then extend", "The option is cheaper than his extension price: lock in year five, then negotiate from strength."
+            return "Extend now", "His option already costs about what a long deal would. Spend the money on years, not one."
+        if prod >= 45:
+            if option <= 1.15 * value:
+                return "Pick up the option", "A fair price for one more year to see if he takes the next step."
+            return "Decline the option", "One year at the option price costs more than his play is worth."
+        return "Decline the option", "Production too low to justify a guaranteed fifth year."
+    if prod >= 75:
+        return "Extend now", "Another good season only raises his price."
+    if prod >= 55:
+        return "Wait a year" if cls_open else "Extend or tag", ("Let him prove it on the cheap year he has left."
+                                                                  if cls_open else "Worth keeping, but at the fair price, not a premium.")
+    return "Let him play it out", "Hasn't earned a raise yet."
+
+
+def extension_watch(fa, future, contracts, prod, cap, meta):
+    """Two classes: the one whose rookie deals just ended (extend, option year,
+    or free agency) and the next one, with its option call still ahead."""
+    ny = meta["next_year"]
+    dy, dr = _draft_years(contracts)
+    shares = {}
+    for g, s, o_, d_ in prod[["gsis_id", "season", "off_share", "def_share"]].itertuples(index=False):
+        shares[(g, int(s))] = max(o_ or 0, d_ or 0)
+    capm = meta["cap_guess"]
+    opts = O.option_prices(cap, ny - 1) if cap is not None else {}
+    older, newer = ny - 4, ny - 3   # 2023 and 2024 classes for 2027
+    rows_old = []
+    for x in fa:
+        if not x.get("rookie") or dy.get(x["gsis"]) != older or not x.get("stay"):
+            continue
+        rnd = dr.get(x["gsis"])
+        value = x["stay"][1] * capm / 100
+        opt = None
+        if rnd == 1:
+            g = O.TAG_GROUP.get(x["position"])
+            pt = O.playing_time([shares.get((x["gsis"], s)) for s in (older, older + 1, older + 2)])
+            if g in opts:
+                opt = opts[g][1 if pt else 0] * capm / 100
+        call, why = ext_call(rnd, x["prod"], value, opt, False)
+        rows_old.append(dict(player=x["player"], position=x["position"], team=x["team"].split("/")[-1], rnd=rnd,
+                             prod=x["prod"], value=value, option=opt, call=call, why=why, url=f"/free-agents/{x['slug']}/"))
+    rows_new = []
+    for x in future.get(ny + 1, []):
+        if not x.get("rookie") or dy.get(x["gsis"]) != newer:
+            continue
+        call, why = ext_call(x.get("draft_round"), x["prod"], x["value"], x.get("option"), True)
+        rows_new.append(dict(player=x["player"], position=x["position"], team=x["team"], rnd=x.get("draft_round"),
+                             prod=x["prod"], value=x["value"], option=x.get("option"), call=call, why=why, url=None))
+    key = lambda r: (-(r["rnd"] == 1), -r["value"])
+    return {"older": older, "newer": newer, "rows_old": sorted(rows_old, key=key), "rows_new": sorted(rows_new, key=key)}
+
+
+def extension_page(w, meta):
+    ny = meta["next_year"]
+    def table(rows, link):
+        if not rows:
+            return "<p class='small'>No players on this list yet.</p>"
+        tr = []
+        for r in rows:
+            name = f'<a href="{r["url"]}">{esc(r["player"])}</a>' if link and r["url"] else esc(r["player"])
+            rd = f"Round {int(r['rnd'])}" if r["rnd"] and r["rnd"] == r["rnd"] else "Undrafted"
+            tr.append(f"<tr><td><strong>{name}</strong><br><span class='small'>{esc(POS_NAME.get(r['position'], r['position']))}, {rd}</span></td>"
+                      f"<td>{esc(r['team'])}</td><td class='num'>{r['prod']:.0f}</td><td class='num'>{money(r['value'])}</td>"
+                      f"<td class='num'>{money(r['option']) if r['option'] else '&ndash;'}</td>"
+                      f"<td><strong>{esc(r['call'])}</strong><br><span class='small'>{esc(r['why'])}</span></td></tr>")
+        return ("<div class='table-wrap'><table class='sortable'><thead><tr><th>Player</th><th>Team</th><th class='num'>Prod.</th>"
+                "<th class='num'>Fair extension</th><th class='num'>Option (est.)</th><th>Our call</th></tr></thead><tbody>"
+                + "".join(tr) + "</tbody></table></div>")
+    body = f"""<p class="kicker"><a href="/free-agents/">Free agents</a></p>
+<h1>Extension watch</h1>
+<p class="lede">Every drafted player's rookie deal runs four years, and a team can't renegotiate it until after his third season. That makes years three and four the extension window. First-round picks also carry a fifth-year option the team must pick up or decline by early May.</p>
+<p class="opinion">Calls are opinion and analysis. "Fair extension" is the yearly value of a long-term deal today, priced against other rookie extensions by players from the same draft range. Option prices are estimates from current cap numbers at each position.</p>
+<aside class="margin-note"><span class="mn-label">CBA</span> Fifth-year option salaries depend on playing time and Pro Bowls (two Pro Bowls: the franchise tag; one: the transition tag), and are fully guaranteed once exercised. <a href="/cba/#option_tiers">More</a></aside>
+<section class="panel reveal"><h2>The {w['newer']} class: option calls due May {ny}</h2>
+<p>Three seasons in. Eligible to extend now; first-rounders' option decisions come next.</p>
+{table(w['rows_new'], False)}</section>
+<section class="panel reveal"><h2>The {w['older']} class: rookie deals just ended</h2>
+<p>Four seasons in. First-rounders whose option was picked up in May {ny - 1} play {ny} on it; everyone else reaches free agency in March unless extended or tagged.</p>
+{table(w['rows_old'], True)}</section>"""
+    return layout("Extension watch", body, active="/free-agents/",
+                  description=f"Rookie extension and fifth-year option calls for the {w['newer']} and {w['older']} draft classes.")
+
+
+# ------------------------------------------------------------- published calls
+def calls_snapshot(fa, meta):
+    capm = meta["cap_guess"]
+    rows = []
+    for x in fa:
+        fa_ = x["free_agent"]
+        rows.append({"gsis": x["gsis"], "player": x["player"], "position": x["position"], "team": x["team"],
+                     "age": round(x["age"], 1), "prod": round(x["prod"], 1),
+                     "fa_lo": round(fa_[0] * capm / 100, 2), "fa_mid": round(fa_[1] * capm / 100, 2), "fa_hi": round(fa_[2] * capm / 100, 2),
+                     "stay_mid": round(x["stay"][1] * capm / 100, 2) if x.get("stay") else None,
+                     "by_len": {str(n): round(fa_[1] * r * capm / 100, 2) for n, r in (x.get("by_len") or {}).items()},
+                     "cap_pct_mid": round(fa_[1], 3)})
+    return {"class": meta["next_year"], "cap_used": capm, "made": dt.date.today().isoformat(), "calls": rows}
+
+
+def load_calls(year):
+    p = os.path.join(CALLS_DIR, f"{year}.json")
+    if os.path.exists(p):
+        with open(p) as f:
+            return json.load(f)
+    return None
+
+
+def calls_page(snap, contracts, meta, fa_urls):
+    ny = meta["next_year"]
+    frozen = snap is not None
+    if not frozen:
+        return None
+    signed = contracts[(contracts.year_signed == ny) & contracts.gsis_id.notna()]
+    by = {g: grp.sort_values("apy").iloc[-1] for g, grp in signed.groupby("gsis_id")}
+    cap_ny = V.CAP.get(ny)
+    rows, hits, miss = [], 0, []
+    for c in sorted(snap["calls"], key=lambda r: -r["fa_mid"]):
+        s = by.get(c["gsis"])
+        url = fa_urls.get(c["gsis"])
+        name = f'<a href="{url}">{esc(c["player"])}</a>' if url else esc(c["player"])
+        if s is None:
+            res = "<span class='small'>Not signed yet</span>"
+            got = "&ndash;"
+        else:
+            # compare as a share of the cap, so a cap that rises doesn't count as a miss
+            got_pct = s.apy / cap_ny * 100 if cap_ny else s.apy / snap["cap_used"] * 100
+            length = int(min(s.years, 4)) if s.years == s.years else None
+            ref = c["by_len"].get(str(length)) if length else None
+            ref_pct = (ref or c["fa_mid"]) / snap["cap_used"] * 100
+            err = got_pct / ref_pct - 1
+            miss.append(abs(math.log(got_pct / ref_pct)))
+            inside = c["fa_lo"] / snap["cap_used"] * 100 <= got_pct <= c["fa_hi"] / snap["cap_used"] * 100
+            hits += inside
+            got = f"{money(s.apy)}/yr, {int(s.years) if s.years == s.years else '?'} yr, {esc(str(s.team))}"
+            res = f"{'Inside the range' if inside else 'Outside the range'}, {err * 100:+.0f}% vs our {length or ''}{'-year ' if length else ''}price"
+        rows.append(f"<tr><td>{name}<br><span class='small'>{esc(c['position'])}, {esc(c['team'])}</span></td>"
+                    f"<td class='num'>{money(c['fa_lo'])}&ndash;{money(c['fa_hi'])}</td><td class='num'><strong>{money(c['fa_mid'])}</strong></td>"
+                    f"<td>{got}</td><td>{res}</td></tr>")
+    n = len(miss)
+    score = (f"<p><strong>{n} signed so far.</strong> {hits} of {n} landed inside our range; the typical miss is "
+             f"{math.expm1(float(np.median(miss))) * 100:.0f}%.</p>" if n else
+             f"<p><strong>No one from this class has signed yet.</strong> Free agency opens in March {ny}; this page fills in as deals are signed.</p>")
+    body = f"""<p class="kicker"><a href="/free-agents/">Free agents</a></p>
+<h1>Our {ny} calls, on the record</h1>
+<p class="lede">These open-market prices were frozen on <strong>{esc(snap['made'])}</strong>, before any of these players signed, and they don't change when the model does. As deals come in, each one is scored against the call. When we know the length he signed for, we score against our price for that length.</p>
+<p class="opinion">Calls are opinion and analysis. Dollars at the time of the call used the {ny - 1} cap (${snap['cap_used']:.1f}M); scoring compares shares of the cap.</p>
+{score}
+<div class="table-wrap"><table class="sortable"><thead><tr><th>Player</th><th class="num">Our range</th><th class="num">Our middle</th><th>What he signed</th><th>How we did</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>"""
+    return layout(f"Our {ny} free agent calls", body, active="/free-agents/",
+                  description=f"Fair Catch's {ny} free agent price calls, frozen before free agency and scored against real signings.")
+
+
+# ------------------------------------------------------------- negotiation brief
+def brief_page(x, meta, deals):
+    cap = meta["cap_guess"]
+    fa = x["detail"].get("free_agent", {})
+    st = x["detail"].get("stay", {})
+    def side(d, label):
+        if not d:
+            return ""
+        fr = d["fr"]
+        mid = fr["apy_pct_mid"] * cap / 100
+        lo, hi = fr["apy_pct_lo"] * cap / 100, fr["apy_pct_hi"] * cap / 100
+        g = fr.get("gtd_share", (0, 0, 0))
+        y = fr.get("years", (0, 0, 0))
+        return (f"<tr><th>{label}</th><td class='num'>{money(lo)}&ndash;{money(hi)}</td><td class='num'><strong>{money(mid)}</strong></td>"
+                f"<td class='num'>{g[0]:.0f}&ndash;{g[2]:.0f}%</td><td class='num'>{y[0]:.0f}&ndash;{y[2]:.0f}</td></tr>")
+    bl = x.get("by_len") or {}
+    lens = "".join(f"<td class='num'>{money(x['free_agent'][1] * r * cap / 100)}</td>" for n, r in sorted(bl.items()))
+    lhead = "".join(f"<th class='num'>{n} yr{'s' if n > 1 else ''}{'+' if n == max(bl) else ''}</th>" for n in sorted(bl))
+    comps = []
+    for did, _ in (fa.get("comps") or [])[:8]:
+        c = deals.get(did)
+        if c is None:
+            continue
+        comps.append(f"<tr><td>{esc(c.player)}</td><td>{esc(str(c.team).split('/')[-1])}</td><td class='num'>{c.year_signed}</td>"
+                     f"<td class='num'>{c.age:.0f}</td><td class='num'>{c.prod_pct:.0f}</td><td class='num'>{money(c.apy)}</td>"
+                     f"<td class='num'>{int(c.years) if c.years == c.years else '-'}</td><td class='num'>{money(c.apy_pct * cap / 100)}</td></tr>")
+    mid = x["free_agent"][1] * cap / 100
+    spread = fa.get("fr", {}).get("spread", 0.3)
+    ask, smart = mid * math.exp(0.30 * spread), mid * math.exp(-0.30 * spread)
+    notes = [CBA.NOTES["bonus"], CBA.NOTES["ltbe"]]
+    if x.get("tag"):
+        notes.insert(0, CBA.NOTES["tag"])
+    if x.get("rookie"):
+        notes.insert(0, CBA.NOTES["rookie_ext"])
+    tag_line = (f"<p><strong>Franchise tag:</strong> {money(x['tag'])} for one year ({esc(x.get('tag_label') or '')}).</p>" if x.get("tag") else "")
+    body = f"""<div class="brief">
+<p class="kicker no-print"><a href="/free-agents/{x['slug']}/">Back to {esc(x['player'])}</a> &middot; <button class="button" onclick="window.print()">Print this brief</button></p>
+<h1>Negotiation brief: {esc(x['player'])}</h1>
+<p class="lede">{esc(POS_NAME.get(x['position'], x['position']))}, {esc(x['team'])}. Age {x['age']:.1f} next season. Production {x['prod']:.0f} (per-game percentile at his position, last two seasons). Prepared {dt.date.today():%B %-d, %Y} from Fair Catch's public method.</p>
+<h2>The numbers</h2>
+<table class="brief-table"><thead><tr><th></th><th class="num">Fair range</th><th class="num">Middle</th><th class="num">Guarantee</th><th class="num">Years</th></tr></thead>
+<tbody>{side(st, 'Re-sign' + (' (rookie extension)' if x.get('rookie') else ''))}{side(fa, 'Open market')}</tbody></table>
+{('<h3>Open market by contract length</h3><table class="brief-table"><thead><tr>' + lhead + '</tr></thead><tbody><tr>' + lens + '</tr></tbody></table>') if bl else ''}
+<div class="grid-2"><div><h3>Player's side</h3><p>Open at <strong>{money(ask)}</strong>; anything above {money(x['free_agent'][2] * cap / 100)} is a win.</p></div>
+<div><h3>Team's side</h3><p>Open at <strong>{money(smart)}</strong>; anything under {money(x['free_agent'][0] * cap / 100)} is a win.</p></div></div>
+{tag_line}
+<h2>The comps behind the price</h2>
+<table class="brief-table"><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">Yrs</th><th class="num">Today's $</th></tr></thead><tbody>{''.join(comps)}</tbody></table>
+<h2>Terms to know</h2><ul>{''.join(f'<li>{esc(n)}</li>' for n in notes)}</ul>
+<p class="small">Opinion and analysis, not advice. Dollars use the {meta['next_year'] - 1} cap (${cap:.1f}M). Method: fair-catch on the web, /methods/. Contract data: Over The Cap via nflverse.</p>
+</div>"""
+    return layout(f"Negotiation brief: {x['player']}", body, active="/free-agents/",
+                  description=f"One-page negotiation brief for {x['player']}: fair range, comps, and terms.")
+
+
+# ------------------------------------------------------------- compare two deals
+def deals_json(graded, url_of):
+    out = []
+    for r in graded.itertuples():
+        if r.deal_id not in url_of:
+            continue
+        out.append([r.player, r.position, str(r.team), int(r.year_signed), round(float(r.apy), 3), round(float(r.apy_pct), 2),
+                    int(r.years) if r.years == r.years else None, round(float(r.gtd_share), 0) if r.gtd_share == r.gtd_share else None,
+                    r.verdict, r.player_grade, r.team_grade, round(float(r.fair_apy_pct_mid), 2), round(float(r.fair_apy_pct_lo), 2),
+                    round(float(r.fair_apy_pct_hi), 2), round(float(r.prod_pct), 0), round(float(r.age), 1), url_of[r.deal_id],
+                    V.TYPE_LABEL.get(r.deal_type, "")])
+    return json.dumps(out, separators=(",", ":"))
+
+
+def compare_page():
+    box = lambda i: f"""<div class="suggest"><label for="cmp-{i}">Deal {i}</label><input type="text" id="cmp-{i}" placeholder="Player name" autocomplete="off"><ul id="cmp-{i}-list" hidden></ul></div>"""
+    body = f"""<p class="kicker">Contracts</p>
+<h1>Compare two deals</h1>
+<p class="lede">Put any two graded contracts side by side: the money, its share of the cap, the guarantee, and where each landed against its own fair range.</p>
+<div class="card builder-form">{box(1)}{box(2)}</div>
+<div id="cmp-out" aria-live="polite"></div>
+<p class="opinion">Grades are opinion and analysis. Comparing shares of the cap puts deals from different years on the same footing.</p>
+<script src="/static/compare.js" defer></script>"""
+    return layout("Compare two deals", body, active="/positions/", description="Compare any two graded NFL contracts side by side.")

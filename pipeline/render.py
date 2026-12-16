@@ -297,7 +297,19 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     if isinstance(r.player_page, str) and r.player_page.startswith("http"):
         links = f'<p class="small">Check the full contract at <a href="{esc(r.player_page)}" rel="noopener">Over The Cap</a>.</p>'
 
-    body = head + "".join(parts) + prod_html + comps_html + links
+    import cba as CBA
+    nkeys = []
+    if r.deal_type == "rookie_ext":
+        nkeys.append("rookie_ext")
+    elif getattr(r, "otc_type", None) == "Extension":
+        nkeys.append("extension")
+    if getattr(r, "otc_type", None) in ("Franchise", "Transition"):
+        nkeys.append("tag")
+    nkeys.append("bonus")
+    notes = "".join(CBA.note(k) for k in nkeys[:2])
+    links += (f'<p class="small"><a href="/compare/?a={url_of.get(r.deal_id, "")}">Compare this deal with another</a> '
+              f'&middot; <a href="/cba/">Contract terms from the CBA</a></p>')
+    body = head + notes + "".join(parts) + prod_html + comps_html + links
     desc = f"{r.player}'s {r.year_signed} deal with the {r.team}: {money(r.apy).replace('&ndash;', '')} a year. Player grade {r.player_grade}, team grade {r.team_grade}, {r.verdict}."
     return layout(f"{r.player} {r.year_signed}", body, description=html.unescape(desc))
 
@@ -360,7 +372,8 @@ def positions_index(graded):
                     for p, n in POSITIONS if counts.get(p, 0))
     body = f"""<p class="kicker">Position boards</p><h1>Every position, QB to long snapper</h1>
 <p class="lede">Pick a position to see every graded veteran contract, sortable by money, grades and verdict.</p>
-<div class="pos-grid">{links}</div>"""
+<div class="pos-grid">{links}</div>
+<p><a class="button" href="/compare/">Compare two deals side by side</a></p>"""
     return layout("Position boards", body, active="/positions/")
 
 
@@ -484,7 +497,7 @@ def guide_page(graded, url_of, meta):
 <dt id="verdicts">The verdicts</dt><dd>{chip("BARGAIN")} a steal for the team, {chip("TEAM-FRIENDLY")} the team won, {chip("FAIR")} market money, {chip("PLAYER-FRIENDLY")} the player won, {chip("OVERPAID")} well past the market.</dd>
 <dt id="grades">Letter grades</dt><dd>A+ to F for each side. The money counts most; the guarantee, how fast the cash comes and the length move it up or down.</dd>
 </dl></section>
-<p>Want every number behind it? Read <a href="/methods/">How it works</a> and the <a href="/track-record/">track record</a>.</p>
+<p>Want every number behind it? Read <a href="/methods/">How it works</a>, the <a href="/track-record/">track record</a>, and the <a href="/cba/">contract terms from the CBA</a>.</p>
 <p class="opinion">Grades are opinion and analysis.</p>"""
     return layout("Start here", body, active="/guide/", description="How to read Fair Catch: grades, free agent prices, team pages, WAR and the words agents use.")
 
@@ -504,6 +517,26 @@ def home_kpis(graded, summary):
 
 
 # ------------------------------------------------------------------ track record
+def _release_line(held):
+    cut = {x["verdict"]: x["cut_early"] for x in held}
+    lo = [cut[v] for v in ("OVERPAID", "PLAYER-FRIENDLY") if v in cut]
+    hi = [cut[v] for v in ("TEAM-FRIENDLY", "BARGAIN") if v in cut]
+    if not lo or not hi:
+        return ""
+    return (f"Players on deals stamped overpaid or player-friendly were cut early less often ({min(lo) * 100:.0f} to {max(lo) * 100:.0f}%) "
+            f"than players on team-friendly deals and bargains ({min(hi) * 100:.0f} to {max(hi) * 100:.0f}%): a big contract also buys a longer leash.")
+
+
+def _honest_line(pr):
+    bits = []
+    if pr.get("late_n"):
+        bits.append(f"On the {pr['late_n']:,} deals signed from {backtest.HOLDOUT_FROM} on, the typical miss was {pr['late_median_abs_err'] * 100:.0f}%.")
+    if pr.get("prior_n"):
+        bits.append(f"Against a tougher yardstick, his own last contract as a share of the cap, Fair Catch missed by {pr['prior_ours'] * 100:.0f}% and the last contract by {pr['prior_base'] * 100:.0f}% (the {pr['prior_n']:,} deals where he had one).")
+    return ("<p class=\"small\"><strong>A fair warning about these numbers.</strong> Fair Catch's settings were picked by testing on these same deals, which flatters the result a little. "
+            + " ".join(bits) + "</p>") if bits else ""
+
+
 def track_record_page(bt, summary, url_of):
     pr = summary["price"]
     kp = VZ.kpis([
@@ -536,6 +569,7 @@ def track_record_page(bt, summary, url_of):
 <h1>Does the formula work?</h1>
 <p class="lede">The fairest test: price every deal using only the contracts signed in earlier league years, as if Fair Catch had been around the day he signed. Then compare that call with what he actually got, and with what happened next.</p>
 {kp}
+{_honest_line(pr)}
 <section class="panel reveal">
 <h2>The call against the deal</h2>
 <p>Every deal of $5M a year or more since 2019. Across: the fair middle Fair Catch would have set before he signed. Up: what he actually signed for. Dots on the dashed line were called exactly. Dark dots landed inside the fair range ({pr['in_range'] * 100:.0f}% of all deals); grey dots landed outside it. The typical miss on these bigger deals was {pr['big_median_abs_err'] * 100:.0f}%, against {pr['big_baseline_median_abs_err'] * 100:.0f}% for the position average.</p>
@@ -552,7 +586,7 @@ def track_record_page(bt, summary, url_of):
 <p>For {summary['held_up_n']:,} deals signed 2019 to 2024, here is what happened next, grouped by the verdict Fair Catch would have stamped at signing.</p>
 {VZ.held_up_chart(summary)}
 <div class="table-wrap"><table><thead><tr><th>Verdict at signing</th><th class="num">Deals</th><th class="num">Production before</th><th class="num">Production after</th><th class="num">Cut early</th><th class="num">Money earned</th></tr></thead><tbody>{hrows}</tbody></table></div>
-<p><strong>What this shows, plainly.</strong> Deals stamped OVERPAID went to players whose box-score production was modest, and those players often played better after signing than before. Deals stamped BARGAIN went to players coming off strong numbers who often slipped after signing. Teams know things box scores don't, like the tape, the medical file and the scheme fit, and the market price carries that information. So read a grade as "what the numbers say this deal should cost," not as a prediction of how he'll play. Release rates were similar across every verdict, about one in four.</p>
+<p><strong>What this shows, plainly.</strong> Deals stamped OVERPAID went to players whose box-score production was modest, and those players often played better after signing than before. Deals stamped BARGAIN went to players coming off strong numbers who often slipped after signing. Teams know things box scores don't, like the tape, the medical file and the scheme fit, and the market price carries that information. So read a grade as "what the numbers say this deal should cost," not as a prediction of how he'll play. {_release_line(held)}</p>
 </section>
 <section class="panel reveal">
 <h2>The big deals, then and now</h2>
@@ -614,7 +648,7 @@ def methods_page(meta, growth):
 <h1>How Fair Catch grades a contract</h1>
 <div class="prose">
 <p class="lede">Every number on this site comes from the steps below. Nothing is adjusted by hand after the fact. If a grade looks wrong, the fix goes into the method, and the method changes for every deal.</p>
-<p><strong>Grades are opinion and analysis.</strong> They judge each deal at the moment it was signed, using only what was known then.</p>
+<p><strong>Grades are opinion and analysis.</strong> They judge each deal against the market around the time it was signed: the deals signed that league year and the few before it.</p>
 
 <h2>1. Which deals are graded</h2>
 <p>Veteran contracts signed from {V.GRADED_FROM} on: rookie extensions, free agent signings and re-signings. These aren't graded: rookie-scale contracts (set by the CBA), franchise and transition tags, restricted free agent tenders, and deals within 10% of the veteran minimum, because there's nothing negotiated to grade.</p>
@@ -626,7 +660,7 @@ def methods_page(meta, growth):
 <p>Each season, each player gets a production percentile at his position. Each ingredient below is ranked within the position, the ranks are blended with these weights, and the blend is ranked again. Regular starters are ranked among themselves from 30 to 100, and part-timers fill 0 to 30, so the scale separates stars from ordinary starters.</p>
 <div class="table-wrap"><table><thead><tr><th>Group</th><th>Ingredients</th></tr></thead><tbody>{''.join(rec_rows)}</tbody></table></div>
 <p>Box scores say little about linemen and specialists, so Associated Press All-Pro selections add a bonus, worth the most for offensive linemen, long snappers, kickers and punters.</p>
-<p>For a contract, production is measured <strong>per game he played</strong>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. One injury doesn't wreck the number. A real injury history does: if he missed 30% or more of a season in two of his last three, his production is cut by up to 30%, depending on how much he missed. Injuries can't be predicted, so a single bad-luck season never counts against him.</p>
+<p>For a contract, production is measured <strong>per game he played</strong>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. One injury doesn't wreck the number. A real injury history does: if he was out hurt (on injured reserve or PUP, or ruled out or doubtful on the injury report) for 30% or more of a season in two of his last three, his production is cut by up to 30%, depending on how much he missed. Games a healthy backup spent on the bench don't count as missed time. Injuries can't be predicted, so a single bad-luck season never counts against him.</p>
 
 <h2>4. Comparable deals</h2>
 <p>Comps are deals at the same position (left and right tackles and guards count half for each other), signed in the same league year or the three before it. Each comp is weighted by how close it is:</p>
@@ -638,7 +672,7 @@ def methods_page(meta, growth):
 <li><strong>Contract length:</strong> a one-year prove-it deal and a four-year commitment are different markets. One-year deals run about a quarter below the price of a similar player's multi-year deal, and three-year-plus deals well above it. So a comp one year longer or shorter counts {int(V.LEN_DECAY * 100)}%, two years apart {int(V.LEN_DECAY ** 2 * 100)}% (five years and up count as five; an extension counts one year longer than its new years, since he was already under contract). Free agent projections and the deal builder don't know the length yet, so they use every length unless you pick one. Added December 2026: in the backtest it cut the typical miss from 39% to 30%.</li>
 <li><strong>Draft pedigree:</strong> for a player's first market deal (rookie extensions and players with no earlier veteran contract), comps drafted in the same band (round 1, rounds 2 to 3, later or undrafted) count fully, one band away 60%, and veterans' later deals 50%.</li>
 </ul>
-<p>A deal needs at least 5 comps to be graded. If fewer are close, the search widens once (age within 5 years, production within 15 points).</p>
+<p>A deal needs at least 5 comps to be graded. If only a few are close (fewer than 4 effective comps), the search looks back two more league years and lets other kinds of deals count more. If that still leaves fewer than 5, it widens once more (age within 5 years, production within 15 points).</p>
 
 <h2>5. The fair range</h2>
 <p>Pay rises faster than production at the top of every position and falls with age. So across the weighted comps we fit a line between the log of APY as a share of the cap and both production and age, capped at +{V.MAX_SLOPE * 100:.1f}% pay per production point and &minus;10% per year of age. Each comp is moved along that line to this player's production and age (never more than 25% either way). Older comps are also moved forward by how fast the top of that position's market has grown each year (table below). The fair range is the weighted middle half (25th to 75th percentile) of those adjusted comps, and it can't run past the richest comparable deal at the position. Fair ranges for the guarantee, early cash and length come from the same weighted comps.</p>
@@ -649,7 +683,8 @@ def methods_page(meta, growth):
 <ul>
 <li><strong>His last contract.</strong> If he signed a veteran deal before, what the market paid him then (as a share of that year's cap) counts {int(V.PRIOR_WEIGHT * 100)}%, fading 20% a year once it's more than two league years old. Teams see tape and medicals that box scores don't, and his last price carries some of that. In testing this cut the typical miss by about three points.</li>
 <li><strong>Released.</strong> If he was cut from a real veteran deal in the last two league years, the contract he signed afterward counts {int(V.ANCHOR_WEIGHT * 100)}% instead. A starter who was cut and then signed as a backup isn't priced like a starter. This is why Daniel Jones, extended, hurt, cut and now a backup, projects at a couple of million dollars and not $50M.</li>
-<li><strong>Top of the market.</strong> The best players at a position get the richest deals, and comps can't always see that. For a proven star (elite per game in each of his last two seasons, playing at least half of each, age 30 or younger) with production of 90 or more, the middle of the fair range can't fall below 70% (at 90) to 90% (at 100) of the richest comparable deal.</li>
+<li><strong>A second opinion.</strong> Comps see the handful of deals closest to him. A plain formula, fit on every deal of the six league years before (position, production, age, kind of deal, length, his last contract, draft range, star status and availability), sees the shape of the whole market. When the length is known, the fair range moves {int(V.MODEL2_W * 100)}% of the way (on a log scale) toward the formula's price. In the backtest this cut the typical miss by about a point and helped at every position except quarterback, whose pay jumps from backup to starter money; quarterbacks are left to the comps, and a quarterback who started most of last season is compared mostly with others who did.</li>
+<li><strong>Top of the market.</strong> The best players at a position get the richest deals, and comps can't always see that. For a proven star (elite per game in each of his last two seasons, playing at least half of each) with production of 90 or more, the middle of the fair range can't fall below 70% (at 90) to 90% (at 100) of the richest comparable deal. The floor is full strength through age 30 and fades out by 33, so a year of age doesn't swing the price. The richest comparable deal also caps the fair middle, with 5% of room, since record contracts do get signed.</li>
 </ul>
 
 <h2>7. The grades</h2>
@@ -742,6 +777,27 @@ def _contract_type(row):
     return None
 
 
+FA_LENGTHS = (1, 2, 3, 4)
+
+
+def length_prices(t, pool, growth, fr):
+    """What the open-market price looks like for each contract length.
+    The projection itself doesn't know the length, so it uses deals of every
+    length; this redoes the comps leaning on deals of one length at a time and
+    returns each as a multiple of that blended price (smoothing is applied on
+    top, the same way for every length)."""
+    k = fr.get("smooth_k") or 1.0
+    base = fr["apy_pct_mid"] / k
+    out = {}
+    for n in FA_LENGTHS:
+        t2 = t.copy()
+        t2["term"] = float(n)
+        g = V.fair_for(t2, pool, growth, smooth=False)
+        if g is not None and base > 0 and g[1]["apy_pct_mid"] > 0:
+            out[n] = g[1]["apy_pct_mid"] / base
+    return out
+
+
 def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
     """Players whose current deal ends after the season before `next_year`,
     with a fair range two ways: re-signing with his team, or on the open market."""
@@ -785,6 +841,8 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
                 break
             comps, fr, _ = got
             key = "stay" if kind != "free_agent" else kind
+            if kind == "free_agent":
+                out["by_len"] = length_prices(t, pool, growth, fr)
             out[key] = (fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"])
             out["detail"][key] = {"kind": kind, "fr": {k: v for k, v in fr.items() if k != "apy_pct_adj"},
                                   "comps": [(d, float(w)) for d, w in zip(comps.deal_id.values[:12], comps.weight.values[:12])],
@@ -905,7 +963,8 @@ def fa_page(rows, meta):
   <div><span>&#9733; Top {O.SCARCE_TOP}</span><b class="money">+{(sc['factor'] - 1) * 100:.0f}%</b><em>the best few at each position get bid up</em></div>
   <div><span>Tag</span><b>One year</b><em>the franchise tag's price for him</em></div>
 </div>
-<p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Jump to: <a href="#class">the whole class</a> &middot; <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
+{('<p class="small"><strong>How close are these?</strong> Tested on ' + format(meta['fa_blind_n'], ',') + ' past free agent signings, a price made before the length is known missed by ' + f"{meta['fa_blind_miss'] * 100:.0f}%" + ' in a typical case; once the length is known (each player page lists a price per length) the typical miss was ' + f"{meta['fa_known_miss'] * 100:.0f}%" + '. Free agency is the hardest market to call: these are a starting point for a negotiation, not a forecast.</p>') if meta.get('fa_blind_miss') else ''}
+<p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Players on rookie deals: <a href="/free-agents/extensions/">extension watch and 5th-year option calls</a>.{' <a href="/free-agents/calls/">Our calls, frozen and scored</a>.' if meta.get('calls_live') else ''} Jump to: <a href="#class">the whole class</a> &middot; <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
 <section class="panel reveal" id="scarcity"><h2>Why the best free agents cost more</h2>
 <p>Every team with cap space chases the same few players at the top of a class. When we price past free agents with comparable deals, the top {O.SCARCE_TOP} at each position (by production) signed for <span class="money">{(sc['factor'] - 1) * 100:.1f}%</span> more, relative to their fair price, than everyone else in their class ({sc['n']} top deals vs {sc['n_rest']} others since {V.BACKTEST_FROM}). So the open-market price for the top {O.SCARCE_TOP} at each position this year includes that premium. Re-signing prices don't: his own team isn't bidding against anyone yet.</p></section>
 {tag_explainer(meta)}
@@ -930,6 +989,17 @@ def fa_page(rows, meta):
 # ------------------------------------------------------------------ builder data
 def _num(v, d=3):
     return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), d)
+
+
+def _m2_params(c, next_year):
+    pool = V.comp_pool(c)
+    beta = {}
+    for y in range(2023, next_year + 1):
+        b = V.m2_fit(pool, y)
+        if b is not None:
+            beta[str(y)] = [round(float(v), 5) for v in b]
+    return {"beta": beta, "last": next_year, "pos": list(V.M2_POS), "types": list(V.M2_TYPES),
+            "skip": list(V.MODEL2_SKIP), "w": V.MODEL2_W if V.MODEL2_W > 0 else 0}
 
 
 def builder_data(c, prod, players, growth, next_year, contracts=None):
@@ -973,6 +1043,8 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
                        "MAX_SLOPE": V.MAX_SLOPE, "MAX_AGE_SLOPE": V.MAX_AGE_SLOPE, "MAX_SHIFT": V.MAX_SHIFT,
                        "MIN_SPREAD": V.MIN_SPREAD, "MAX_SPREAD": V.MAX_SPREAD, "FIRST_DEAL_W": V.FIRST_DEAL_W,
                        "TOP_FLOOR_FROM": V.TOP_FLOOR_FROM, "TOP_FLOOR_MAX_AGE": V.TOP_FLOOR_MAX_AGE,
+                       "TOP_FLOOR_FADE_FROM": V.TOP_FLOOR_FADE_FROM, "TOP_FLOOR_FADE_TO": V.TOP_FLOOR_FADE_TO, "CEIL_LIFT": V.CEIL_LIFT,
+                       "M2": _m2_params(c, next_year),
                        "ANCHOR_WEIGHT": V.ANCHOR_WEIGHT, "PRIOR_WEIGHT": V.PRIOR_WEIGHT, "PRIOR_FADE": V.PRIOR_FADE, "LEN_DECAY": V.LEN_DECAY,
                        "SIBLINGS": V.SIBLINGS}}
 
@@ -1051,6 +1123,14 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     meta = {"scarce": scarce, "next_year": next_year, "last_cap": V.CAP[max(V.CAP)], "cap_guess": V.CAP[max(V.CAP)],
             "last_season": last_season, "in_progress": last_season >= next_year - 1 and date.today().month >= 8,
             "updated": date.today().strftime("%B %-d, %Y")}
+    if bt is not None and len(bt) and "fair_mid_open" in bt:
+        fb = bt[(bt.deal_type == "free_agent") & (bt.fair_mid_open > 0)]
+        if len(fb):
+            e = np.log(fb.apy_pct / fb.fair_mid_open).abs()
+            ek = np.log(fb.apy_pct / fb.fair_mid).abs()
+            meta["fa_blind_miss"] = float(np.expm1(e.median()))
+            meta["fa_known_miss"] = float(np.expm1(ek.median()))
+            meta["fa_blind_n"] = int(len(fb))
     write(out, "builder/index.html", builder_page(meta))
     write(out, "404.html", layout("Not found", '<h1>No such page</h1><p class="lede">That page isn\'t in the file. Try the <a href="/positions/">position boards</a>.</p>'))
 
@@ -1077,6 +1157,8 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             stay = x["stay"][1] * meta["cap_guess"] / 100 if x.get("stay") else None
             x["tag_label"], x["tag_text"] = O.tag_read(x["tag"], x["free_agent"][1] * meta["cap_guess"] / 100,
                                                        x["free_agent"][2] * meta["cap_guess"] / 100, stay)
+        import tools as TL
+        meta["calls_live"] = TL.load_calls(next_year) is not None
         write(out, "free-agents/index.html", fa_page(fa, meta))
         bdp = {r_[4]: r_ for r_ in builder_data(c, prod, players, growth, next_year, contracts)["players"]}
         pool = V.comp_pool(c)
@@ -1096,6 +1178,13 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             x["similar"] = list(sim.deal_id) if len(sim) else []
         future = O.future_classes(contracts, bdp, pool, growth, next_year, meta["cap_guess"], contract_end, POS_NAME, prod=prod, cap=T["cap"])
         write(out, "free-agents/future/index.html", future_page(future, meta))
+        import tools as TL
+        write(out, "free-agents/extensions/index.html",
+              TL.extension_page(TL.extension_watch(fa, future, contracts, prod, T["cap"], meta), meta))
+        write(out, "data/calls-current.json", json.dumps(TL.calls_snapshot(fa, meta), separators=(",", ":")))
+        cp = TL.calls_page(TL.load_calls(next_year), contracts, meta, {x["gsis"]: f"/free-agents/{x['slug']}/" for x in fa})
+        if cp:
+            write(out, "free-agents/calls/index.html", cp)
         for t in T["teams"]:
             O.cut_decisions(t, bdp, pool, growth, next_year, meta["cap_guess"])
         meta.update(war_check(T))
@@ -1105,6 +1194,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             team = tinfo.get(x["team"].split("/")[-1])
             write(out, f"free-agents/{x['slug']}/index.html",
                   PX.fa_player_page(x, meta, curves, team, deals, url_of, table, all_pro))
+            write(out, f"free-agents/{x['slug']}/brief/index.html", TL.brief_page(x, meta, deals))
             search.append([x["player"], f"{x['position']} · {meta['next_year']} free agent", fa_url(x)])
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
@@ -1114,7 +1204,13 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
                     write(out, f"teams/{slug(t['team'])}/{y}/index.html", PX.team_page(t, T, url_of, fa_url, y))
             search.append([f"{t['city']} {t['team']}", "Team", f"/teams/{slug(t['team'])}/"])
     meta.setdefault("tags", {})
+    import tools as TL
     write(out, "methods/index.html", methods_page(meta, growth))
+    write(out, "cba/index.html", TL.cba_page())
+    write(out, "compare/index.html", TL.compare_page())
+    write(out, "data/deals.json", TL.deals_json(graded, url_of))
+    search.append(["Contract terms (CBA)", "Glossary", "/cba/"])
+    search.append(["Compare two deals", "Tool", "/compare/"])
     write(out, "guide/index.html", guide_page(graded, url_of, meta))
     search.append(["Start here", "Guide and glossary", "/guide/"])
     bd = builder_data(c, prod, players, growth, next_year, contracts)

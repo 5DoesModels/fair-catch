@@ -134,7 +134,7 @@ def production_timeline(r, table, last_season, all_pro, show_split=True):
         if row is None:
             series.append((str(s), None, f"{s}|Did not play"))
         else:
-            rp, pp, gm, sg = row
+            rp, pp, gm, sg = row[:4]
             v = float(rp) if pd.notna(rp) else (float(pp) if pd.notna(pp) else None)
             wv = W.get(r.gsis_id, s)
             wt = f"|WAR {wv:.1f}" if wv is not None else ""
@@ -210,7 +210,7 @@ def inputs_panel(r, rec):
     fair = rec["fair"]
     flags = []
     if r.injury_flag:
-        flags.append(f"<li><strong>Injury history.</strong> He missed 30% or more of two of his last three seasons, so his production was cut to {r.prod_pct:.0f} from {r.prod_quality:.0f} (availability {r.availability * 100:.0f}%).</li>")
+        flags.append(f"<li><strong>Injury history.</strong> He was out hurt (injured reserve, or ruled out) for 30% or more of two of his last three seasons, so his production was cut to {r.prod_pct:.0f} from {r.prod_quality:.0f} (availability {r.availability * 100:.0f}%).</li>")
     if fair.get("anchor"):
         flags.append(f"<li><strong>Recently released.</strong> He was cut from a veteran deal in the last two years, so the contract he signed after that ({fair['anchor']:.2f}% of cap) counts 30% toward the fair price.</li>")
     if fair.get("prior"):
@@ -218,7 +218,7 @@ def inputs_panel(r, rec):
     if fair.get("floor"):
         flags.append(f"<li><strong>Top of the market.</strong> A proven star (elite per game in each of his last two seasons, age {r.age:.1f}), so the fair middle can't drop below {fair['floor']:.1f}% of cap, a set share of the richest comparable deal ({fair['ceiling_raw']:.1f}%).</li>")
     if rec.get("widened"):
-        flags.append("<li><strong>Thin market.</strong> Fewer than 5 close comps, so the search was widened (age within 5 years, production within 15 points).</li>")
+        flags.append("<li><strong>Thin market.</strong> Only a few close comps, so the search looked back two more league years and let other kinds of deals count more (and, if still short, widened to age within 5 years and production within 15 points).</li>")
     if not flags:
         flags.append("<li>No special checks applied. The fair range is the comps alone.</li>")
     slope = fair.get("slope", 0) or 0
@@ -227,7 +227,7 @@ def inputs_panel(r, rec):
         ("Age at signing", f"{r.age:.1f}", ""),
         ("Production used", f"{r.prod_pct:.0f}", "0 to 100 at his position"),
         ("Per-game quality", f"{r.prod_quality:.0f}" if pd.notna(r.prod_quality) else "-", "last season 60%, the one before 40%"),
-        ("Availability", f"{r.availability * 100:.0f}%" if pd.notna(r.availability) else "-", "games played, last 3 seasons"),
+        ("Availability", f"{r.availability * 100:.0f}%" if pd.notna(r.availability) else "-", "games not missed hurt, last 3 seasons"),
         ("Comparable deals", f"{rec['n_comps']}", f"worth about {fair['n_eff']:.0f} exact matches"),
         ("Pay per production point", f"{_nz((math.exp(slope) - 1) * 100):+.1f}%", "from the comps"),
         ("Pay per year of age", f"{_nz((math.exp(age_slope) - 1) * 100):+.1f}%", "from the comps"),

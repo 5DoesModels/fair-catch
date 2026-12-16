@@ -98,9 +98,30 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
   <div><span>Length, comps</span><b class="money">{fr['years'][0]:.0f}&ndash;{fr['years'][2]:.0f} yrs</b><em>smart length {yrs}</em></div>
   <div><span>Comparable deals</span><b class="money">{d['n']}</b><em>{'checks: ' + str(len(checks)) if checks else 'no special checks'}</em></div>
 </div>
+{length_table(x, mid, fr, yrs) if key == "free_agent" else ''}
 {'<ul class="checks">' + checks_html + '</ul>' if checks_html else ''}
 <details><summary>The closest comps</summary><div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">% cap</th></tr></thead><tbody>{''.join(comps)}</tbody></table></div></details>
 </section>"""
+
+
+def length_table(x, mid, fr, smart_yrs):
+    """Open-market price for each contract length."""
+    bl = x.get("by_len") or {}
+    if len(bl) < 2:
+        return ""
+    likely = int(round(fr["years"][1]))
+    cells = []
+    for n, r in sorted(bl.items()):
+        lab = f"{n} year{'s' if n > 1 else ''}" + ("+" if n == max(bl) else "")
+        tags = []
+        if n == min(max(likely, 1), max(bl)):
+            tags.append("most likely")
+        if n == min(max(smart_yrs, 1), max(bl)):
+            tags.append("smart length")
+        cells.append(f"<div><span>{lab}</span><b class='money'>{money(mid * r)}</b><em>{' &middot; '.join(tags) if tags else '&nbsp;'}</em></div>")
+    return (f"<h3>Price by contract length</h3><p>The fair middle above uses deals of every length, because nobody knows his length yet. "
+            f"A one-year prove-it deal pays less per year than a long commitment, so once the length is known, this is the number to hold it to. "
+            f"In testing, knowing the length cut the typical miss from about 39% to 30%.</p><div class='facts'>{''.join(cells)}</div>")
 
 
 def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
@@ -137,7 +158,8 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
 {C.age_curve(curve['level'], x['age'], yrs, pos_label=POS_NAME.get(pos, pos), aria='Age curve for the position')}
 <p class="small">Players who get cut after a bad year drop out of the data, so curves like this flatter older players a little. That's why the smart length stays on the short side.</p></section>"""
     wins_html = fa_wins_tag(x, meta)
-    links = f'<p><a class="button" href="/builder/?player={esc(x["player"])}">Open him in the deal builder</a></p>'
+    links = (f'<p><a class="button" href="/builder/?player={esc(x["player"])}">Open him in the deal builder</a> '
+             f'<a class="button" href="/free-agents/{x["slug"]}/brief/">Printable negotiation brief</a></p>')
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
     body = head + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
@@ -193,7 +215,7 @@ def math_panel(x, meta, table):
                     f"<td class='num'>{sd['rate']:.0f}</td><td class='num'>{sd['games']} of {sd['of']}</td>"
                     f"<td class='num'>{dict(zip([s['season'] for s, _ in use], [w for _, w in use]))[sd['season']] * 100:.0f}%</td>"
                     f"<td class='num'><strong>{ww / den * 100:.0f}%</strong></td></tr>")
-    chronic = " He has missed 30%+ of a season in two of the last three, so the number is trimmed for availability." if pf["chronic"] else ""
+    chronic = " He was out hurt for 30%+ of a season in two of the last three, so the number is trimmed for availability." if pf["chronic"] else ""
     reach_txt = (" One of his last two seasons was cut short (under half the games), so the season before that counts too: one injury shouldn't define him."
                  if reach else "")
     cap = meta["cap_guess"]

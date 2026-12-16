@@ -76,8 +76,10 @@ CHRONIC_SEASONS = 2        # ...and 2 of the last 3 makes an injury history
 
 def season_table(prod):
     t = prod.sort_values("production_pct").drop_duplicates(["gsis_id", "season"], keep="last")
-    return {(g, s): (rp, pp, gm, sg) for g, s, rp, pp, gm, sg in
-            t[["gsis_id", "season", "rate_pct", "production_pct", "games", "season_games"]].itertuples(index=False)}
+    if "inj_games" not in t:
+        t = t.assign(inj_games=0)
+    return {(g, s): (rp, pp, gm, sg, ij) for g, s, rp, pp, gm, sg, ij in
+            t[["gsis_id", "season", "rate_pct", "production_pct", "games", "season_games", "inj_games"]].itertuples(index=False)}
 
 
 def production_for(table, g, y):
@@ -86,8 +88,8 @@ def production_for(table, g, y):
     quality       how good he was per game, last season 60% and the one before
                   40%, each scaled by the share of games he played (so a
                   5-game season counts less, but doesn't drag the number down)
-    availability  games played / games possible over the last 3 seasons of his career
-    chronic       missed 30%+ of a season in 2 of the last 3: an injury history.
+    availability  share of games he wasn't out hurt, over the last 3 seasons of his career
+    chronic       missed 30%+ of a season hurt in 2 of the last 3: an injury history.
                   One bad-luck injury doesn't count against him; a pattern does.
     prod_pct      quality, discounted for a chronic injury history only
     """
@@ -95,12 +97,12 @@ def production_for(table, g, y):
     for s in (y - 1, y - 2, y - 3):
         r = table.get((g, s))
         if r is None:
-            seasons.append({"season": s, "rate": None, "season_pct": None, "games": 0, "of": 17 if s >= 2021 else 16})
+            seasons.append({"season": s, "rate": None, "season_pct": None, "games": 0, "of": 17 if s >= 2021 else 16, "hurt": 0})
         else:
-            rp, pp, gm, sg = r
+            rp, pp, gm, sg, ij = r
             seasons.append({"season": s, "rate": None if pd.isna(rp) else float(rp),
                             "season_pct": float(pp) if not pd.isna(pp) else None,
-                            "games": int(gm), "of": int(sg)})
+                            "games": int(gm), "of": int(sg), "hurt": int(ij or 0)})
     num = den = 0.0
     use = list(zip(seasons[:2], SEASON_W))
     # An injury-shortened season (under half the games) says little about how
@@ -118,8 +120,10 @@ def production_for(table, g, y):
     # career seasons only: drop seasons before he first appears
     first = min((sd["season"] for sd in seasons if sd["games"] > 0), default=y - 1)
     career = [sd for sd in seasons if sd["season"] >= first]
-    avail = sum(sd["games"] for sd in career) / sum(sd["of"] for sd in career)
-    missed = sum(1 for sd in career if sd["games"] < CHRONIC_SHARE * sd["of"])
+    # Availability counts only games he missed hurt (reserve lists, ruled out or
+    # doubtful). A healthy backup who didn't get on the field didn't miss time.
+    avail = 1 - sum(sd["hurt"] for sd in career) / sum(sd["of"] for sd in career)
+    missed = sum(1 for sd in career if sd["hurt"] > (1 - CHRONIC_SHARE) * sd["of"])
     chronic = len(career) >= 2 and missed >= CHRONIC_SEASONS
     prod = quality * (0.70 + 0.30 * avail) if chronic else quality
     # elite in both seasons, playing at least half of each: a proven top player
@@ -130,6 +134,13 @@ def production_for(table, g, y):
 
 
 # ---------------------------------------------------------- classification
+TEAM_RENAMES = {"Redskins": "Commanders", "Football Team": "Commanders", "Washington": "Commanders"}
+
+
+def _team_name(t):
+    return TEAM_RENAMES.get(t, t) if isinstance(t, str) else t
+
+
 def classify(row):
     """Return (otc_contract_type, our_type, previous_team)."""
     hist = row.contract_history
@@ -138,20 +149,32 @@ def classify(row):
     hist = sorted(hist, key=lambda c: (c["year_signed"] or 0))
     idx = None
     for i, c in enumerate(hist):
+        # A traded player's deal is listed once per team; the first listing is
+        # the team that signed it.
         if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01:
             idx = i
+            break
     if idx is None:
         return "NOMATCH", None, None
     otc = hist[idx]["contract_type"]
     prev = hist[idx - 1] if idx > 0 else None
     prev_team = prev["team"] if prev else None
+    signing_team = _team_name(hist[idx]["team"])
     # SFA is a veteran signed off the street (often after a release): a real
     # negotiated deal unless it is at or near the minimum.
     if otc in ("Drafted", "UDFA", "Practice", "ERFA") or (
             otc == "SFA" and (row.apy or 0) < 1.10 * VET_MIN_7.get(int(row.year_signed), 1.0)):
         return otc, "rookie_or_min", prev_team
-    if otc in ("Franchise", "Transition"):
+    # A one-year Franchise/Transition row is the tag itself; a longer deal
+    # Over The Cap still types as "Franchise" is the long-term deal signed off it.
+    if otc in ("Franchise", "Transition") and (row.years or 1) <= 1:
         return otc, "tag", prev_team
+    if otc in ("Franchise", "Transition"):
+        return otc, "re_sign", prev_team
+    # Fifth-year option: one year, four league years after his draft deal
+    if (otc == "Other" and prev and prev["contract_type"] == "Drafted" and (row.years or 1) <= 1
+            and prev["year_signed"] and int(row.year_signed) == int(prev["year_signed"]) + 4):
+        return otc, "option", prev_team
     if otc == "RFA" and row.years <= 1:
         return otc, "tender", prev_team
     if otc == "Extension":
@@ -159,7 +182,7 @@ def classify(row):
             return otc, "rookie_ext", prev_team
         return otc, "re_sign", prev_team
     # UFA, RFA (multi-year), Other
-    same = prev_team is not None and (prev_team == row.team or prev_team.split("/")[0] in row.team)
+    same = prev_team is not None and _team_name(prev_team) == signing_team
     return otc, ("re_sign" if same else "free_agent"), prev_team
 
 
@@ -180,7 +203,9 @@ def release_signal(row):
         if h["status"] in ("Terminated", "June 1 Terminated") and (h["apy"] or 0) >= 3 * VET_MIN_7.get(int(h["year_signed"]), 1.0):
             nxt = before[i + 1]["year_signed"] if i + 1 < len(before) else row.year_signed
             if nxt >= row.year_signed - 1:
-                last = before[-1]
+                # a practice squad deal isn't a market price for a veteran
+                after = [x for x in before[i + 1:] if x["contract_type"] != "Practice"]
+                last = after[-1] if after else h
                 cap = CAP.get(int(last["year_signed"]))
                 if cap and last is not h:
                     return True, (last["apy"] or 0) / cap * 100
@@ -264,6 +289,8 @@ def prepare(contracts, players, prod):
     info = [production_for(table, g, y) if isinstance(g, str) else None
             for g, y in zip(c.gsis_id, c.year_signed)]
     c["prod_pct"] = [i["prod_pct"] if i else np.nan for i in info]
+    st = {(g, int(s)): (n or 0) / (sg or 17) for g, s, n, sg in prod[["gsis_id", "season", "starts", "season_games"]].itertuples(index=False)}
+    c["starter_last"] = [st.get((g, int(y) - 1), np.nan) if isinstance(g, str) else np.nan for g, y in zip(c.gsis_id, c.year_signed)]
     c["prod_quality"] = [i["quality"] if i else np.nan for i in info]
     c["availability"] = [i["availability"] if i else np.nan for i in info]
     c["injury_flag"] = [bool(i and i["chronic"]) for i in info]
@@ -276,7 +303,9 @@ def prepare(contracts, players, prod):
     c["prior_pct"], c["prior_ago"] = pri[0], pri[1]
     c["deal_id"] = (c.otc_id.astype(str) + "-" + c.year_signed.astype(str) + "-"
                     + c.team.str.replace("/", "-", regex=False).str.lower())
-    c = c.drop_duplicates("deal_id")
+    # A tag row and the long-term deal signed off it in the same year share an
+    # id; keep the long-term deal.
+    c = c.sort_values("years", ascending=False, kind="stable").drop_duplicates("deal_id").sort_index()
     c = c.drop_duplicates(["player", "year_signed", "apy", "years"])
     return c
 
@@ -342,6 +371,90 @@ def _fair_at(t, pool, growth, prior_only, min_comps):
     return comps, market_checks(t, fair_range(t, comps, growth)), widened
 
 
+# ------------------------------------------------------- second opinion
+# A plain formula fit on every deal of the six league years before the signing
+# year: log pay as a share of the cap on position, production (and its square,
+# by position), age, kind of deal, length, his last contract, draft range,
+# proven-star status and availability. Comps see the closest deals; the formula
+# sees the whole market's shape. Their blend (comps 75%, formula 25%) missed
+# less in the backtest at every position except quarterback, whose market jumps
+# from backup to starter pay and is left to the comps. Only used when the
+# contract length is known: without it the formula made projections worse.
+MODEL2_W = 0.25
+MODEL2_YEARS = 6
+MODEL2_DECAY = 0.8
+MODEL2_RIDGE = 3.0
+MODEL2_SKIP = ("QB",)
+M2_POS = ("C", "CB", "ED", "FB", "IDL", "K", "LB", "LG", "LS", "LT", "P", "QB", "RB", "RG", "RT", "S", "TE", "WR")
+M2_TYPES = ("free_agent", "re_sign", "rookie_ext")
+_M2 = {}
+
+
+def m2_features(d):
+    """Feature matrix for the second-opinion formula (mirrored in builder.js)."""
+    cols = []
+    pr = d.prod_pct.astype(float).values / 100
+    pos = d.position.values
+    for p in M2_POS:
+        is_p = (pos == p).astype(float)
+        cols += [is_p, is_p * pr, is_p * pr ** 2]
+    a = (d.age.astype(float).values - 28) / 4
+    cols += [a, a ** 2]
+    cols += [(d.deal_type.values == t).astype(float) for t in M2_TYPES]
+    term = d.term.astype(float).values
+    cols += [(term == n).astype(float) for n in range(1, 6)]
+    prior = d.prior_pct.astype(float).values if "prior_pct" in d else np.full(len(d), np.nan)
+    cols += [np.where(np.isnan(prior), 0.0, np.log(np.clip(np.nan_to_num(prior, nan=1.0), 0.2, None))), np.isnan(prior).astype(float)]
+    dr = d.draft_round.values if "draft_round" in d else np.full(len(d), np.nan)
+    cols.append(np.array([draft_band(r) for r in dr], dtype=float))
+    pe = d.proven_elite.values if "proven_elite" in d else np.zeros(len(d))
+    cols.append(np.array([1.0 if x is True or x == 1 else 0.0 for x in pe]))
+    av = d.availability.astype(float).values if "availability" in d else np.ones(len(d))
+    cols.append(np.where(np.isnan(av), 1.0, av))
+    return np.column_stack(cols)
+
+
+def m2_fit(pool, year):
+    """Ridge fit on the deals of the MODEL2_YEARS league years before `year`."""
+    key = (year, len(pool))
+    if key not in _M2:
+        tr = pool[(pool.year_signed < year) & (pool.year_signed >= year - MODEL2_YEARS) & (pool.apy_pct > 0)]
+        if len(tr) < 200:
+            _M2[key] = None
+        else:
+            A = m2_features(tr)
+            yv = np.log(tr.apy_pct.values.astype(float))
+            w = np.sqrt(MODEL2_DECAY ** (year - 1 - tr.year_signed.values.astype(float)))
+            Aw = A * w[:, None]
+            _M2[key] = np.linalg.solve(Aw.T @ Aw + MODEL2_RIDGE * np.eye(A.shape[1]), Aw.T @ (yv * w))
+    return _M2[key]
+
+
+def m2_predict(t, pool):
+    beta = m2_fit(pool, int(t.year_signed))
+    if beta is None:
+        return None
+    return float(math.exp(m2_features(pd.DataFrame([t]))[0] @ beta))
+
+
+def m2_blend(t, pool, fr):
+    """Blend the comps' fair range with the formula, when the length is known."""
+    term = getattr(t, "term", np.nan)
+    if MODEL2_W <= 0 or t.position in MODEL2_SKIP or term != term or not term or not fr.get("apy_pct_mid"):
+        return fr
+    m = m2_predict(t, pool)
+    if not m or m <= 0:
+        return fr
+    k = (m / fr["apy_pct_mid"]) ** MODEL2_W
+    for key in ("apy_pct_lo", "apy_pct_mid", "apy_pct_hi"):
+        fr[key] = fr[key] * k
+    if "apy_pct_adj" in fr:
+        fr["apy_pct_adj"] = np.asarray(fr["apy_pct_adj"]) * k
+    fr["m2"] = m
+    fr["m2_k"] = k
+    return fr
+
+
 def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
     """Comps and fair range for one target. Returns (comps, fair, widened) or None.
 
@@ -351,8 +464,10 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
     average (on a log scale) of the prices at his production and at 4 and 8
     points either side, so the price moves gradually with production."""
     got = _fair_at(t, pool, growth, prior_only, min_comps)
-    if got is None or not smooth:
+    if got is None:
         return got
+    if not smooth:
+        return got[0], m2_blend(t, pool, got[1]), got[2]
     comps, fr, widened = got
     logs, ws = [], []
     for d, w in SMOOTH:
@@ -374,7 +489,7 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
         if "apy_pct_adj" in fr:
             fr["apy_pct_adj"] = np.asarray(fr["apy_pct_adj"]) * k
         fr["smooth_k"] = k
-    return comps, fr, widened
+    return comps, m2_blend(t, pool, fr), widened
 
 
 def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years=None, mix=0.15):
@@ -421,10 +536,19 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
     if LEN_DECAY < 1 and ty == ty and ty and "term" in cand:
         gap = (cand.term - min(ty, 5)).abs()
         len_w = np.power(LEN_DECAY, gap.to_numpy())
-    cand["weight"] = pos_w * age_w * prod_w * type_w * rec_w * len_w
+    # Quarterbacks are paid as starters or as backups. A QB who started most
+    # of last season is compared mostly with QBs who had (and the reverse).
+    role_w = 1.0
+    if STARTER_W < 1 and target.position == "QB" and "starter_last" in cand:
+        ts = getattr(target, "starter_last", np.nan)
+        if ts == ts:
+            role_w = np.where((cand.starter_last.fillna(0) >= STARTER_CUT) == (ts >= STARTER_CUT), 1.0, STARTER_W)
+    cand["weight"] = pos_w * age_w * prod_w * type_w * rec_w * len_w * role_w
     return cand[cand.weight > 0.01].sort_values("weight", ascending=False)
 
 
+STARTER_CUT = 0.75  # started this share of last season's games
+STARTER_W = 0.3  # QB comps in the other role (starter vs backup) count this much
 LEN_DECAY = 0.40  # a comp one contract year longer or shorter counts 40%, two years 16%
 MAX_AGE_SLOPE = 0.10  # at most 10% less pay per year older
 
@@ -479,7 +603,7 @@ def fair_range(target, comps, growth=None):
     # position (moved to today's market). Production adjustments alone
     # shouldn't invent a record contract.
     same_pos = (comps.position == target.position).values
-    ceiling = float(np.exp(ly[same_pos]).max()) if same_pos.any() else float(np.exp(ly).max())
+    ceiling = CEIL_LIFT * (float(np.exp(ly[same_pos]).max()) if same_pos.any() else float(np.exp(ly).max()))
     raw = comps.apy_pct.values
     ceiling_raw = float(raw[same_pos].max()) if same_pos.any() else float(raw.max())
     mid = min(mid, ceiling)
@@ -501,6 +625,9 @@ def fair_range(target, comps, growth=None):
 
 TOP_FLOOR_FROM = 90     # production where the top-of-market floor starts
 TOP_FLOOR_MAX_AGE = 30.5  # the floor is for players in their prime
+TOP_FLOOR_FADE_FROM = 30.0  # when TOP_FLOOR_FADE_TO is set, the floor fades between these ages
+TOP_FLOOR_FADE_TO = 33.0
+CEIL_LIFT = 1.05          # how far past the richest comparable deal the fair middle may go
 ANCHOR_WEIGHT = 0.30    # how much a post-release contract counts
 FIRST_DEAL_W = 0.5      # weight of veterans' later deals as comps for a first market deal
 PRIOR_WEIGHT = 0.35     # how much his last veteran contract counts
@@ -526,9 +653,14 @@ def market_checks(t, fr):
     """
     lo, mid, hi = fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"]
     fr["floor"] = None
-    if (t.prod_pct >= TOP_FLOOR_FROM and getattr(t, "proven_elite", False)
-            and t.age <= TOP_FLOOR_MAX_AGE):
-        f = 0.70 + 0.20 * (t.prod_pct - TOP_FLOOR_FROM) / (100 - TOP_FLOOR_FROM)
+    if TOP_FLOOR_FADE_TO:
+        # fades out with age instead of switching off: full strength through
+        # TOP_FLOOR_FADE_FROM, gone at TOP_FLOOR_FADE_TO
+        age_k = float(np.clip((TOP_FLOOR_FADE_TO - t.age) / (TOP_FLOOR_FADE_TO - TOP_FLOOR_FADE_FROM), 0, 1))
+    else:
+        age_k = 1.0 if t.age <= TOP_FLOOR_MAX_AGE else 0.0
+    if t.prod_pct >= TOP_FLOOR_FROM and getattr(t, "proven_elite", False) and age_k > 0:
+        f = age_k * (0.70 + 0.20 * (t.prod_pct - TOP_FLOOR_FROM) / (100 - TOP_FLOOR_FROM))
         floor = f * fr["ceiling_raw"]
         if floor > mid:
             k = floor / mid
@@ -633,6 +765,8 @@ def _grade_row(i):
         rec["status"] = "TAG"
     elif t.deal_type == "tender":
         rec["status"] = "TENDER"
+    elif t.deal_type == "option":
+        rec["status"] = "OPTION"
     elif t.deal_type in (None, "rookie_or_min"):
         rec["status"] = "ROOKIE" if t.otc_type == "Drafted" else "MINIMUM"
     elif t.is_minimum:
