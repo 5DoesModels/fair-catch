@@ -1123,7 +1123,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     bd["players"] = [p + [round(sc_by.get(g, 1.0), 4)] for p, g in zip(bd.pop("players_public"), bd_gsis)]
     import players as PL  # one search entry and one page per player (pipeline/players.py)
     search = PL.build(out, search, c, url_of, fa if contracts is not None else [],
-                      lambda x: f"/free-agents/{x['slug']}/", bd["players"], bd_gsis)
+                      lambda x: f"/free-agents/{x['slug']}/", contracts)
     write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     write(out, "data/builder.json", json.dumps(bd, separators=(",", ":")))
     return {"pages": len(graded) + len(POSITIONS) + 5, "url_of": url_of}

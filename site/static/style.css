@@ -392,12 +392,10 @@ details.pos-group[open] summary::before { content: "\2212 "; }
 th[data-sort] { cursor: pointer; }
 th[data-sort]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
-/* player pages: one tile per contract */
-.deal-tile { border: 1px solid var(--line); border-top: 3px solid var(--ink); border-radius: 4px; padding: 10px 14px; background: rgba(255,252,244,.8); min-width: 0; }
-.deal-tile.ungraded { border-top-color: var(--line); }
-.deal-tile p { margin: 4px 0; }
-.deal-tile .stamps { margin: 10px 0 6px; gap: 10px; }
-.deal-tile .stamp.verdict { font-size: 12px; padding: 4px 8px; border-width: 2px; }
+/* player pages: one tab per contract */
+.player-tabs .tabpanel { padding: 8px 0 4px; }
+.player-tabs .stamps { margin: 12px 0 10px; }
+.player-tabs .stamp.verdict { font-size: 14px; padding: 6px 10px; border-width: 3px; }
 
 /* the stamp "slam" animation starts at 1.9x size; keep it from widening the page on phones for that moment */
 .deal-head { overflow-x: clip; }
