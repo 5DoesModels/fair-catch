@@ -95,6 +95,10 @@
       var gap = Math.abs(band(d[11]) - band(t.band));
       if (t.type === "rookie_ext" && d[3] === "rookie_ext") typeW *= gap === 0 ? 1 : (gap === 1 ? 0.5 : 0.25);
       if (t.first) typeW *= d[12] ? (gap === 0 ? 1 : (gap === 1 ? 0.6 : 0.35)) : P.FIRST_DEAL_W;
+      // role: lean on comps who played a similar role (production 30+ is a regular)
+      if (t.role === "starter") typeW *= d[5] >= 45 ? 1 : 0.35;
+      else if (t.role === "rotation") typeW *= (d[5] >= 25 && d[5] < 60) ? 1 : 0.5;
+      else if (t.role === "backup") typeW *= d[5] < 35 ? 1 : 0.35;
       var w = (pos === t.pos ? 1 : 0.5) *
         Math.exp(-0.5 * Math.pow((d[4] - t.age) / ageBw, 2)) *
         Math.exp(-0.5 * Math.pow((d[5] - t.prod) / prodBw, 2)) *
@@ -148,8 +152,9 @@
       notes.push("His last veteran contract (" + t.prior.toFixed(1) + "% of cap) counts " + Math.round(pw * 100) + "%.");
     }
     var scale = mid / q[1];
+    var spreadFinal = spread;
     return {
-      comps: comps, adj: adj.map(function (v) { return v * scale; }), lo: lo, mid: mid, hi: hi, n: comps.length, notes: notes,
+      comps: comps, adj: adj.map(function (v) { return v * scale; }), lo: lo, mid: mid, hi: hi, n: comps.length, notes: notes, spread: spreadFinal,
       gtd: wquantile(comps.map(function (c) { return c.d[7]; }), w, [0.25, 0.5, 0.75]),
       yrs: wquantile(comps.map(function (c) { return c.d[8]; }), w, [0.25, 0.5, 0.75])
     };
@@ -168,8 +173,20 @@
         "</td><td class='num'>" + d[6].toFixed(1) + "%</td><td class='num'>" + r.adj[i].toFixed(1) + "%</td><td><span class='weight' style='width:" +
         Math.round(60 * c.w / r.comps[0].w) + "px'></span></td></tr>";
     }).join("");
+    var smart = r.mid * Math.exp(-0.30 * r.spread), ask = r.mid * Math.exp(0.30 * r.spread);
+    var y25 = Math.max(1, Math.round(r.yrs[0])), y50 = Math.max(1, Math.round(r.yrs[1])), y75 = Math.max(1, Math.round(r.yrs[2]));
+    var sy, why;
+    if (t.dir === "contend") { sy = Math.min(y50, 3); why = "Contending: keep it short and spend now, while the window is open."; }
+    else if (t.dir === "rebuild") {
+      if (t.age <= 27) { sy = y75; why = "Rebuilding with a young player: lock in a longer deal at a below-middle price; he'll still be good when the team is."; }
+      else { sy = Math.min(y25, 2); why = "Rebuilding with a veteran: one or two years at most, or let him walk."; }
+    } else { sy = y50; why = "In the middle: a normal length at a price a bit under the middle."; }
+    var cards = "<div class='deal-cards'>" +
+      "<div class='deal-card smart'><p class='kicker'>Smart deal for the team</p><p class='result-figure'>" + m(smart) + "</p><p>" + sy + " year" + (sy > 1 ? "s" : "") + ", about " + r.gtd[0].toFixed(0) + "% guaranteed</p><p class='small'>" + esc(why) + "</p></div>" +
+      "<div class='deal-card fair'><p class='kicker'>Fair deal</p><p class='result-figure'>" + m(r.mid) + "</p><p>" + y50 + " year" + (y50 > 1 ? "s" : "") + ", about " + r.gtd[1].toFixed(0) + "% guaranteed</p><p class='small'>The middle of what comparable players signed for.</p></div>" +
+      "<div class='deal-card ask'><p class='kicker'>Strong ask for the player</p><p class='result-figure'>" + m(ask) + "</p><p>" + y75 + " year" + (y75 > 1 ? "s" : "") + ", about " + r.gtd[2].toFixed(0) + "% guaranteed</p><p class='small'>Top of what's defensible from the comps.</p></div></div>";
     out.innerHTML =
-      "<h2>Fair deal" + (t.name ? " for " + esc(t.name) : "") + "</h2>" +
+      "<h2>Fair deal" + (t.name ? " for " + esc(t.name) : "") + "</h2>" + cards +
       "<p class='small'>" + esc(POS[t.pos]) + ", age " + t.age.toFixed(1) + ", production " + t.prod.toFixed(0) + ", " + TYPE[t.type].toLowerCase() + ", " + t.year + " league year.</p>" +
       "<div class='grid-2'><div><p class='kicker'>APY</p><p class='result-figure'>" + m(r.lo) + " &ndash; " + m(r.hi) + "</p>" +
       "<p>Middle: <span class='money'>" + m(r.mid) + "</span> (<span class='money'>" + r.mid.toFixed(1) + "%</span> of the cap)</p></div>" +
@@ -192,6 +209,8 @@
       type: document.getElementById("b-type").value,
       year: parseInt(document.getElementById("b-year").value, 10),
       cap: parseFloat(document.getElementById("b-cap").value),
+      role: document.getElementById("b-role").value,
+      dir: document.getElementById("b-dir").value,
       band: 2, first: document.getElementById("b-type").value === "rookie_ext", elite: false, prior: null, priorAgo: null, anchor: null
     };
     if (picked && picked[0] === t.name) {

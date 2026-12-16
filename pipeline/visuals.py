@@ -71,7 +71,7 @@ def comps_scatter(r, rec, deals, url_of):
                     curve=curve, highlight=hl, aria="Comparable deals by production and pay")
     return f"""<section class="panel reveal">
 <h2>Where he sits among the comps</h2>
-<p>Each dot is one of the {len(pts)} closest comparable deals; bigger and darker means closer to him. Pay is shown as a share of the cap, moved forward to the {r.year_signed} market. The dashed line is the pay curve the model fit through them, and the green band is the fair range at his production. Hover a dot for the deal; click it to open it.</p>
+<p>Each dot is one of the {len(pts)} closest comparable deals; bigger and darker means closer to him. Pay is shown as a share of the cap, moved forward to the {r.year_signed} market. The dashed line is the pay curve the model fit through them, and the gold band is the fair range at his production. Hover a dot for the deal; click it to open it.</p>
 {svg}
 </section>"""
 
@@ -116,7 +116,7 @@ def cash_chart(r, last_season):
 </section>"""
 
 
-def production_timeline(r, table, last_season, all_pro):
+def production_timeline(r, table, last_season, all_pro, show_split=True):
     """Per-game production in the seasons around the deal."""
     first = r.year_signed - 4
     last = min(last_season, r.year_signed + 3)
@@ -132,7 +132,7 @@ def production_timeline(r, table, last_season, all_pro):
             v = float(rp) if pd.notna(rp) else (float(pp) if pd.notna(pp) else None)
             tip = f"{s}{ap}|Per-game production {v:.0f}|{int(gm)} of {int(sg)} games" if v is not None else f"{s}|{int(gm)} games"
             series.append((str(s), v, tip))
-        if s == r.year_signed - 1:
+        if s == r.year_signed - 1 and show_split:
             split = len(series) - 1
     if all(v is None for _, v, _ in series):
         return ""

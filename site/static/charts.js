@@ -63,6 +63,6 @@
       en.target.querySelectorAll("[data-count]").forEach(countUp);
       io.unobserve(en.target);
     });
-  }, { threshold: 0.15 });
+  }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
   targets.forEach(function (el) { io.observe(el); });
 })();

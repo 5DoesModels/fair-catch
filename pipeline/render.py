@@ -70,14 +70,17 @@ def slug(s):
     return s or "x"
 
 
+VCLASS = {"OVERPAID": "v-over", "PLAYER-FRIENDLY": "v-pf", "FAIR": "v-fair", "TEAM-FRIENDLY": "v-tf", "BARGAIN": "v-bar"}
+VMARK = {"OVERPAID": "&#9650;", "PLAYER-FRIENDLY": "&#9650;", "FAIR": "&#9679;", "TEAM-FRIENDLY": "&#9660;", "BARGAIN": "&#9660;"}
+
+
 def chip(verdict):
-    cls = "good" if verdict in GOOD else ("fair" if verdict == "FAIR" else "")
-    return f'<span class="chip {cls}">{esc(verdict)}</span>'
+    return f'<span class="chip {VCLASS.get(verdict, "")}"><i aria-hidden="true">{VMARK.get(verdict, "")}</i>{esc(verdict)}</span>'
 
 
 # ------------------------------------------------------------------ layout
 def layout(title, body, active="", description=""):
-    nav = [("/", "Home"), ("/positions/", "Contracts"), ("/free-agents/", "Free agents"), ("/builder/", "Deal builder"),
+    nav = [("/", "Home"), ("/positions/", "Contracts"), ("/free-agents/", "Free agents"), ("/teams/", "Teams"), ("/builder/", "Deal builder"),
            ("/track-record/", "Track record"), ("/methods/", "Methods")]
     links = "".join(
         f'<a href="{h}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t in nav)
@@ -102,6 +105,7 @@ def layout(title, body, active="", description=""):
 <header class="top">
   <a class="wordmark" href="/">Fair Catch<span class="dot">.</span></a>
   <nav class="main">{links}</nav>
+  <div class="search" role="search"><input type="search" id="q" placeholder="Search players or teams" aria-label="Search players or teams" autocomplete="off"><ul id="q-results" hidden></ul></div>
 </header>
 <main id="main">
 {body}
@@ -114,6 +118,7 @@ def layout(title, body, active="", description=""):
 </div>
 <div id="tip" class="tip" role="tooltip" hidden></div>
 <script src="/static/charts.js" defer></script>
+<script src="/static/search.js" defer></script>
 </body>
 </html>
 """
@@ -128,7 +133,7 @@ def write(out, path, text):
 
 # ------------------------------------------------------------------ pieces
 def stamps(r, size=""):
-    good = " good" if r.verdict in GOOD else ""
+    good = " " + VCLASS.get(r.verdict, "")
     return f"""<div class="stamps">
   <div class="stamp player {size}"><span class="side">Player</span><span class="grade">{esc(r.player_grade)}</span></div>
   <div class="stamp team {size}"><span class="side">Team</span><span class="grade">{esc(r.team_grade)}</span></div>
@@ -190,7 +195,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     dir_word = "above" if diff >= 0 else "below"
     money_body = f"""<p><span class="money">{money(r.apy)}</span> a year is <span class="money">{pct(r.apy_pct)}</span> of the {r.year_signed} salary cap (<span class="money">${cap:.1f}M</span>). Comparable deals put a fair price at <span class="money">{money(to_m(lo))}</span> to <span class="money">{money(to_m(hi))}</span>, with the middle at <span class="money">{money(to_m(mid))}</span>.</p>
 {range_strip(r.apy_pct, lo, mid, hi, rec.get("dots", []))}
-<p class="legend">Green band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
+<p class="legend">Gold band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
     if abs(diff) < 4:
         money_note = f"Right on the market. He signed within {abs(diff):.0f}% of the middle of the fair range."
     else:
@@ -492,11 +497,13 @@ def builder_page(meta):
   <div><label for="b-age">Age at signing</label><input type="number" id="b-age" min="21" max="42" step="0.1" value="27"></div>
   <div><label for="b-prod">Production percentile</label><input type="number" id="b-prod" min="0" max="100" step="1" value="80"></div>
   <div><label for="b-type">Kind of deal</label><select id="b-type"><option value="rookie_ext">Rookie extension</option><option value="re_sign" selected>Re-sign / extension</option><option value="free_agent">Free agent</option></select></div>
+  <div><label for="b-role">Role on the team</label><select id="b-role"><option value="any">Any</option><option value="starter" selected>Starter</option><option value="rotation">Rotation player</option><option value="backup">Backup</option></select></div>
+  <div><label for="b-dir">Team direction</label><select id="b-dir"><option value="contend">Contending now</option><option value="middle" selected>In the middle</option><option value="rebuild">Rebuilding</option></select></div>
   <div><label for="b-year">Signing league year</label><input type="number" id="b-year" min="2023" max="{meta['next_year']}" value="{meta['next_year']}"></div>
   <div><label for="b-cap">Cap that year ($M)</label><input type="number" id="b-cap" step="0.1" value="{meta['cap_guess']:.1f}"></div>
   <div><button type="submit">Find the fair deal</button></div>
 </form>
-<p class="small" id="b-help">Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
+<p class="small" id="b-help">Role leans the comps toward players in the same kind of role (starters are compared mostly with starters). Team direction doesn't change what's fair; it changes the smart deal: a contender should keep it short, a rebuilding team should only go long for a young player. Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
 </div>
 <div id="b-result" aria-live="polite"></div>
 <p class="small">The {meta['next_year']} cap isn't set yet. The default is the {meta['next_year'] - 1} cap of ${meta['last_cap']:.1f}M; change it if you have a projection. Player production uses seasons through {meta['last_season']}{', which is still in progress' if meta['in_progress'] else ''}.</p>
@@ -569,6 +576,10 @@ def methods_page(meta, growth):
 <h2>8. Testing it</h2>
 <p>Every deal since 2019 is priced again using only contracts from earlier league years, as if Fair Catch had published the day he signed, and the call is compared with what he actually got and with what happened next. The results, good and bad, are on the <a href="/track-record/">track record page</a>.</p>
 
+<h2>9. Free agent prices and team reads</h2>
+<p><strong>Free agents</strong> are priced the same way as signed deals, as if he signed next league year: once as a re-signing with his own team (a rookie extension if he's coming off his rookie deal) and once on the open market. The five price zones (bargain, team-friendly, fair, player-friendly, overpaid) use the same cut points as the grades. The <strong>smart deal</strong> for the team sits a little under the fair middle (0.3 spreads); the <strong>strong ask</strong> for the player sits the same distance above it. <strong>Smart length</strong> comes from age curves: for each position, how per-game production changes from one age to the next for every player who played 8+ games in back-to-back seasons. The smart length is the years before he's expected to slip more than 12 points, kept inside what comparable deals ran.</p>
+<p><strong>Teams</strong> are read from each player's cap hit by season. The blueprint compares the teams that reached the conference championship games since 2016 with everyone else. Where a team stands ("in the window" to "rebuilding") blends this season's record (65%) with last season's (35%). These are rough reads for discussion, not predictions.</p>
+
 <h2>Known limits</h2>
 <ul>
 <li>Full guarantees at signing, cash by season and total value come from Over The Cap via nflverse. Cash by season reflects later restructures.</li>
@@ -632,7 +643,9 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
             continue
         on_rookie = _contract_type(r) in ("Drafted", "UDFA")
         out = {"player": r.player, "position": r.position, "team": r.team, "age": b[2], "prod": b[3],
-               "apy": r.apy, "rookie": on_rookie}
+               "apy": r.apy, "rookie": on_rookie, "gsis": r.gsis_id, "years": r.years, "value": r.value,
+               "guaranteed": r.guaranteed, "year_signed": r.year_signed, "player_page": r.player_page,
+               "elite": b[5], "detail": {}}
         from types import SimpleNamespace
         released, anchor = V.release_signal(SimpleNamespace(
             contract_history=r.contract_history, year_signed=next_year, apy=-1))
@@ -651,7 +664,11 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
             if len(comps) < 5:
                 break
             fr = V.market_checks(t, V.fair_range(t, comps, growth))
-            out["stay" if kind != "free_agent" else kind] = (fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"])
+            key = "stay" if kind != "free_agent" else kind
+            out[key] = (fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"])
+            out["detail"][key] = {"kind": kind, "fr": {k: v for k, v in fr.items() if k != "apy_pct_adj"},
+                                  "comps": [(d, float(w)) for d, w in zip(comps.deal_id.values[:12], comps.weight.values[:12])],
+                                  "n": len(comps)}
         if "free_agent" in out:
             rows.append(out)
     return sorted(rows, key=lambda x: -x["free_agent"][1])
@@ -669,7 +686,7 @@ def fa_page(rows, meta):
         if x.get("released"):
             now += '<br><span class="small">released recently</span>'
         body_rows.append(f"""<tr data-pos="{x['position']}">
-<td data-v="{esc(x['player'])}"><strong>{esc(x['player'])}</strong></td><td>{esc(x['position'])}</td><td>{esc(x['team'])}</td>
+<td data-v="{esc(x['player'])}"><a href="/free-agents/{x['slug']}/"><strong>{esc(x['player'])}</strong></a></td><td>{esc(x['position'])}</td><td>{esc(x['team'])}</td>
 <td class="num">{x['age']:.1f}</td><td class="num">{x['prod']:.0f}</td>
 <td class="num" data-v="{x['apy']:.3f}">{now}</td>
 <td class="num" data-v="{rs[1] if rs else 0:.3f}">{m(rs[1]) if rs else '&ndash;'}<br><span class="small">{m(rs[0]) + ' &ndash; ' + m(rs[2]) if rs else ''}</span></td>
@@ -791,9 +808,35 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     write(out, "methods/index.html", methods_page(meta, growth))
     write(out, "404.html", layout("Not found", '<h1>No such page</h1><p class="lede">That page isn\'t in the file. Try the <a href="/positions/">position boards</a>.</p>'))
 
+    search = [[r.player, f"{r.position} · {r.team} · {r.year_signed} deal", url_of[r.deal_id]]
+              for r in graded.sort_values("year_signed", ascending=False).itertuples()]
     if contracts is not None:
+        import aging
+        import pages_extra as PX
+        import teams as TM
         fa = upcoming_free_agents(contracts, c, prod, players, growth, next_year)
+        used = set()
+        for x in fa:
+            sl = PX.fa_slug(x)
+            if sl in used:
+                sl = f"{sl}-{slug(x['team'])}"
+            used.add(sl)
+            x["slug"] = sl
         write(out, "free-agents/index.html", fa_page(fa, meta))
+        curves = aging.curves(prod, players)
+        T = TM.build(contracts, os.environ.get("FC_CACHE", "cache"), fa, graded)
+        tinfo = {t["team"]: t for t in T["teams"]}
+        fa_url = lambda x: f"/free-agents/{x['slug']}/"
+        for x in fa:
+            team = tinfo.get(x["team"].split("/")[-1])
+            write(out, f"free-agents/{x['slug']}/index.html",
+                  PX.fa_player_page(x, meta, curves, team, deals, url_of, table, all_pro))
+            search.append([x["player"], f"{x['position']} · {meta['next_year']} free agent", fa_url(x)])
+        write(out, "teams/index.html", PX.teams_index(T))
+        for t in T["teams"]:
+            write(out, f"teams/{slug(t['team'])}/index.html", PX.team_page(t, T, url_of, fa_url))
+            search.append([f"{t['city']} {t['team']}", "Team", f"/teams/{slug(t['team'])}/"])
+    write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     bd = builder_data(c, prod, players, growth, next_year, contracts)
     bd["players"] = bd.pop("players_public")
     write(out, "data/builder.json", json.dumps(bd, separators=(",", ":")))

@@ -51,7 +51,7 @@ a:hover { color: var(--red); }
 }
 
 header.top {
-  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
   gap: 12px; padding: 22px 0 14px; border-bottom: 2px solid var(--ink);
 }
 .wordmark {
@@ -98,7 +98,11 @@ h3 { font-size: 19px; margin: 26px 0 6px; }
 .stamp .grade { font-family: var(--serif); font-size: 40px; line-height: 1; letter-spacing: 0; text-transform: none; }
 .stamp.team { --rot: 2.5deg; }
 .stamp.verdict { font-size: 20px; padding: 10px 18px; --rot: -6deg; border-width: 4px; }
-.stamp.verdict.good { --c: var(--green); }
+.stamp.verdict.v-over { --c: var(--v-over); }
+.stamp.verdict.v-pf { --c: var(--v-pf); }
+.stamp.verdict.v-fair { --c: var(--gold); }
+.stamp.verdict.v-tf { --c: var(--v-tf); }
+.stamp.verdict.v-bar { --c: var(--v-bar); }
 .stamp.sm { min-width: 0; padding: 2px 8px; border-width: 2px; transform: rotate(-2deg); box-shadow: none; }
 .stamp.sm .grade { font-size: 18px; }
 
@@ -106,8 +110,14 @@ h3 { font-size: 19px; margin: 26px 0 6px; }
   display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--red); border: 1.5px solid var(--red); border-radius: 3px; padding: 0 5px; white-space: nowrap;
 }
-.chip.good { color: var(--green); border-color: var(--green); }
-.chip.fair { color: var(--ink-2); border-color: var(--ink-3); }
+.chip i { font-style: normal; font-size: 8px; margin-right: 4px; vertical-align: 1px; }
+/* verdict colors: player side blue, fair gold, team side purple */
+:root { --v-over: #2a5ea8; --v-pf: #5b93e0; --v-fair: #8f6d00; --v-tf: #b277d0; --v-bar: #7a3399; --gold: #c29a12; }
+.chip.v-over { color: #fff; background: var(--v-over); border-color: var(--v-over); }
+.chip.v-pf { color: var(--v-over); border-color: var(--v-pf); }
+.chip.v-fair { color: var(--v-fair); border-color: var(--gold); background: rgba(194, 154, 18, .12); }
+.chip.v-tf { color: var(--v-bar); border-color: var(--v-tf); }
+.chip.v-bar { color: #fff; background: var(--v-bar); border-color: var(--v-bar); }
 
 /* ---------- contract page ---------- */
 .deal-head { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: end; }
@@ -127,13 +137,13 @@ h3 { font-size: 19px; margin: 26px 0 6px; }
   font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--red);
   border-left: 2px solid var(--red); padding: 2px 0 2px 12px; line-height: 1.5;
 }
-.note.good { color: var(--green); border-color: var(--green); }
+.note.good { color: var(--v-bar); border-color: var(--v-bar); }
 
 /* fair-range strip */
 .range { position: relative; height: 70px; margin: 10px 0 4px; }
 .range .axis { position: absolute; left: 0; right: 0; top: 38px; border-top: 1px solid var(--ink-3); }
-.range .band { position: absolute; top: 26px; height: 24px; background: rgba(46, 107, 60, 0.13); border: 1px solid rgba(46,107,60,.45); }
-.range .mid { position: absolute; top: 20px; height: 36px; border-left: 1px dashed var(--green); }
+.range .band { position: absolute; top: 26px; height: 24px; background: rgba(194, 154, 18, 0.16); border: 1px solid rgba(194,154,18,.7); }
+.range .mid { position: absolute; top: 20px; height: 36px; border-left: 1px dashed #8f6d00; }
 .range .dot { position: absolute; top: 34px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--ink-3); opacity: .55; }
 .range .actual { position: absolute; top: 12px; height: 52px; border-left: 3px solid var(--red); }
 .range .actual span {
@@ -214,7 +224,7 @@ ul.checks li { margin: 6px 0; }
 .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
 .chart .tick { font: 11px var(--mono); fill: var(--ink-3); }
 .chart .tick.red { fill: var(--red); }
-.chart .tick.green { fill: var(--green); }
+.chart .tick.gold { fill: #8f6d00; }
 .chart .axis-label { font: 12px var(--sans); fill: var(--ink-2); }
 .chart .row-label { font: 600 13px var(--sans); fill: var(--ink); }
 .chart .val { font: 11px var(--mono); fill: var(--ink-2); }
@@ -265,3 +275,53 @@ ul.checks li { margin: 6px 0; }
   .kpi b { font-size: 28px; }
 }
 .small.red { color: var(--red); }
+
+/* ---------- search ---------- */
+.search { position: relative; flex: 0 1 260px; }
+.search input { width: 100%; font: 14px var(--sans); padding: 7px 12px; border: 1.5px solid var(--ink); border-radius: 20px; background: rgba(255,252,244,.9); color: var(--ink); }
+.search input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.search ul { position: absolute; right: 0; top: 40px; z-index: 40; width: 340px; max-width: 90vw; margin: 0; padding: 6px 0; list-style: none; background: #fffcf3; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.35); }
+.search li a, .search li.small { display: block; padding: 7px 14px; text-decoration: none; }
+.search li a:hover, .search li a.on { background: rgba(194,154,18,.14); }
+@media (max-width: 720px) { .search { flex-basis: 100%; } }
+
+/* ---------- free agent and team pages ---------- */
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 10px 0; }
+.side-card { border: 1px solid var(--line); border-top: 3px solid var(--v-over); border-radius: 4px; padding: 10px 14px; background: rgba(255,252,244,.7); }
+.side-card + .side-card { border-top-color: var(--v-bar); }
+.side-card h3 { margin: 4px 0 8px; }
+.side-card p { margin: 4px 0; }
+@media (max-width: 720px) { .sides { grid-template-columns: 1fr; } }
+.chart .mk { font: 700 11px var(--mono); }
+a.button { display: inline-block; padding: 9px 16px; border: 2px solid var(--ink); border-radius: 4px; text-decoration: none; font-weight: 600; transition: transform .15s, box-shadow .15s; }
+a.button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 -2px var(--ink); color: var(--ink); }
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 14px 0 26px; }
+.team-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,252,244,.8); text-decoration: none; transition: transform .2s, box-shadow .2s; }
+.team-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -16px rgba(40,30,10,.6); }
+.tw { align-self: flex-start; font: 700 10px var(--sans); letter-spacing: .1em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; border: 1.5px solid var(--ink-3); color: var(--ink-2); }
+.tw.in-the-window { border-color: var(--gold); color: var(--v-fair); background: rgba(194,154,18,.14); }
+.tw.on-the-edge { border-color: var(--ink); color: var(--ink); }
+.tw.retooling { border-color: var(--ink-3); color: var(--ink-2); border-style: dashed; }
+.stamp.verdict[class*="window-"] { --c: var(--ink-2); }
+.stamp.verdict.window-in-the-window { --c: var(--gold); }
+
+/* ---------- a little more life ---------- */
+.panel { transition: box-shadow .25s ease, transform .25s ease; }
+.panel:hover { box-shadow: 0 1px 0 rgba(0,0,0,.03), 0 14px 32px -18px rgba(40, 30, 10, .45); }
+nav.main a { position: relative; }
+nav.main a::after { content: ""; position: absolute; left: 0; right: 100%; bottom: -3px; height: 2px; background: var(--red); transition: right .25s ease; }
+nav.main a:hover::after, nav.main a[aria-current]::after { right: 0; }
+.motion .range .band { transform-origin: left; animation: fc-grow-x .8s cubic-bezier(.2,.8,.2,1) both .2s; }
+.motion .range .actual { animation: fc-drop .6s cubic-bezier(.3,1.6,.5,1) both .8s; }
+@keyframes fc-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fc-drop { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+.board tbody tr { transition: background .15s; }
+.board tbody tr:hover { background: rgba(194,154,18,.08); }
+.deal-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0 18px; }
+.deal-card { border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: 4px; padding: 10px 14px; background: rgba(255,252,244,.85); animation: fc-drop .5s ease both; }
+.deal-card.smart { border-top-color: var(--v-bar); animation-delay: .05s; }
+.deal-card.fair { animation-delay: .15s; }
+.deal-card.ask { border-top-color: var(--v-over); animation-delay: .25s; }
+.deal-card p { margin: 4px 0; }
+@media (max-width: 720px) { .deal-cards { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .deal-card { animation: none; } }

@@ -25,12 +25,17 @@ GREEN_L = "#8fbf9c"
 NEUTRAL = "#8a8478"
 SURFACE = "#f5efe0"
 
+# Verdict colors: blue for the player's side, gold for fair (the gold
+# standard: both sides did fine), purple for the team's side. Neither side
+# reads as good or bad news. Checked with the dataviz palette validator;
+# shape carries the side as well (up = player's side, down = team's side).
+V_OVER, V_PF, V_FAIR, V_TF, V_BAR = "#2a5ea8", "#5b93e0", "#c29a12", "#b277d0", "#7a3399"
 VERDICT_STYLE = {   # color, shape
-    "OVERPAID": (RED, "tri-up"),
-    "PLAYER-FRIENDLY": (RED_L, "tri-up"),
-    "FAIR": (NEUTRAL, "circle"),
-    "TEAM-FRIENDLY": (GREEN_L, "tri-down"),
-    "BARGAIN": (GREEN, "tri-down"),
+    "OVERPAID": (V_OVER, "tri-up"),
+    "PLAYER-FRIENDLY": (V_PF, "tri-up"),
+    "FAIR": (V_FAIR, "circle"),
+    "TEAM-FRIENDLY": (V_TF, "tri-down"),
+    "BARGAIN": (V_BAR, "tri-down"),
 }
 
 
@@ -119,9 +124,9 @@ def scatter(points, *, w=720, h=360, xlabel="", ylabel="", xdom=None, ydom=None,
     parts = [frame(w, h, m, xs, ys, xt, yt, xlabel, ylabel, xfmt, yfmt)]
     if band:
         bx0, bx1, by0, by1 = band
-        parts.append(f'<rect class="grow-y" x="{xs(bx0):.1f}" y="{ys(by1):.1f}" width="{xs(bx1) - xs(bx0):.1f}" height="{ys(by0) - ys(by1):.1f}" fill="{GREEN}" fill-opacity="0.12" stroke="{GREEN}" stroke-opacity="0.5" stroke-width="1" rx="3"/>')
+        parts.append(f'<rect class="grow-y" x="{xs(bx0):.1f}" y="{ys(by1):.1f}" width="{xs(bx1) - xs(bx0):.1f}" height="{ys(by0) - ys(by1):.1f}" fill="{V_FAIR}" fill-opacity="0.16" stroke="{V_FAIR}" stroke-opacity="0.7" stroke-width="1" rx="3"/>')
         if band_label:
-            parts.append(f'<text x="{xs(bx1) - 6:.1f}" y="{ys(by1) - 6:.1f}" text-anchor="end" class="tick green">{esc(band_label)}</text>')
+            parts.append(f'<text x="{xs(bx1) - 6:.1f}" y="{ys(by1) - 6:.1f}" text-anchor="end" class="tick gold">{esc(band_label)}</text>')
     if curve:
         d = " ".join(f"{'M' if i == 0 else 'L'}{xs(cx):.1f},{ys(cy):.1f}" for i, (cx, cy) in enumerate(curve))
         parts.append(f'<path class="draw" d="{d}" fill="none" stroke="{INK2}" stroke-width="1.5" stroke-dasharray="6 4"/>')
@@ -337,5 +342,80 @@ def dumbbell(rows, *, w=720, xdom=(0, 100), xlabel="", aria=""):
         parts.append(f'<circle cx="{xs(a):.1f}" cy="{y:.1f}" r="6" fill="{SURFACE}" stroke="{INK2}" stroke-width="2"/>')
         parts.append(shape(shp, xs(z), y, 7, col))
         parts.append(f'<rect x="0" y="{y - row_h / 2:.1f}" width="{w}" height="{row_h}" fill="transparent"/></g>')
+    return (f'<figure class="chart"><svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(aria)}">'
+            f'{"".join(parts)}</svg></figure>')
+
+
+# ------------------------------------------------------------------ price zones
+def zone_bar(cuts, markers, *, w=720, fmt=lambda v: f"${v:.1f}M", aria=""):
+    """A price line split into the five verdict zones.
+    cuts: the four prices between BARGAIN | TEAM-FRIENDLY | FAIR | PLAYER-FRIENDLY | OVERPAID.
+    markers: (value, label, style) with style one of 'mid', 'smart', 'ask', 'now'."""
+    l, r = 16, 16
+    h = 150
+    top = max(cuts[3] * 1.3, max(v for v, _, _ in markers) * 1.08)
+    bot = min(cuts[0] * 0.55, min(v for v, _, _ in markers) * 0.9)
+    xs = lambda v: l + (max(bot, min(v, top)) - bot) / (top - bot) * (w - l - r)
+    edges = [bot] + list(cuts) + [top]
+    order = ["BARGAIN", "TEAM-FRIENDLY", "FAIR", "PLAYER-FRIENDLY", "OVERPAID"]
+    parts = []
+    y0, bh = 70, 26
+    for i, v in enumerate(order):
+        col, _ = VERDICT_STYLE[v]
+        a, b = xs(edges[i]), xs(edges[i + 1])
+        tip = (f"{v.title()}|" + (f"under {fmt(edges[1])}" if i == 0 else f"{fmt(edges[i])} to {fmt(edges[i + 1])}" if i < 4 else f"over {fmt(edges[4])}"))
+        parts.append(f'<g class="pt" style="--i:{i}" data-tip="{esc(tip)}" tabindex="0">'
+                     f'<rect class="grow-x" x="{a + 1:.1f}" y="{y0}" width="{max(b - a - 2, 1):.1f}" height="{bh}" rx="4" fill="{col}" fill-opacity="{0.9 if v == "FAIR" else 0.75}"/>'
+                     f'<text x="{(a + b) / 2:.1f}" y="{y0 + bh + 16}" text-anchor="middle" class="tick">{esc(v.title()) if b - a > 70 else ""}</text></g>')
+    for v in cuts:
+        parts.append(f'<text x="{xs(v):.1f}" y="{y0 + bh + 32}" text-anchor="middle" class="val">{esc(fmt(v))}</text>')
+    styles = {"mid": (INK, "fair middle"), "smart": (V_BAR, ""), "ask": (V_OVER, ""), "now": (INK3, "")}
+    used = []
+    for v, label, st in sorted(markers, key=lambda m: m[0]):
+        col = styles.get(st, (INK, ""))[0]
+        x = xs(v)
+        row = 0
+        while any(abs(x - ux) < 120 and ur == row for ux, ur in used):
+            row += 1
+        used.append((x, row))
+        ty = 58 - row * 17
+        parts.append(f'<g class="pt" data-tip="{esc(label)}|{esc(fmt(v))}" tabindex="0">'
+                     f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{ty + 4}" y2="{y0 + bh + 4}" stroke="{col}" stroke-width="2"'
+                     f'{" stroke-dasharray=\"4 3\"" if st == "now" else ""}/>'
+                     f'<text x="{x:.1f}" y="{ty}" text-anchor="middle" class="mk" fill="{col}">{esc(label)} {esc(fmt(v))}</text></g>')
+    return (f'<figure class="chart"><svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(aria)}">'
+            f'{"".join(parts)}</svg></figure>')
+
+
+def age_curve(level, age, years, *, w=720, h=220, pos_label="", aria=""):
+    """Position age curve (0 = peak), his age marked, the smart contract years shaded."""
+    l, t, r, b = 58, 16, 16, 40
+    ages = sorted(level)
+    lo = min(min(level.values()), -10)
+    xs = lambda a: l + (a - ages[0]) / (ages[-1] - ages[0]) * (w - l - r)
+    ys = lambda v: t + (0 - v) / (0 - lo) * (h - t - b)
+    parts = []
+    for v in nice_ticks(lo, 0, 4):
+        parts.append(f'<line x1="{l}" x2="{w - r}" y1="{ys(v):.1f}" y2="{ys(v):.1f}" stroke="{GRID}"/>')
+        parts.append(f'<text x="{l - 8}" y="{ys(v) + 4:.1f}" text-anchor="end" class="tick">{fmt_num(v)}</text>')
+    for a in ages[::2]:
+        parts.append(f'<text x="{xs(a):.1f}" y="{h - b + 18}" text-anchor="middle" class="tick">{a}</text>')
+    parts.append(f'<text x="{(l + w - r) / 2:.1f}" y="{h - 6}" text-anchor="middle" class="axis-label">Age</text>')
+    a0 = int(round(age))
+    a1 = min(a0 + years, ages[-1])
+    parts.append(f'<rect class="grow-x" x="{xs(a0):.1f}" y="{t}" width="{xs(a1) - xs(a0):.1f}" height="{h - t - b}" fill="{V_FAIR}" fill-opacity="0.16" rx="3"/>')
+    parts.append(f'<text x="{(xs(a0) + xs(a1)) / 2:.1f}" y="{h - b - 8}" text-anchor="middle" class="tick gold">smart length: {years} yr{"s" if years > 1 else ""}</text>')
+    d = " ".join(f"{'M' if i == 0 else 'L'}{xs(a):.1f},{ys(level[a]):.1f}" for i, a in enumerate(ages))
+    parts.append(f'<path class="draw" d="{d}" fill="none" stroke="{INK}" stroke-width="2"/>')
+    for a in ages:
+        parts.append(f'<g class="pt" data-tip="Age {a}|{level[a]:+.1f} points vs peak{" (" + pos_label + ")" if pos_label else ""}" tabindex="0">'
+                     f'<circle cx="{xs(a):.1f}" cy="{ys(level[a]):.1f}" r="3" fill="{INK2}"/>'
+                     f'<rect x="{xs(a) - 12:.1f}" y="{t}" width="24" height="{h - t - b}" fill="transparent"/></g>')
+    aa = min(max(age, ages[0]), ages[-1])
+    lv = level[min(max(a0, ages[0]), ages[-1])]
+    parts.append(f'<g class="pt hl" data-tip="Now: age {age:.1f}" tabindex="0"><circle cx="{xs(aa):.1f}" cy="{ys(lv):.1f}" r="8" fill="{RED}" stroke="{SURFACE}" stroke-width="3"/>'
+                 f'<circle cx="{xs(aa):.1f}" cy="{ys(lv):.1f}" r="14" fill="none" stroke="{RED}" stroke-width="1.5" class="pulse"/>'
+                 f'<text x="{xs(aa) + 12:.1f}" y="{ys(lv) + 22:.1f}" class="hl-label">now</text></g>')
+    parts.append(f'<text x="14" y="{(t + h - b) / 2:.1f}" text-anchor="middle" class="axis-label" transform="rotate(-90 14 {(t + h - b) / 2:.1f})">Points vs peak</text>')
     return (f'<figure class="chart"><svg viewBox="0 0 {w} {h}" role="img" aria-label="{esc(aria)}">'
             f'{"".join(parts)}</svg></figure>')

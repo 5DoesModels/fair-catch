@@ -48,6 +48,7 @@ if __name__ == "__main__":
     ap.add_argument("--out", default="site/public")
     ap.add_argument("--fetch", action="store_true")
     a = ap.parse_args()
+    os.environ["FC_CACHE"] = a.cache
     if a.fetch:
         fetch.main(a.cache)
     c, prod, res, players, growth, contracts = analyse(a.cache)
