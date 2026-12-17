@@ -25,7 +25,7 @@ UPDATES = [
      "Pick a signing year from {ny} on: each one comes with an estimated cap, and a table shows the deal against every season it covers.",
      "/builder/"),
     ("Dec 17", "redesign", "Tabs, rebuilt", "One bar that stays under the header. Tap anywhere on a tab.", None),
-    ("Dec 17", "redesign", "A new homepage", "Newest deals up top with both grades, and a team picker.", None),
+    ("Dec 17", "redesign", "A new homepage", "Tabs on the left for what's new, where to start and the numbers; newest deals on the right; more below.", None),
     ("Dec 17", "fix", "Newest deals follow trades", "A player who has moved shows both teams, and old deals no longer show up as new.", None),
     ("Dec 17", "fix", "Future free agent prices", "Veterans in the 2028 and later classes now count their current contract.", "/changes/"),
     ("Dec 17", "fix", "Cleaner sentences", "About 1,000 pages fixed: \"an edge rusher\", \"1 year\", surnames without Jr.", None),
@@ -68,12 +68,9 @@ def section(ctx):
                 f'<span><b>{name}</b> {esc(text)}</span><span class="new-date">{esc(d)}</span></li>')
 
     soon = "".join(f'<div class="soon" style="--i:{i}"><b>{esc(t)}</b><span>{esc(s)}</span></div>' for i, (t, s) in enumerate(COMING))
-    return f"""<section class="whats-new" id="whats-new">
-<div class="sec-head"><h2>What's new</h2><a href="/changes/">Every change to prices and grades &rarr;</a></div>
-<div class="new-grid">{''.join(card(i, x) for i, x in enumerate(new))}</div>
-<h3 class="new-sub">Also changed</h3>
-<ul class="new-list">{''.join(line(x) for x in rest)}</ul>
-<h3 class="new-sub">Coming soon</h3>
-<div class="soon-grid">{soon}</div>
-<p class="small">Ideas, not promises. Tell us what you'd use on the <a href="/contact/">contact page</a>.</p>
-</section>"""
+    return {
+        "new": f'<div class="new-grid">{"".join(card(i, x) for i, x in enumerate(new))}</div>'
+               f'<p class="small"><a href="/changes/">Every change to prices and grades &rarr;</a></p>',
+        "also": f'<ul class="new-list">{"".join(line(x) for x in rest)}</ul>',
+        "soon": f'<div class="soon-grid">{soon}</div><p class="small">Ideas, not promises. Tell us what you\'d use on the <a href="/contact/">contact page</a>.</p>',
+    }
