@@ -19,6 +19,7 @@ STATUS_NOTE = {
     "THIN": "Not graded: too few comparable deals.",
 }
 FIRST_YEAR = 2022
+URL_BY_GSIS = {}  # filled by build(): gsis_id -> /players/<slug>/, for links from other pages
 
 
 def _deal_id(otc_id, year, team):
@@ -80,6 +81,8 @@ def build(out, search, c, url_of, fa, fa_url, contracts):
         if x:
             label += " · free agent next"
         rows.append([name, label, f"/players/{sl}/"])
+        for gid in g.gsis_id.dropna().unique():
+            URL_BY_GSIS[str(gid)] = f"/players/{sl}/"
 
     others = [s for s in search if not (s[2].startswith("/deals/") or s[2].startswith("/free-agents/"))
               or s[2] in ("/free-agents/", "/free-agents/future/")]
