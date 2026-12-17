@@ -18,11 +18,11 @@ import numpy as np
 import pandas as pd
 
 # Official league salary cap per club, in $ millions
-CAP = {2014: 133.0, 2015: 143.28, 2016: 155.27, 2017: 167.0, 2018: 177.2, 2019: 188.2, 2020: 198.2, 2021: 182.5,
+CAP = {2012: 120.6, 2013: 123.0, 2014: 133.0, 2015: 143.28, 2016: 155.27, 2017: 167.0, 2018: 177.2, 2019: 188.2, 2020: 198.2, 2021: 182.5,
        2022: 208.2, 2023: 224.8, 2024: 255.4, 2025: 279.2, 2026: 301.2}
 
 # Veteran minimum salary for players with 7+ accrued seasons, $ millions (CBA)
-VET_MIN_7 = {2018: 1.015, 2019: 1.03, 2020: 1.05, 2021: 1.075, 2022: 1.12,
+VET_MIN_7 = {2012: 0.925, 2013: 0.94, 2014: 0.955, 2015: 0.97, 2016: 0.985, 2017: 1.0, 2018: 1.015, 2019: 1.03, 2020: 1.05, 2021: 1.075, 2022: 1.12,
              2023: 1.165, 2024: 1.21, 2025: 1.255, 2026: 1.30}
 
 # Restricted free agent tender amounts, $ millions (right of first refusal,
@@ -30,7 +30,8 @@ VET_MIN_7 = {2018: 1.015, 2019: 1.03, 2020: 1.05, 2021: 1.075, 2022: 1.12,
 # these amounts is the tender itself, even when a waiver claim or trade moved
 # it to another team. (A tender can also be 110% of last year's salary; those
 # stay with the tendering team, which the same-team rule below catches.)
-RFA_TENDERS = {2017: (1.797, 2.746, 3.910), 2018: (1.907, 2.914, 4.149), 2019: (2.025, 3.095, 4.407),
+RFA_TENDERS = {2013: (1.323, 2.023, 2.879), 2014: (1.431, 2.187, 3.113), 2015: (1.542, 2.356, 3.354),
+               2016: (1.671, 2.553, 3.635), 2017: (1.797, 2.746, 3.910), 2018: (1.907, 2.914, 4.149), 2019: (2.025, 3.095, 4.407),
                2020: (2.133, 3.259, 4.641), 2021: (2.133, 2.183, 3.384, 4.766),
                2022: (2.433, 2.540, 3.986, 5.562), 2023: (2.627, 2.743, 4.304, 6.005),
                2024: (2.985, 3.116, 4.758, 6.665), 2025: (3.263, 3.406, 5.346, 7.458),
@@ -41,8 +42,8 @@ def is_tender_amount(year, apy):
     return any(abs((apy or 0) - a) < 0.006 for a in RFA_TENDERS.get(int(year), ()))
 
 
-METHOD_VERSION = "2026.12.2"  # bump when a change moves prices or grades; log it in render.CHANGES
-GRADED_FROM = 2022
+METHOD_VERSION = "2026.12.3"  # bump when a change moves prices or grades; log it in render.CHANGES
+GRADED_FROM = 2017  # snap counts start in 2012, so 2017 is the first year whose comps (2014 on) have two full seasons of production
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
 RECENCY = 0.70  # a comp from one league year earlier counts 70%
@@ -179,6 +180,29 @@ def signing_team(row):
         if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01:
             return _team_name(c["team"])
     return None
+
+
+def team_now(row):
+    """Where a traded player's deal lives now: Over The Cap lists the deal
+    again under each team it moved to, last one last. None if never traded."""
+    hist = row.contract_history
+    if hist is None or len(hist) == 0:
+        return None
+    same = [c for c in sorted(hist, key=lambda c: (c["year_signed"] or 0))
+            if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01]
+    return _team_name(same[-1]["team"]) if len(same) > 1 else None
+
+
+def deal_key(otc_id, year, team, row=None):
+    """A deal's id: player, league year and the team that signed it. Over The
+    Cap relabels a traded player's deal with a two-team code ("TEN/CHI", and
+    sometimes flips the order later), so the code must not be part of the id,
+    or a trade makes an old deal look brand new."""
+    st = signing_team(row) if row is not None else None
+    if st is None:
+        t = str(team)
+        st = "-".join(sorted(t.split("/"))) if "/" in t else _team_name(t)
+    return f"{otc_id}-{int(year)}-{str(st).lower()}"
 
 
 def classify(row):
@@ -341,7 +365,7 @@ def drop_superseded(contracts):
 
 def prepare(contracts, players, prod):
     c = contracts.copy()
-    c = c[c.year_signed >= BACKTEST_FROM - COMP_YEARS].copy()
+    c = c[c.year_signed >= min(BACKTEST_FROM, GRADED_FROM) - COMP_YEARS].copy()
     cls = c.apply(classify, axis=1, result_type="expand")
     c["otc_type"], c["deal_type"], c["prev_team"] = cls[0], cls[1], cls[2]
     c = c[c.deal_type != "superseded"].copy()
@@ -394,15 +418,18 @@ def prepare(contracts, players, prod):
     c["released_recent"], c["anchor_pct"] = rel[0].astype(bool), rel[1]
     pri = c.apply(prior_signal, axis=1, result_type="expand")
     c["prior_pct"], c["prior_ago"] = pri[0], pri[1]
-    c["deal_id"] = (c.otc_id.astype(str) + "-" + c.year_signed.astype(str) + "-"
-                    + c.team.str.replace("/", "-", regex=False).str.lower())
+    c["deal_id"] = [deal_key(o, y, t, r) for o, y, t, r in zip(c.otc_id, c.year_signed, c.team, c.itertuples())]
     # A tag row and the long-term deal signed off it in the same year share an
-    # id; keep the long-term deal.
+    # id; keep the long-term deal. A traded player's deal can also be listed
+    # twice, once under each team (Dexter Lawrence's 2023 Giants deal shows
+    # again under the Bengals): both rows map to the signing team and collapse.
     c = c.sort_values("years", ascending=False, kind="stable").drop_duplicates("deal_id").sort_index()
-    # Traded players carry a two-team code ("NYJ/GB"); show the team that signed the deal.
+    # Show the team that signed the deal, not the one he plays for now. Keep
+    # his current team to say where he is now.
     c["team_code"] = c.team
     st = c.apply(signing_team, axis=1)
-    c["team"] = np.where(c.team.str.contains("/", na=False) & st.notna(), st, c.team)
+    c["team_now"] = c.apply(team_now, axis=1)
+    c["team"] = np.where(st.notna(), st, c.team)
     c = c.drop_duplicates(["player", "year_signed", "apy", "years"])
     return c
 

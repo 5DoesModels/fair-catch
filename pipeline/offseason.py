@@ -147,12 +147,17 @@ FILLIN_PROD = 50      # a starting-level veteran a team can sign to replace him
 FILLIN_AGE = 28
 
 
-def open_market(pos, age, prod, year, pool, growth, elite=False, draft_round=None, kind="free_agent"):
+def open_market(pos, age, prod, year, pool, growth, elite=False, draft_round=None, kind="free_agent",
+                prior_pct=None, prior_ago=None):
     """His fair APY (% of cap) at this age and production: on the open market,
-    or as a rookie extension (kind="rookie_ext", priced by draft round)."""
+    or as a rookie extension (kind="rookie_ext", priced by draft round).
+    prior_pct / prior_ago: his last veteran contract (% of cap, league years
+    before this signing), weighed the same way as on the free agent pages."""
     t = pd.Series({"deal_id": "target", "position": pos, "year_signed": year, "draft_round": draft_round,
                    "deal_type": kind, "age": age, "prod_pct": prod, "released_recent": False,
-                   "anchor_pct": None, "proven_elite": elite, "prior_pct": None, "prior_ago": None})
+                   "anchor_pct": None, "proven_elite": elite,
+                   "prior_pct": prior_pct if prior_pct is not None else np.nan,
+                   "prior_ago": prior_ago if prior_ago is not None else np.nan})
     got = V.fair_for(t, pool, growth)
     return got[1]["apy_pct_mid"] if got else None
 
@@ -330,8 +335,14 @@ def future_classes(contracts, bd, pool, growth, next_year, cap_m, end_fn, pos_na
                 elif dy:
                     row["note"] = f"Eligible to extend after the {dy + 2} season."
             else:
-                v = open_market(r.position, age, b[3], next_year, pool, growth, elite=bool(b[5]))
+                # his current veteran deal is the "last contract" the market weighs,
+                # k league years further back than it is today
+                prior = b[7] if len(b) > 8 and b[7] is not None else None
+                ago = (b[8] or 0) + k if prior is not None else None
+                v = open_market(r.position, age, b[3], next_year, pool, growth, elite=bool(b[5]),
+                                prior_pct=prior, prior_ago=ago)
                 row["kind"] = "Open market"
+                row["prior"] = prior
             if v is None:
                 continue
             row["value"] = v * cap_m / 100

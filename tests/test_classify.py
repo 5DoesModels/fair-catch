@@ -47,3 +47,27 @@ def test_tender_moved_by_waiver_claim_is_still_a_tender():
     hist = [{"team": "Bears", "contract_type": "SFA", "status": "Expired", "year_signed": 2024.0, "yrs": 2.0, "apy": 0.9},
             {"team": "Lions", "contract_type": "RFA", "status": "Active", "year_signed": 2026.0, "yrs": 1.0, "apy": 3.52}]
     assert V.classify(row("Lions", 2026, 3.52, active=True, hist=hist))[1] == "tender"
+
+
+SIMMONS_HISTORY = [
+    {"team": "Titans", "contract_type": "Extension", "year_signed": 2023.0, "yrs": 4.0, "apy": 23.5},
+    {"team": "Titans", "contract_type": "Extension", "year_signed": 2026.0, "yrs": 3.0, "apy": 35.276},
+    {"team": "Bears", "contract_type": "Extension", "year_signed": 2026.0, "yrs": 3.0, "apy": 35.276},
+]
+
+
+def test_trade_does_not_change_a_deals_id():
+    # Over The Cap relabels a traded player's deal "CHI/TEN" (or "TEN/CHI"); the id stays the signing team's
+    before = V.deal_key(7810, 2026, "Titans", row("Titans", 2026, 35.276, 3.0, True, SIMMONS_HISTORY))
+    for code in ("CHI/TEN", "TEN/CHI"):
+        r = row(code, 2026, 35.276, 3.0, True, SIMMONS_HISTORY)
+        assert V.deal_key(7810, 2026, code, r) == before == "7810-2026-titans"
+        assert V.team_now(r) == "Bears"
+
+
+def test_second_listing_after_trade_maps_to_signing_team():
+    # Dexter Lawrence's 2023 Giants deal, listed again under the Bengals after his trade
+    hist = [{"team": "Giants", "contract_type": "Extension", "year_signed": 2023.0, "yrs": 4.0, "apy": 22.5},
+            {"team": "Bengals", "contract_type": "Extension", "year_signed": 2026.0, "yrs": 1.0, "apy": 28.0}]
+    assert V.deal_key(7808, 2023, "Bengals", row("Bengals", 2023, 22.5, 4.0, False, hist)) == "7808-2023-giants"
+    assert V.deal_key(7808, 2026, "Bengals", row("Bengals", 2026, 28.0, 1.0, True, hist)) == "7808-2026-bengals"
