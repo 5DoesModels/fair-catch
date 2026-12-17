@@ -96,6 +96,7 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
     <p><strong>Bad deal:</strong> more than <span class="money">{money(cuts[2])}</span>; over <span class="money">{money(cuts[3])}</span> is an overpay.</p>
     <p class="small">Smart deal: <span class="money">{money(smart)}</span> a year for {yrs} year{'s' if yrs > 1 else ''}, with about <span class="money">{g25:.0f}%</span> guaranteed.</p></div>
 </div>
+<p class="small">Smart deal and strong ask are the model's starting points, 0.3 spreads below and above the fair middle. They aren't advice for a particular team or player, and they can't see medicals, scheme, cap plans or what either side wants most.</p>
 {team_line}
 <div class="facts">
   <div><span>Fair middle</span><b class="money">{money(mid)}</b><em>{pct(fr['apy_pct_mid'])} of the cap</em></div>

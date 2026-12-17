@@ -269,6 +269,7 @@
       "<div class='deal-card ask'><p class='kicker'>Strong ask for the player</p><p class='result-figure'>" + m(ask) + "</p><p>" + y75 + " year" + (y75 > 1 ? "s" : "") + ", about " + r.gtd[2].toFixed(0) + "% guaranteed</p><p class='small'>Top of what's defensible from the comps.</p></div></div>";
     out.innerHTML =
       "<h2>Fair deal" + (t.name ? " for " + esc(t.name) : "") + "</h2>" + cards +
+      "<p class='small'>Smart deal and strong ask are the model's starting points, 0.3 spreads below and above the fair middle, not advice for a particular team or player.</p>" +
       "<p class='small'>" + esc(POS[t.pos]) + ", age " + t.age.toFixed(1) + ", production " + t.prod.toFixed(0) + ", " + TYPE[t.type].toLowerCase() + ", " + t.year + " league year.</p>" +
       "<div class='grid-2'><div><p class='kicker'>APY</p><p class='result-figure'>" + m(r.lo) + " &ndash; " + m(r.hi) + "</p>" +
       "<p>Middle: <span class='money'>" + m(r.mid) + "</span> (<span class='money'>" + r.mid.toFixed(1) + "%</span> of the cap)</p></div>" +

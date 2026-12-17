@@ -37,7 +37,7 @@ def _status_of(row):
     return None, None
 
 
-HOLDOUT_FROM = 2024  # report these years separately: the newest deals
+HOLDOUT_FROM = 2023  # settings were picked on deals before this (pipeline/holdout.py)
 _BT = {}
 
 
