@@ -118,7 +118,8 @@ NAV = [
     ("Tools", [("/builder/", "Build a deal", "Price any player from his comparable deals"),
                ("/compare/", "Compare two deals", "Put two contracts side by side"),
                ("/tools/", "Calculators", "Cut savings, tags and option prices"),
-               ("/agents/", "Agent tools", "Negotiation briefs, timing and CBA terms")]),
+               ("/agents/", "Agent tools", "Negotiation briefs, timing and CBA terms"),
+               ("/arena/", "Practice arena", "Negotiate a real contract against three levels of opponent")]),
     ("Learn", [("/guide/", "Start here", "How to read a grade in three minutes"),
                ("/glossary/", "Glossary", "Every term, in plain words"),
                ("/methods/", "How it works", "The full method and every formula"),
@@ -1591,6 +1592,11 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             write(out, f"free-agents/{x['slug']}/brief/index.html", TL.brief_page(x, meta, deals))
             search.append([x["player"], f"{x['position']} · {meta['next_year']} free agent", fa_url(x)])
         write(out, "free-agents/franchise-tag/index.html", TL.tag_page(fa, meta))
+        import arena as AR
+        arena_json = AR.data(fa, meta, deals, tinfo)
+        write(out, "data/arena.json", arena_json)
+        write(out, "arena/index.html", AR.page(meta, len(json.loads(arena_json)["cases"])))
+        search.append(["Practice arena", "Tool: negotiate a contract", "/arena/"])
         search.append(["Franchise tag", "Who's tagged, tag prices by position", "/free-agents/franchise-tag/"])
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
