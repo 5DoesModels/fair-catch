@@ -46,6 +46,10 @@ CHANGES = [
      "and 10 others). Counting each deal once moved about 45 verdicts by one step. "
      "The same relabeling had put old deals (Jeffery Simmons, Sauce Gardner, Jalen Ramsey, DeForest Buckner, Kenny Clark) at the top of Newest deals after a trade; a deal now keeps its date when he's traded."),
     ("2026-12-17", V.METHOD_VERSION, "Correction",
+     "Future free agent classes (2028 and later) now weigh each veteran's current contract, the same way the free agent pages weigh a player's last deal. "
+     "Before, veterans in those classes were priced as if they'd never signed a veteran contract, which pushed some prices too high: "
+     "Chase Young's 2028 open-market value was $36.4M. Contract grades and the 2027 free agent prices don't change."),
+    ("2026-12-17", V.METHOD_VERSION, "Correction",
      "Restricted free agent offer sheets with a new team are now graded as real contracts (Ryan Van Demark's 2026 Vikings deal). "
      "Tender and tag amounts that another contract replaced are no longer treated as deals: this removed a $3.5M Bills deal for Van Demark, "
      "Cam Robinson's 2022 franchise tag, Ryan Neal's and D'Ernest Johnson's tenders and a phantom 2022 Melvin Ingram row. "
@@ -1392,7 +1396,7 @@ def future_page(future, meta):
 <h1>Future free agent classes</h1>
 <p class="lede">Who's up after the {ny} class, and what they're worth now. Many will sign extensions, get a 5th-year option picked up or get tagged first. That's the point: these are the decisions coming.</p>
 <div class="how">
-  <div><b>Veterans</b>"Fair now" is what he'd sign for on the open market at his current production and the age he'll be when his deal ends.</div>
+  <div><b>Veterans</b>"Fair now" is what he'd sign for on the open market at his current production and the age he'll be when his deal ends, with his current contract weighed the way the free agent pages weigh a last deal.</div>
   <div><b>Rookie deals</b>"Fair now" is an extension, priced against other rookie extensions by players drafted in the same range. Teams can extend after a player's third season.</div>
   <div><b>5th-year option</b>First-round picks only. One more year at a set price, decided by May of his fourth season. The price shown is the basic or playing-time level; one Pro Bowl lifts it to the transition tag, two to the franchise tag.</div>
 </div>
