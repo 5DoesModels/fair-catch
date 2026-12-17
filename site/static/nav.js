@@ -20,6 +20,23 @@
   addEventListener("resize", onScroll);
   onScroll();
 
+  // ---- "More below" cue on long pages: shows until you're near the end
+  var cue = $("#more-cue");
+  if (cue) {
+    var cueTick = false;
+    var setCue = function () {
+      cueTick = false;
+      var left = root.scrollHeight - (scrollY + innerHeight);
+      cue.classList.toggle("on", left > innerHeight * 0.6);
+    };
+    addEventListener("scroll", function () { if (!cueTick) { cueTick = true; requestAnimationFrame(setCue); } }, { passive: true });
+    addEventListener("resize", setCue);
+    cue.addEventListener("click", function () {
+      scrollBy({ top: innerHeight * 0.8, behavior: root.classList.contains("calm") ? "auto" : "smooth" });
+    });
+    setTimeout(setCue, 600);
+  }
+
   // ---- menus
   var hover = matchMedia("(hover: hover)").matches;
   function closeAll(except) {

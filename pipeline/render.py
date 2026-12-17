@@ -693,7 +693,7 @@ def find_deal(graded, url_of, player, year):
 FIRST_SEEN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "first_seen.json")
 
 
-def recent_deals(graded, url_of, n=8):
+def recent_deals(graded, url_of, n=10):
     """Newest deals first. Each deal's first-seen date is kept in data/first_seen.json;
     a deal Over The Cap hasn't added to its history yet is brand new."""
     try:
@@ -727,19 +727,20 @@ def recent_deals(graded, url_of, n=8):
         pass
     g = graded[graded.apy >= 2].assign(seen=[seen[d] for d in graded[graded.apy >= 2].deal_id])
     g = g.sort_values(["seen", "apy"], ascending=False).head(n)
-    cards = []
+    rows = []
     for i, r in enumerate(g.itertuples()):
-        when = ("Added " + date.fromisoformat(r.seen).strftime("%b %-d")) if not r.seen.endswith("-03-01") else f"{r.year_signed} league year"
+        when = (date.fromisoformat(r.seen).strftime("%b %-d")) if not r.seen.endswith("-03-01") else f"{r.year_signed}"
         yrs = int(r.years) if pd.notna(r.years) else 1
         team = r.team + (f", now {r.team_now}" if isinstance(getattr(r, "team_now", None), str) and r.team_now != r.team else "")
-        cards.append(f'<a class="deal-tile" href="{url_of[r.deal_id]}" style="--i:{i}">'
-                     f'<span class="who">{esc(when)} &middot; {esc(team)}</span>'
-                     f'<h3>{esc(r.player)}</h3><p class="small">{esc(r.position)} &middot; {money(r.apy)} a year &middot; {yrs} yr{"s" if yrs != 1 else ""}</p>'
-                     f'<span class="tile-grades"><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span><span class="small">player</span>'
-                     f'<span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span><span class="small">team</span></span>'
-                     f'{chip(r.verdict)}</a>')
-    return (f'<div class="sec-head"><h2>Newest deals</h2><a href="/positions/">Every graded contract &rarr;</a></div>\n'
-            f'<div class="deal-rail" tabindex="0" aria-label="Newest deals">{"".join(cards)}</div>')
+        rows.append(f'<a class="deal-row" href="{url_of[r.deal_id]}" style="--i:{i}">'
+                    f'<span class="dr-main"><b>{esc(r.player)}</b><span class="small">{esc(r.position)} &middot; {esc(team)} &middot; {esc(when)}</span></span>'
+                    f'<span class="dr-money"><b>{money(r.apy)}</b><span class="small">{yrs} yr{"s" if yrs != 1 else ""}</span></span>'
+                    f'<span class="dr-grades"><span class="stamp sm" title="Player grade"><span class="grade">{esc(r.player_grade)}</span></span>'
+                    f'<span class="stamp sm team" title="Team grade"><span class="grade">{esc(r.team_grade)}</span></span></span>'
+                    f'<span class="dr-chip">{chip(r.verdict)}</span></a>')
+    return (f'<div class="sec-head"><h2>Newest deals</h2><a href="/positions/">Every contract &rarr;</a></div>'
+            f'<p class="small dr-key">Player grade, then team grade. Newest first.</p>'
+            f'<div class="deal-list">{"".join(rows)}</div>')
 
 
 def home(graded, url_of, summary=None, next_year=None):
@@ -765,38 +766,44 @@ def home(graded, url_of, summary=None, next_year=None):
     import updates as UP
     ex = find_deal(graded, url_of, "Dak Prescott", 2024)
     first = int(graded.year_signed.min())
-    whats_new = UP.section({"graded_from": first, "ny": ny, "has_history": first < 2022,
-                            "has_team_now": "team_now" in graded.columns,
-                            "deal": url_of[ex.deal_id] if ex is not None and ex.deal_id in url_of else "/positions/"})
+    up = UP.section({"graded_from": first, "ny": ny, "has_history": first < 2022,
+                     "has_team_now": "team_now" in graded.columns,
+                     "deal": url_of[ex.deal_id] if ex is not None and ex.deal_id in url_of else "/positions/"})
+    starts = f"""<div class="starts">
+  <a href="/guide/"><span class="who">New here?</span><b>Start here</b><span>How to read a grade in three minutes.</span></a>
+  <a href="/free-agents/"><span class="who">Following free agency?</span><b>The {ny} class</b><span>What each free agent should get.</span></a>
+  <a href="/teams/"><span class="who">Rooting for a team?</span><b>Your team's books</b><span>Who to keep, cut, re-sign or tag.</span></a>
+  <a href="/builder/"><span class="who">Got a deal in mind?</span><b>Build a deal</b><span>Price any player from his comps.</span></a>
+  <a href="/arena/"><span class="who">Want practice?</span><b>Practice arena</b><span>Negotiate a real contract.</span></a>
+  <a href="/agents/"><span class="who">Representing a player?</span><b>Agent tools</b><span>Briefs, timing and CBA terms.</span></a>
+</div>"""
+    how = f"""<div class="how how-col">
+  <div><b>1. The verdict</b>Who got the better price on signing day. {chip("PLAYER-FRIENDLY")} means the player got more than comparable players; {chip("TEAM-FRIENDLY")} means the team paid less. {chip("FAIR")} is market money. It's about the price, not how good the player is.</div>
+  <div><b>2. Two stamps</b>A letter grade, A+ to F, for each side: <span class="stamp sm"><span class="grade">B+</span></span> for the player, <span class="stamp sm team"><span class="grade">C</span></span> for the team. Money counts most; guarantees, cash timing and length count too.</div>
+  <div><b>3. Wins</b>Each deal shows the wins above replacement (WAR) it pays for, and how many the player has given since he signed.</div>
+</div>
+<p class="small">Blue &#9650; leans to the player, gray &#9679; is fair, copper &#9660; leans to the team. <a href="/guide/">The full three-minute guide</a>.</p>"""
+    tabs_items = [("whats-new", "What's new", up["new"]), ("also-changed", "Also changed", up["also"]), ("coming-soon", "Coming soon", up["soon"]),
+                  ("where-to-start", "Where to start", starts), ("read-a-grade", "Reading a grade", how),
+                  ("by-the-numbers", "By the numbers", home_kpis(graded, summary))]
+    tnav = "".join(f'<a role="tab" href="#{i}" data-tab="{i}"{" aria-selected=\"true\"" if k == 0 else ""}>{esc(l)}</a>' for k, (i, l, _) in enumerate(tabs_items))
+    tpan = "".join(f'<section class="tabpanel" id="{i}" role="tabpanel" data-label="{esc(l)}">{h}</section>' for i, l, h in tabs_items)
     body = f"""<div class="hero">
 <p class="kicker">Football contracts, graded from both sides of the table</p>
 <h1>Every contract has two sides.</h1>
-<p class="lede">A deal that's great for the team is usually a bad one for the player. Fair Catch grades {len(graded):,} veteran contracts signed since {int(graded.year_signed.min())} twice, once for the player and once for the team, against what comparable players actually signed.</p>
+<p class="lede">A deal that's great for the team is usually a bad one for the player. Fair Catch grades {len(graded):,} veteran contracts signed since {first} twice, once for the player and once for the team, against what comparable players actually signed.</p>
 <div class="hero-acts"><button type="button" class="hero-find" data-find>{_svg("search")}<span>Look up a player, team or term</span><kbd>/</kbd></button>
 <a class="button" href="/free-agents/">The {ny} free agents, priced</a></div>
 </div>
-{recent_deals(graded, url_of)}
-{whats_new}
+<div class="home-split">
+  <div class="home-tabs"><nav class="tabs" role="tablist" aria-label="Fair Catch news and guides">{tnav}</nav><div class="tabpanels" data-default="whats-new">{tpan}</div></div>
+  <aside class="home-deals">{recent_deals(graded, url_of)}</aside>
+</div>
+<script src="/static/tabs.js" defer></script>
 <div class="sec-head"><h2>Pick your team</h2><a href="/teams/">All 32, ranked &rarr;</a></div>
 <div class="team-grid-home">{teams}</div>
-<h2>Where to start</h2>
-<div class="starts">
-  <a href="/guide/"><span class="who">New here?</span><b>Start here</b><span>How to read a grade in three minutes.</span></a>
-  <a href="/free-agents/"><span class="who">Following free agency?</span><b>The {ny} class</b><span>What each free agent should get.</span></a>
-  <a href="/builder/"><span class="who">Got a deal in mind?</span><b>Build a deal</b><span>Price any player from his comps.</span></a>
-  <a href="/agents/"><span class="who">Representing a player?</span><b>Agent tools</b><span>Briefs, timing and CBA terms.</span></a>
-  <a href="/methods/"><span class="who">Know the cap cold?</span><b>How it works</b><span>The full method and its track record.</span></a>
-</div>
 <h2>Try a famous deal</h2>
 <div class="paths">{''.join(famous)}</div>
-<section class="panel reveal"><h2>How to read a grade, in three steps</h2>
-<div class="how">
-  <div><b>1. The verdict</b>Who got the better price on signing day. {chip("PLAYER-FRIENDLY")} means the player got more than comparable players; {chip("TEAM-FRIENDLY")} means the team paid less. {chip("FAIR")} is market money. It's about the price against Fair Catch's estimate from comparable deals, not how good the player is.</div>
-  <div><b>2. Two stamps</b>A letter grade, A+ to F, for each side: <span class="stamp sm"><span class="grade">B+</span></span> for the player, <span class="stamp sm team"><span class="grade">C</span></span> for the team. Money counts most; guarantees, cash timing and length count too.</div>
-  <div><b>3. Wins</b>Each deal shows the wins above replacement (WAR) it pays for, and how many the player has actually given since he signed.</div>
-</div>
-<p class="small">Blue &#9650; leans to the player, gray &#9679; is fair, copper &#9660; leans to the team. Grades are opinion and analysis, judged at signing.</p></section>
-{home_kpis(graded, summary)}
 {VZ.market_map(big[big.year_signed >= latest - 1], url_of, f"{latest - 1} and {latest}")}
 <h2>The biggest deals of {latest}</h2>
 {mini_table(biggest, url_of)}
@@ -806,7 +813,8 @@ def home(graded, url_of, summary=None, next_year=None):
 </div>
 <h2>Every contract, by position</h2>
 <div class="pos-grid">{poslinks}</div>
-<p class="opinion">Grades are opinion and analysis, judged at signing. Deals of $5M a year and up are shown in the lists above.</p>"""
+<p class="opinion">Grades are opinion and analysis, judged at signing. Deals of $5M a year and up are shown in the lists above.</p>
+<button type="button" class="more-cue" id="more-cue" aria-label="Scroll to see more"><span>More below</span><i aria-hidden="true">&darr;</i></button>"""
     return layout(SITE_NAME, body, active="/")
 
 
