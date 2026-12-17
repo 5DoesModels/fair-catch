@@ -683,3 +683,25 @@ ul.fa-strip a:hover .small { color: var(--paper); }
 td.nowrap, td.nowrap .small { white-space: nowrap; }
 .kpi b[data-fmt="text"] { font-size: clamp(17px, 2.4vw, 22px); line-height: 1.25; color: var(--ink); }
 details.blueprint summary h2 { border: 0; padding: 0; }
+/* ---------- save deal photo ---------- */
+.tsv-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.share-btn, .share-btn:hover { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 14px; min-height: 34px; font: 600 13px var(--sans); letter-spacing: 0; background: #fffcf4; color: var(--ink); }
+.share-btn:hover { background: var(--ink); color: var(--paper); }
+.share-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.share-btn[disabled] { opacity: .6; cursor: progress; }
+html.share-open { overflow: hidden; }
+.share-dlg { position: fixed; inset: 0; z-index: 60; background: rgba(29, 27, 24, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.share-dlg[hidden] { display: none; }
+.share-box { background: var(--paper); border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 6px 6px 0 var(--line); padding: 12px 16px 14px; width: min(460px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+.share-top { display: flex; justify-content: space-between; align-items: center; }
+.share-top h2 { margin: 0; border: 0; padding: 0; font-size: 22px; }
+.share-x, .share-x:hover { background: none; border: 0; color: var(--ink); font-size: 30px; line-height: 1; padding: 0 4px; min-width: 44px; min-height: 44px; }
+.share-img { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; margin: 6px 0 12px; }
+.share-img img { max-width: 100%; max-height: 100%; height: auto; object-fit: contain; border-radius: 6px; border: 1px solid var(--line); }
+.share-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.share-acts button { flex: 1 1 0; min-height: 44px; border-radius: 999px; border: 1.5px solid var(--ink); font: 600 15px var(--sans); letter-spacing: 0; }
+.share-acts button[data-act="save"], .share-acts button[data-act="copy"] { background: #fffcf4; color: var(--ink); }
+.share-acts button[data-act="save"]:hover, .share-acts button[data-act="copy"]:hover { background: var(--ink); color: var(--paper); }
+.share-acts button[hidden] { display: none; }
+.share-msg { margin: 8px 0 0; min-height: 1.2em; }
+@media print { .share-btn, .share-dlg { display: none !important; } }

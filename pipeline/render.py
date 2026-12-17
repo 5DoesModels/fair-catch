@@ -324,6 +324,42 @@ def drag_price(r, rec, cap):
 </div>"""
 
 
+def share_card(r, rec, deals, diff, yrs, type_label):
+    """'Save deal photo': the numbers for a one-image summary of this deal,
+    drawn in the browser by static/share.js. Every figure here is the same
+    one the page prints, so the photo can never disagree with the page."""
+    cap = r.cap
+    fair = rec["fair"]
+    to_m = lambda p: p * cap / 100
+    pending = bool(getattr(r, "details_pending", False))
+    comps = []
+    for did, _, _ in rec["comps"]:
+        c = deals.get(did)
+        if c is None:
+            continue
+        comps.append({"p": c.player, "t": c.team, "y": int(c.year_signed), "apy": html.unescape(money(c.apy)),
+                      "pc": html.unescape(pct(c.apy_pct))})
+        if len(comps) == 3:
+            break
+    cfg = {"player": r.player, "team": r.team,
+           "kicker": f"{POS_NAME.get(r.position, r.position)} \u00b7 {type_label} \u00b7 signed {r.year_signed}",
+           "pg": r.player_grade, "tg": r.team_grade, "v": r.verdict, "line": VERDICT_LINE[r.verdict],
+           "apy": html.unescape(money(r.apy)), "yrs": yrs,
+           "diff": ("+" if diff >= 0 else "\u2212") + f"{abs(diff):.0f}%",
+           "value": html.unescape(money(r.value)),
+           "gtd": "not reported yet" if pending else html.unescape(money(r.guaranteed)),
+           "capPct": html.unescape(pct(r.apy_pct)), "capYear": int(r.year_signed),
+           "age": f"{r.age:.1f}",
+           "lo": html.unescape(money(to_m(fair["apy_pct_lo"]))), "mid": html.unescape(money(to_m(fair["apy_pct_mid"]))),
+           "hi": html.unescape(money(to_m(fair["apy_pct_hi"]))),
+           "r": [float(fair["apy_pct_lo"]), float(fair["apy_pct_mid"]), float(fair["apy_pct_hi"]), float(r.apy_pct)],
+           "nComps": int(rec["n_comps"]), "comps": comps,
+           "file": f"{slug(r.player)}-{r.year_signed}-fair-catch.png"}
+    return (f'<button type="button" class="share-btn" data-share=\'{esc(json.dumps(cfg, separators=(",", ":")))}\'>'
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>'
+            'Save deal photo</button>')
+
+
 def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None):
     cap = r.cap
     fair = rec["fair"]
@@ -354,7 +390,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
 </div>
 <div class="tsv-foot">
   <nav class="chap-nav" aria-label="Chapters">CHAPTER_LINKS</nav>
-  <div class="mode-switch" role="group" aria-label="How much detail"><button type="button" data-mode="fan" aria-pressed="true">Fan view</button><button type="button" data-mode="deep" aria-pressed="false">Analyst view</button></div>
+  <div class="tsv-acts">SHARE_BTN<div class="mode-switch" role="group" aria-label="How much detail"><button type="button" data-mode="fan" aria-pressed="true">Fan view</button><button type="button" data-mode="deep" aria-pressed="false">Analyst view</button></div></div>
 </div>
 </section>
 <p class="opinion">Grades are opinion and analysis, judged at signing. The verdict compares the price with Fair Catch's estimate from comparable deals; it isn't a judgment of how good the player is.</p>
@@ -503,8 +539,8 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     calc_html = calc_html.replace('<details class="panel" id="calculation">', '<details class="panel deep-only" id="calculation">', 1)
     chips = "".join(f'<a href="#ch-{cid}">{t.split(",")[0]}</a>' for cid, t, _, _, _ in chapters)
     chips += '<a class="deep-only" href="#ch-comps">The comps</a><a class="deep-only" href="#calculation">The calculation</a>'
-    head = head.replace("CHAPTER_LINKS", chips)
-    body = head + notes + chap_html + comps_html + calc_html + links + '<script src="/static/deal.js" defer></script>'
+    head = head.replace("CHAPTER_LINKS", chips).replace("SHARE_BTN", share_card(r, rec, deals, diff, yrs, type_label))
+    body = head + notes + chap_html + comps_html + calc_html + links + '<script src="/static/deal.js" defer></script><script src="/static/share.js" defer></script>'
     desc = f"{r.player}'s {r.year_signed} deal with the {r.team}: {money(r.apy).replace('&ndash;', '')} a year. Player grade {r.player_grade}, team grade {r.team_grade}, {r.verdict}."
     return layout(f"{r.player} {r.year_signed}", body, description=html.unescape(desc))
 
