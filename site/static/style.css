@@ -652,6 +652,37 @@ details.faq[open] > div { animation: fc-open .35s ease both; }
 .foot-about p a { display: inline; padding: 0; }
 .gl-tools { top: 58px; }
 
+/* ---------- tabs: instant switch, sliding marker ---------- */
+nav.tabs { position: relative; }
+nav.tabs .tab-ink { position: absolute; left: 0; top: 0; height: 3px; width: 0; background: var(--red); border-radius: 6px 6px 0 0; pointer-events: none; transition: transform .28s cubic-bezier(.2,.8,.2,1), width .28s cubic-bezier(.2,.8,.2,1); }
+.tabpanel.snap { animation: fc-tab .2s ease-out both; }
+@keyframes fc-tab { from { opacity: 0; transform: translateY(6px); } }
+.motion .tabpanel.snap .reveal, .motion .tabpanel.snap .chart .pt, .motion .tabpanel.snap .chart .col path,
+.motion .tabpanel.snap .chart .col rect, .motion .tabpanel.snap .chart .grow-x, .motion .tabpanel.snap .chart .grow-y { transition: none; }
+.motion .tabpanel.snap .chart .draw, .motion .tabpanel.snap .chart .slam { animation: none; opacity: 1; transform: none; }
+.motion .tabpanel.snap .stamps.in .stamp { animation-duration: .3s; animation-delay: 0s; }
+.motion .tabpanel.snap .stamps.in .stamp:nth-child(2) { animation-delay: .06s; }
+.motion .tabpanel.snap .stamps.in .stamp:nth-child(3) { animation-delay: .12s; }
+.calm .tabpanel.snap, .calm nav.tabs .tab-ink { animation: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .tabpanel.snap { animation: none; } nav.tabs .tab-ink { transition: none; } }
+
+/* Teams sits on its own in the header, ahead of the menus */
+.nav-top { display: inline-flex; align-items: center; padding: 10px 12px; font: 13px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); font-weight: 700; text-decoration: none; }
+.nav-top:hover, .nav-top.on { color: var(--red); }
+.nav-top.on { box-shadow: inset 0 -2px 0 var(--red); }
+/* Teams page: the blueprint folds under the team grid */
+details.blueprint { margin-top: 28px; }
+details.blueprint summary .small { display: block; margin: 4px 0 0 22px; color: var(--ink-2); }
+details.blueprint summary::before { display: inline-block; transition: transform .2s ease; }
+details.blueprint[open] summary::before { transform: rotate(180deg); }
+/* team page: the biggest upcoming free agents */
+ul.fa-strip { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+ul.fa-strip a { display: inline-block; padding: 6px 12px; border: 1.5px solid var(--ink); border-radius: 999px; text-decoration: none; color: var(--ink); background: #fffcf4; transition: transform .15s ease, background .15s ease; }
+ul.fa-strip a:hover { background: var(--ink); color: var(--paper); transform: translateY(-2px); }
+ul.fa-strip a:hover .small { color: var(--paper); }
+td.nowrap, td.nowrap .small { white-space: nowrap; }
+.kpi b[data-fmt="text"] { font-size: clamp(17px, 2.4vw, 22px); line-height: 1.25; color: var(--ink); }
+details.blueprint summary h2 { border: 0; padding: 0; }
 /* ---------- save deal photo ---------- */
 .tsv-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .share-btn, .share-btn:hover { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 14px; min-height: 34px; font: 600 13px var(--sans); letter-spacing: 0; background: #fffcf4; color: var(--ink); }

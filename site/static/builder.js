@@ -7,10 +7,17 @@
   var list = document.getElementById("b-suggest");
   var TYPE = { rookie_ext: "Rookie extension", free_agent: "Free agent", re_sign: "Re-sign / extension" };
   var yearIn = document.getElementById("b-year"), capIn = document.getElementById("b-cap");
-  // Changing the league year fills in that year's cap (the coming year keeps the default estimate).
+  // Changing the league year fills in that year's estimated cap.
+  var CAPS = JSON.parse(yearIn.getAttribute("data-caps") || "{}");
+  var MARKET = parseInt(yearIn.getAttribute("data-market"), 10);
+  var capKeys = Object.keys(CAPS).map(Number).sort(function (a, b) { return a - b; });
+  var capRate = capKeys.length > 1 ? Math.pow(CAPS[capKeys[capKeys.length - 1]] / CAPS[capKeys[0]], 1 / (capKeys.length - 1)) - 1 : 0.07;
+  function capFor(y) { return CAPS[y] || CAPS[capKeys[capKeys.length - 1]] * Math.pow(1 + capRate, y - capKeys[capKeys.length - 1]); }
   yearIn.addEventListener("change", function () {
-    var caps = JSON.parse(yearIn.getAttribute("data-caps") || "{}"), y = parseInt(yearIn.value, 10);
-    capIn.value = caps[y] ? (+caps[y]).toFixed(1) : capIn.defaultValue;
+    var y = parseInt(yearIn.value, 10);
+    capIn.value = CAPS[y] ? (+CAPS[y]).toFixed(1) : capIn.defaultValue;
+    // a picked player is older when he signs later
+    if (picked && picked[0] === nameIn.value.trim() && !isNaN(MARKET)) document.getElementById("b-age").value = (+picked[2] + y - MARKET).toFixed(1);
   });
   var POS = {};
   Array.prototype.forEach.call(document.getElementById("b-pos").options, function (o) { POS[o.value] = o.text; });
@@ -29,7 +36,8 @@
     picked = p;
     nameIn.value = p[0];
     document.getElementById("b-pos").value = p[1];
-    document.getElementById("b-age").value = p[2];
+    var yy = parseInt(yearIn.value, 10);
+    document.getElementById("b-age").value = (+p[2] + (isNaN(MARKET) || isNaN(yy) ? 0 : yy - MARKET)).toFixed(1);
     document.getElementById("b-prod").value = (+p[3]).toFixed(1);
   }
 
@@ -267,14 +275,25 @@
       "<div class='deal-card smart'><p class='kicker'>Smart deal for the team</p><p class='result-figure'>" + m(smart) + "</p><p>" + sy + " year" + (sy > 1 ? "s" : "") + ", about " + r.gtd[0].toFixed(0) + "% guaranteed</p><p class='small'>" + esc(why) + "</p></div>" +
       "<div class='deal-card fair'><p class='kicker'>Fair deal</p><p class='result-figure'>" + m(r.mid) + "</p><p>" + y50 + " year" + (y50 > 1 ? "s" : "") + ", about " + r.gtd[1].toFixed(0) + "% guaranteed</p><p class='small'>The middle of what comparable players signed for.</p></div>" +
       "<div class='deal-card ask'><p class='kicker'>Strong ask for the player</p><p class='result-figure'>" + m(ask) + "</p><p>" + y75 + " year" + (y75 > 1 ? "s" : "") + ", about " + r.gtd[2].toFixed(0) + "% guaranteed</p><p class='small'>Top of what's defensible from the comps.</p></div></div>";
+    // the fair deal across the seasons it covers, against each season's cap
+    var span = t.len ? Math.min(t.len, 5) : y50, capRows = "";
+    for (var k = 0; k < span; k++) {
+      var yy = t.signYear + k, cy = k === 0 ? t.cap : t.cap * capFor(yy) / capFor(t.signYear), apyM = r.mid * t.cap / 100;
+      capRows += "<tr><td>" + yy + "</td><td class='num'>" + money(cy) + (k === 0 && t.capTyped ? "" : " <span class='small'>est.</span>") + "</td><td class='num'>" + money(apyM) +
+        "</td><td class='num'>" + (100 * apyM / cy).toFixed(1) + "%</td></tr>";
+    }
+    var capTable = "<h3>The fair deal against future caps</h3><p class='small'>A flat " + money(r.mid * t.cap / 100) + " a year over " + span + " season" + (span > 1 ? "s" : "") +
+      (span > 1 ? ". As the cap grows, the same money takes a smaller share of it." : ".") + (t.signYear > MARKET - 1 ? " Caps not yet set are estimates." : "") + "</p>" +
+      "<div class='table-wrap' style='max-width:520px'><table><thead><tr><th>Season</th><th class='num'>Cap</th><th class='num'>APY</th><th class='num'>Share of cap</th></tr></thead><tbody>" + capRows + "</tbody></table></div>";
     out.innerHTML =
       "<h2>Fair deal" + (t.name ? " for " + esc(t.name) : "") + "</h2>" + cards +
       "<p class='small'>Smart deal and strong ask are the model's starting points, 0.3 spreads below and above the fair middle, not advice for a particular team or player.</p>" +
-      "<p class='small'>" + esc(POS[t.pos]) + ", age " + t.age.toFixed(1) + ", production " + t.prod.toFixed(0) + ", " + TYPE[t.type].toLowerCase() + ", " + t.year + " league year.</p>" +
+      "<p class='small'>" + esc(POS[t.pos]) + ", age " + t.age.toFixed(1) + ", production " + t.prod.toFixed(0) + ", " + TYPE[t.type].toLowerCase() + ", " + t.signYear + " league year, " + money(t.cap) + " cap.</p>" +
       "<div class='grid-2'><div><p class='kicker'>APY</p><p class='result-figure'>" + m(r.lo) + " &ndash; " + m(r.hi) + "</p>" +
       "<p>Middle: <span class='money'>" + m(r.mid) + "</span> (<span class='money'>" + r.mid.toFixed(1) + "%</span> of the cap)</p></div>" +
       "<div><p class='kicker'>Full guarantee at signing</p><p class='result-figure'>" + r.gtd[0].toFixed(0) + "% &ndash; " + r.gtd[2].toFixed(0) + "%</p>" +
       "<p>of total value. Length: <span class='money'>" + (r.yrs[0].toFixed(0) === r.yrs[2].toFixed(0) ? r.yrs[0].toFixed(0) : r.yrs[0].toFixed(0) + "&ndash;" + r.yrs[2].toFixed(0)) + "</span> " + (r.yrs[2].toFixed(0) === "1" ? "year" : "years") + ".</p></div></div>" +
+      capTable +
       (r.notes.length ? "<h3>Market checks</h3><ul class='checks'>" + r.notes.map(function (n) { return "<li>" + esc(n) + "</li>"; }).join("") + "</ul>" : "") +
       "<h3>The comps behind it</h3><p class='small'>The 12 closest of " + r.n + " comparable deals. \"Adjusted\" moves each one to this production level and age, the market checks, and the " + t.year + " market.</p>" +
       "<div class='table-wrap'><table><thead><tr><th>Player</th><th>Team</th><th class='num'>Signed</th><th>Type</th><th class='num'>Age</th><th class='num'>Prod.</th><th class='num'>APY</th><th class='num'>% cap</th><th class='num'>Adjusted</th><th>Closeness</th></tr></thead><tbody>" +
@@ -290,21 +309,24 @@
       age: parseFloat(document.getElementById("b-age").value),
       prod: parseFloat(document.getElementById("b-prod").value),
       type: document.getElementById("b-type").value,
-      year: parseInt(document.getElementById("b-year").value, 10),
+      signYear: parseInt(document.getElementById("b-year").value, 10),
       cap: parseFloat(document.getElementById("b-cap").value),
       role: document.getElementById("b-role").value,
       len: parseInt(document.getElementById("b-len").value, 10) || 0,
       dir: document.getElementById("b-dir").value,
       band: 2, first: document.getElementById("b-type").value === "rookie_ext", elite: false, prior: null, priorAgo: null, anchor: null, scarce: 1
     };
+    // Prices come from the coming league year's market; a later signing year changes the cap, not the share.
+    t.year = isNaN(MARKET) ? t.signYear : Math.min(t.signYear, MARKET);
+    t.capTyped = Math.abs(t.cap - capFor(t.signYear)) > 0.05;
     if (isNaN(t.age) || isNaN(t.prod)) {
       out.innerHTML = '<p class="note">Enter an age and a production percentile (0 to 100), or pick a player.</p>';
       return;
     }
-    if (!(t.cap > 0)) {  // blank or zero cap: use the known cap for that year, or the newest one
-      var caps = JSON.parse(yearIn.getAttribute("data-caps") || "{}");
-      t.cap = caps[t.year] || +capIn.defaultValue;
+    if (!(t.cap > 0)) {  // blank or zero cap: use the estimate for that year
+      t.cap = capFor(t.signYear) || +capIn.defaultValue;
       capIn.value = t.cap.toFixed(1);
+      t.capTyped = false;
     }
     if (picked && picked[0] === t.name) {
       t.elite = !!picked[4]; t.band = picked[5]; t.prior = picked[6]; t.priorAgo = picked[7]; t.anchor = picked[8]; t.scarce = picked[9] || 1;
