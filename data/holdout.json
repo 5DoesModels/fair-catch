@@ -1,0 +1,123 @@
+{
+ "run": "2026-12-17",
+ "method": "2026.12.2",
+ "dev_years": [
+  2019,
+  2022
+ ],
+ "test_years": [
+  2023,
+  2026
+ ],
+ "grid": {
+  "RECENCY": [
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9
+  ],
+  "PROD_BW": [
+   6,
+   8,
+   10,
+   13,
+   16
+  ],
+  "LEN_DECAY": [
+   0.2,
+   0.4,
+   0.6,
+   0.8,
+   1.0
+  ],
+  "PRIOR_WEIGHT": [
+   0.0,
+   0.2,
+   0.35,
+   0.5
+  ],
+  "PRIOR_FADE": [
+   0.6,
+   0.8,
+   1.0
+  ],
+  "MODEL2_W": [
+   0.0,
+   0.15,
+   0.25,
+   0.4
+  ],
+  "ANCHOR_WEIGHT": [
+   0.0,
+   0.15,
+   0.3,
+   0.45
+  ],
+  "MAX_SLOPE": [
+   0.01,
+   0.025,
+   0.04
+  ],
+  "FIRST_DEAL_W": [
+   0.3,
+   0.5,
+   0.75,
+   1.0
+  ]
+ },
+ "site": {
+  "RECENCY": 0.7,
+  "PROD_BW": 13,
+  "LEN_DECAY": 0.2,
+  "PRIOR_WEIGHT": 0.5,
+  "PRIOR_FADE": 1.0,
+  "MODEL2_W": 0.4,
+  "ANCHOR_WEIGHT": 0.45,
+  "MAX_SLOPE": 0.025,
+  "FIRST_DEAL_W": 0.5
+ },
+ "site_result": {
+  "dev": 0.2875833582321635,
+  "test": 0.2619801158500088,
+  "test_within20": 0.4096031357177854,
+  "n_dev": 1638,
+  "n_test": 2041
+ },
+ "locked": {
+  "RECENCY": 0.7,
+  "PROD_BW": 13,
+  "LEN_DECAY": 0.2,
+  "PRIOR_WEIGHT": 0.5,
+  "PRIOR_FADE": 1.0,
+  "MODEL2_W": 0.4,
+  "ANCHOR_WEIGHT": 0.45,
+  "MAX_SLOPE": 0.025,
+  "FIRST_DEAL_W": 0.5
+ },
+ "locked_result": {
+  "dev": 0.2875833582321635,
+  "test": 0.2619801158500088,
+  "test_within20": 0.4096031357177854,
+  "n_dev": 1638,
+  "n_test": 2041
+ },
+ "previous": {
+  "RECENCY": 0.7,
+  "PROD_BW": 10,
+  "LEN_DECAY": 0.4,
+  "PRIOR_WEIGHT": 0.35,
+  "PRIOR_FADE": 0.8,
+  "MODEL2_W": 0.25,
+  "ANCHOR_WEIGHT": 0.3,
+  "MAX_SLOPE": 0.025,
+  "FIRST_DEAL_W": 0.5
+ },
+ "previous_result": {
+  "dev": 0.2989337027583558,
+  "test": 0.2775038298237001,
+  "test_within20": 0.40362035225048926,
+  "n_dev": 1639,
+  "n_test": 2044
+ }
+}

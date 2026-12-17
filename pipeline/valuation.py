@@ -25,11 +25,28 @@ CAP = {2014: 133.0, 2015: 143.28, 2016: 155.27, 2017: 167.0, 2018: 177.2, 2019: 
 VET_MIN_7 = {2018: 1.015, 2019: 1.03, 2020: 1.05, 2021: 1.075, 2022: 1.12,
              2023: 1.165, 2024: 1.21, 2025: 1.255, 2026: 1.30}
 
+# Restricted free agent tender amounts, $ millions (right of first refusal,
+# original round, second round, first round). A one-year RFA row at one of
+# these amounts is the tender itself, even when a waiver claim or trade moved
+# it to another team. (A tender can also be 110% of last year's salary; those
+# stay with the tendering team, which the same-team rule below catches.)
+RFA_TENDERS = {2017: (1.797, 2.746, 3.910), 2018: (1.907, 2.914, 4.149), 2019: (2.025, 3.095, 4.407),
+               2020: (2.133, 3.259, 4.641), 2021: (2.133, 2.183, 3.384, 4.766),
+               2022: (2.433, 2.540, 3.986, 5.562), 2023: (2.627, 2.743, 4.304, 6.005),
+               2024: (2.985, 3.116, 4.758, 6.665), 2025: (3.263, 3.406, 5.346, 7.458),
+               2026: (3.520, 3.676, 5.767, 8.046)}
+
+
+def is_tender_amount(year, apy):
+    return any(abs((apy or 0) - a) < 0.006 for a in RFA_TENDERS.get(int(year), ()))
+
+
+METHOD_VERSION = "2026.12.2"  # bump when a change moves prices or grades; log it in render.CHANGES
 GRADED_FROM = 2022
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
 RECENCY = 0.70  # a comp from one league year earlier counts 70%
-PROD_BW = 10       # production closeness: comps 10 points apart count ~60%
+PROD_BW = 13       # production closeness: comps 13 points apart count ~60%
 MAX_SLOPE = 0.025  # at most +2.5% pay per production point
 MAX_SHIFT = math.log(1.25)
 MIN_SPREAD = 0.30   # no tighter than ±15%: the method itself typically misses by more than that
@@ -177,6 +194,14 @@ def classify(row):
         if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01:
             idx = i
             break
+    if idx is None and not row.is_active and (row.years or 1) <= 1:
+        # A one-year row Over The Cap keeps outside his contract history, with
+        # no current deal behind it: a tender or tag amount that another
+        # contract replaced (the Bills' tender on Van Demark after the Vikings
+        # signed him to an offer sheet), never a signed deal of its own.
+        if (is_tender_amount(row.year_signed, row.apy)
+                or any(h["year_signed"] == row.year_signed for h in hist)):
+            return "SUPERSEDED", "superseded", None
     if idx is None:
         # A brand-new deal Over The Cap hasn't added to his history yet: read
         # it from the last deal he was on.
@@ -209,7 +234,15 @@ def classify(row):
             and prev["year_signed"] and int(row.year_signed) == int(prev["year_signed"]) + 4):
         return otc, "option", prev_team
     if otc == "RFA" and row.years <= 1:
-        return otc, "tender", prev_team
+        # A one-year RFA deal with the team that held his rights is the tender.
+        # With a new team it's an offer sheet the old team declined to match,
+        # or a signing after he wasn't tendered: a real negotiated contract
+        # (Ryan Van Demark's 2026 Vikings deal). A tender amount that moved
+        # with a waiver claim or trade is still the tender.
+        if (prev_team is None or _team_name(prev_team) == signing_team
+                or is_tender_amount(row.year_signed, row.apy)):
+            return otc, "tender", prev_team
+        return otc, "free_agent", prev_team
     if otc == "Extension":
         if prev and prev["contract_type"] in ("Drafted", "UDFA"):
             return otc, "rookie_ext", prev_team
@@ -299,11 +332,19 @@ def prior_signal(row):
     return (h["apy"] or 0) / cap * 100, row.year_signed - y
 
 
+def drop_superseded(contracts):
+    """Remove rows that were never signed contracts: tender and tag amounts
+    another deal replaced. They'd otherwise show as deals for the wrong team."""
+    sup = contracts.apply(lambda r: classify(r)[1] == "superseded", axis=1)
+    return contracts[~sup].copy()
+
+
 def prepare(contracts, players, prod):
     c = contracts.copy()
     c = c[c.year_signed >= BACKTEST_FROM - COMP_YEARS].copy()
     cls = c.apply(classify, axis=1, result_type="expand")
     c["otc_type"], c["deal_type"], c["prev_team"] = cls[0], cls[1], cls[2]
+    c = c[c.deal_type != "superseded"].copy()
     # Over The Cap sometimes lists a deal's years inconsistently with its total
     # and yearly average (a one-year deal with two years' money). When total /
     # average is a whole number of years, trust that.
@@ -432,11 +473,11 @@ def _fair_at(t, pool, growth, prior_only, min_comps):
 # year: log pay as a share of the cap on position, production (and its square,
 # by position), age, kind of deal, length, his last contract, draft range,
 # proven-star status and availability. Comps see the closest deals; the formula
-# sees the whole market's shape. Their blend (comps 75%, formula 25%) missed
+# sees the whole market's shape. Their blend (comps 60%, formula 40%) missed
 # less in the backtest at every position except quarterback, whose market jumps
 # from backup to starter pay and is left to the comps. Only used when the
 # contract length is known: without it the formula made projections worse.
-MODEL2_W = 0.25
+MODEL2_W = 0.40
 MODEL2_YEARS = 6
 MODEL2_DECAY = 0.8
 MODEL2_RIDGE = 3.0
@@ -508,6 +549,7 @@ def m2_blend(t, pool, fr):
         fr["apy_pct_adj"] = np.asarray(fr["apy_pct_adj"]) * k
     fr["m2"] = m
     fr["m2_k"] = k
+    fr.setdefault("steps", []).append(["m2", float(fr["apy_pct_mid"])])
     return fr
 
 
@@ -545,6 +587,7 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
         if "apy_pct_adj" in fr:
             fr["apy_pct_adj"] = np.asarray(fr["apy_pct_adj"]) * k
         fr["smooth_k"] = k
+        fr.setdefault("steps", []).append(["smooth", float(fr["apy_pct_mid"])])
     return comps, m2_blend(t, pool, fr), widened
 
 
@@ -605,7 +648,7 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
 
 STARTER_CUT = 0.75  # started this share of the games he played last season (6+ games)
 STARTER_W = 0.3  # QB comps in the other role (starter vs backup) count this much
-LEN_DECAY = 0.40  # a comp one contract year longer or shorter counts 40%, two years 16%
+LEN_DECAY = 0.20  # a comp one contract year longer or shorter counts 20%, two years 4%
 MAX_AGE_SLOPE = 0.10  # at most 10% less pay per year older
 
 
@@ -670,7 +713,7 @@ def fair_range(target, comps, growth=None):
     lo, hi = min(lo, mid * math.exp(-0.5 * spread)), max(hi, mid * math.exp(0.5 * spread))
     hi = min(hi, max(ceiling * 1.05, mid * 1.05))
     return {
-        "spread": spread,
+        "spread": spread, "steps": [["comps", float(mid)]],
         "apy_pct_lo": lo, "apy_pct_mid": mid, "apy_pct_hi": hi,
         "apy_pct_adj": adj, "ceiling": ceiling, "ceiling_raw": ceiling_raw, "n_eff": n_eff, "slope": slope, "age_slope": age_slope, "growth": g,
         "gtd_share": wquantile(comps.gtd_share.values, w, [0.25, 0.5, 0.75]),
@@ -686,11 +729,11 @@ TOP_FLOOR_MAX_AGE = 30.5  # the floor is for players in their prime
 TOP_FLOOR_FADE_FROM = 30.0  # when TOP_FLOOR_FADE_TO is set, the floor fades between these ages
 TOP_FLOOR_FADE_TO = 33.0
 CEIL_LIFT = 1.05          # how far past the richest comparable deal the fair middle may go
-ANCHOR_WEIGHT = 0.30    # how much a post-release contract counts
+ANCHOR_WEIGHT = 0.45    # how much a post-release contract counts
 FIRST_DEAL_W = 0.5      # weight of veterans' later deals as comps for a first market deal
 PRIOR_SKIP_ONE_YEAR = False  # ignore a last contract that was a one-year deal
-PRIOR_WEIGHT = 0.35     # how much his last veteran contract counts
-PRIOR_FADE = 0.80       # ...fading each league year past two since it was signed
+PRIOR_WEIGHT = 0.50     # how much his last veteran contract counts
+PRIOR_FADE = 1.00       # ...fading each league year past two since it was signed (1 = no fade)
 
 
 def market_checks(t, fr):
@@ -703,11 +746,11 @@ def market_checks(t, fr):
     of the cap, as signed.
 
     Released: if he was cut from a real veteran deal in the last two league
-    years, the contract he signed afterward counts 30% (geometric blend).
+    years, the contract he signed afterward counts ANCHOR_WEIGHT (geometric blend).
 
     Last contract: otherwise, if he has signed a veteran deal before, what
-    the market paid him then (as a share of that year's cap) counts 35%,
-    fading 20% a year once it is more than two league years old. Teams see
+    the market paid him then (as a share of that year's cap) counts
+    PRIOR_WEIGHT, fading by PRIOR_FADE a year once it is more than two league years old. Teams see
     tape and medicals that box scores don't; his last price carries some of that.
     """
     lo, mid, hi = fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"]
@@ -728,6 +771,7 @@ def market_checks(t, fr):
             k = floor / mid
             lo, mid, hi = lo * k, floor, max(hi * k, floor)
             fr["floor"] = floor
+            fr.setdefault("steps", []).append(["floor", float(mid)])
             if FLOOR_SPREAD:
                 # priced off the top of the market, where deals sit close
                 # together, not off the wider spread of the comps below him
@@ -738,6 +782,7 @@ def market_checks(t, fr):
         k = (t.anchor_pct / mid) ** ANCHOR_WEIGHT
         lo, mid, hi = lo * k, mid * k, hi * k
         fr["anchor"] = t.anchor_pct
+        fr.setdefault("steps", []).append(["anchor", float(mid)])
     fr["prior"], fr["prior_w"] = None, None
     pp = getattr(t, "prior_pct", np.nan)
     if fr["anchor"] is None and pd.notna(pp) and pp > 0:
@@ -745,6 +790,7 @@ def market_checks(t, fr):
         k = (pp / mid) ** w
         lo, mid, hi = lo * k, mid * k, hi * k
         fr["prior"], fr["prior_w"] = pp, w
+        fr.setdefault("steps", []).append(["prior", float(mid)])
     fr["apy_pct_adj"] = fr["apy_pct_adj"] * (mid / fr["apy_pct_mid"])
     fr["apy_pct_lo"], fr["apy_pct_mid"], fr["apy_pct_hi"] = lo, mid, hi
     return fr

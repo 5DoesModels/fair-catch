@@ -1,0 +1,27 @@
+name: Report a data error
+description: A contract, team, stat or status on Fair Catch is wrong.
+title: "Data error: "
+labels: ["data error"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Link to the Fair Catch page with the error.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What's wrong
+      description: For example, the wrong team, contract amount, deal type or season.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A link that shows the correct fact (Over The Cap, a team site, a news report).
+  - type: markdown
+    attributes:
+      value: Disagreeing with a grade is welcome too, but please say what in the method you'd change; grades aren't edited one at a time.
