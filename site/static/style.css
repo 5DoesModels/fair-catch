@@ -935,3 +935,40 @@ html.share-open { overflow: hidden; }
 .ar-book dt { font-weight: 700; margin-top: 10px; }
 .ar-book dd { margin: 2px 0 0; font-size: 14.5px; }
 @media (max-width: 860px) { .ar-seg { flex-wrap: wrap; } .arena .ar-seg button { padding: 4px 10px; font-size: 13px; } }
+
+/* ---------- arena round 3: difficulty odds, randomness, stat sheet ---------- */
+.arena .ar-level em.ar-odds { font: 600 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); font-style: normal; }
+.arena .ar-level[aria-checked=true] em.ar-odds { color: var(--ink); }
+.ar-rand { margin: 16px 0 6px; max-width: 520px; }
+.ar-rand label { display: flex; gap: 10px; align-items: baseline; }
+.ar-rand label span { font: 13px var(--mono); color: var(--ink-2); }
+.ar-rand input[type=range] { width: 100%; accent-color: var(--ink); margin: 6px 0 0; }
+.ar-rand-ends { display: flex; justify-content: space-between; margin-top: -2px; }
+.ar-rand p { margin: 4px 0 0; }
+.ar-sheet { margin: 22px 0; }
+.ar-stats-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ar-stats-t th, .ar-stats-t td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.ar-stats-t th.num, .ar-stats-t td.num { text-align: right; font-family: var(--mono); }
+.ar-stats-t thead th { border-bottom: 1.5px solid var(--ink); font-weight: 600; }
+.ar-stats-t tbody th { font-weight: 500; color: var(--ink-2); }
+.ar-stats-t.compact { font-size: 12.5px; }
+.ar-stats-t.compact th, .ar-stats-t.compact td { padding: 3px 5px; }
+.ar-rk { display: inline-block; min-width: 54px; margin-left: 4px; font-size: 11.5px; color: var(--ink-3); }
+.ar-rk.top { color: var(--green); font-weight: 600; }
+.ar-rk.low { color: var(--red); }
+.ar-inj { color: var(--red); }
+.ar-ap { font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--ink); padding: 1px 5px; border-radius: 3px; }
+.ar-points li { padding-left: 0; }
+.ar-pt-side { display: inline-block; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 3px; margin-right: 4px; border: 1px solid currentColor; }
+.ar-points li.player .ar-pt-side { color: var(--pl, #2a5ea8); }
+.ar-points li.team .ar-pt-side { color: var(--tm, #8a4b22); }
+.ar-sheet-box { margin-top: 14px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 10px; background: rgba(255,252,244,.92); }
+.ar-sheet-box summary { cursor: pointer; font: 400 18px var(--serif); }
+.ar-sheet-box summary .small { font-family: var(--sans); margin-left: 6px; }
+.ar-sheet-box .table-wrap { margin: 8px 0 4px; overflow-x: auto; }
+.ar-link { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.ar-room { padding: 10px 14px; border-left: 4px solid var(--green); background: rgba(46,107,60,.06); }
+.ar-room.no { border-left-color: var(--red); background: rgba(179,38,30,.05); }
+.ar-sheet-box { margin: 0 0 14px; }
+.ar-sheet-box summary .small { display: block; margin: 2px 0 0; font-family: var(--mono); font-size: 12px; }
+.ar-stats-t thead .small { font: 11px var(--sans); text-transform: none; letter-spacing: 0; color: var(--ink-3); }

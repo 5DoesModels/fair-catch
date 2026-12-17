@@ -1663,7 +1663,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             search.append([x["player"], f"{x['position']} · {meta['next_year']} free agent", fa_url(x)])
         write(out, "free-agents/franchise-tag/index.html", TL.tag_page(fa, meta))
         import arena as AR
-        arena_json = AR.data(fa, meta, deals, tinfo)
+        arena_json = AR.data(fa, meta, deals, tinfo, prod)
         write(out, "data/arena.json", arena_json)
         write(out, "arena/index.html", AR.page(meta, len(json.loads(arena_json)["cases"])))
         search.append(["Practice arena", "Tool: negotiate a contract", "/arena/"])

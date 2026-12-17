@@ -46,12 +46,15 @@
 
   var D, S;  // data, game state
   var LEVELS = [
-    { n: 1, name: "Learner", blurb: "Answers questions honestly, concedes steadily, and there's plenty of room to make a deal.",
-      floor: 0.05, beta: 0.8, zone: 0.30, blend: 0.5, patience: 5, press: 1.3, tol: 0.06 },
-    { n: 2, name: "Pro", blurb: "Guards the bottom line, trades on terms, and wants a reason for every move.",
-      floor: 0.18, beta: 1.4, zone: 0.18, blend: 0.35, patience: 3, press: 1.0, tol: 0.03 },
-    { n: 3, name: "Hard-liner", blurb: "Concedes late and little, tests bluffs, and walks out if pushed wrong. A narrow zone of agreement.",
-      floor: 0.3, beta: 3.0, zone: 0.09, blend: 0.15, patience: 2, press: 0.7, tol: 0.015 }
+    { n: 1, name: "Easy", odds: "A deal almost always gets done",
+      blurb: "There's always room for a deal and they'll meet you most of the way. The question is how good your terms are.",
+      floor: 0.0, beta: 0.8, z0: 0.30, zc: 0.30, zs: 0.06, blend: 0.5, patience: 6, press: 1.3, tol: 0.06 },
+    { n: 2, name: "Medium", odds: "About a coin flip",
+      blurb: "Sometimes the gap is real and no deal is the right answer. Guards the bottom line and wants a reason for every move.",
+      floor: 0.25, beta: 1.4, z0: 0.015, zc: -0.01, zs: 0.12, blend: 0.35, patience: 3, press: 1.0, tol: 0.03 },
+    { n: 3, name: "Hard", odds: "Most talks end without a deal",
+      blurb: "Often there's little or no room. Concedes late and little, tests bluffs, walks out if pushed wrong. Only sharp tactics close it.",
+      floor: 0.45, beta: 3.0, z0: 0.003, zc: -0.03, zs: 0.09, blend: 0.15, patience: 2, press: 0.7, tol: 0.015 }
   ];
   // the opponent's hidden style: what moves them. Drawn fresh every game.
   var STYLES = {
@@ -117,7 +120,8 @@
   }
 
   // ============================================================ setup screen
-  var pick = { side: "player", level: 2, pos: "" };
+  var pick = { side: "player", level: 2, pos: "", rand: 50 };
+  function randName(k) { return k < 0.2 ? "Low" : k < 0.65 ? "Normal" : "High"; }
   function setup() {
     var cases = D.cases, posOpts = {};
     cases.forEach(function (c) { posOpts[c.pos] = c.posName; });
@@ -129,11 +133,16 @@
       side("player", "The player's agent", "Get your client the most you can: money, security and the length he wants.") +
       side("team", "The team", "Keep him at a price that fits the cap and the plan, without losing him.") +
       "</div></li>" +
-      '<li><h2>Pick your opponent</h2><div class="ar-levels" role="radiogroup" aria-label="Opponent level">' +
+      '<li><h2>Pick a difficulty</h2><div class="ar-levels" role="radiogroup" aria-label="Opponent level">' +
       LEVELS.map(function (L) {
         return '<button type="button" class="ar-level" role="radio" data-level="' + L.n + '" aria-checked="' + (pick.level === L.n) + '">' +
-          '<span class="ar-pips">' + "<i></i><i></i><i></i>".slice(0, 7 * L.n) + "</span><b>Level " + L.n + ": " + L.name + "</b><span>" + L.blurb + "</span></button>";
-      }).join("") + '</div><p class="small">Every opponent also has a hidden style, drawn fresh each game: some want data, some want to be understood, some only respect strength, some only move near the deadline. Read how they talk and adjust.</p></li>' +
+          '<span class="ar-pips">' + "<i></i><i></i><i></i>".slice(0, 7 * L.n) + "</span><b>" + L.name + '</b><em class="ar-odds">' + L.odds + "</em><span>" + L.blurb + "</span></button>";
+      }).join("") + '</div>' +
+      '<div class="ar-rand"><label for="ar-rand"><b>Randomness</b> <span id="ar-rand-v"></span></label>' +
+      '<input type="range" id="ar-rand" min="0" max="100" step="5" value="' + pick.rand + '" aria-describedby="ar-rand-h">' +
+      '<div class="ar-rand-ends small"><span>Steady</span><span>Wild</span></div>' +
+      '<p class="small" id="ar-rand-h">How much changes from one deal to the next: how big the gap between the sides is, how good his other offer is, and how much news breaks while you talk. At zero, a deal always exists but the room is tight, so your tactics decide it. Turn it up and sometimes there\'s no deal to find at all.</p></div>' +
+      '<p class="small">Every opponent also has a hidden style, drawn fresh each game: some want data, some want to be understood, some only respect strength, some only move near the deadline. Read how they talk and adjust.</p></li>' +
       '<li><h2>Pick your client</h2><p class="small">Every ' + D.year + ' free agent with starter-level production. Or let the arena assign one, the way a competition would.</p>' +
       '<div class="ar-client-row"><button type="button" class="ar-btn primary" id="ar-random">Assign me a random client</button>' +
       '<label class="ar-pos">Position <select id="ar-pos"><option value="">All</option>' +
@@ -151,6 +160,9 @@
     w.querySelectorAll(".ar-level").forEach(function (b) {
       b.addEventListener("click", function () { pick.level = +b.getAttribute("data-level"); w.querySelectorAll(".ar-level").forEach(function (x) { x.setAttribute("aria-checked", x === b); }); });
     });
+    var rs = w.querySelector("#ar-rand"), rv = w.querySelector("#ar-rand-v");
+    function rdraw() { pick.rand = +rs.value; rv.textContent = randName(pick.rand / 100) + " (" + pick.rand + ")"; }
+    rs.addEventListener("input", rdraw); rdraw();
     var list = w.querySelector("#ar-cases"), q = w.querySelector("#ar-q"), pos = w.querySelector("#ar-pos");
     pos.value = pick.pos;
     function draw() {
@@ -181,7 +193,7 @@
     seed = seed || Math.floor(Math.random() * 1e9);
     var R = rng(seed);
     var L = LEVELS[pick.level - 1];
-    var M = c.stay[1];
+    var M = c.stay[1], k = pick.rand / 100;
     var pk = function (a) { return a[Math.floor(R() * a.length)]; };
 
     var persona = c.age >= 29 ? pk(["security", "security", "headline", "short"]) : c.age <= 26 ? pk(["short", "short", "headline", "security"]) : pk(["security", "headline", "short"]);
@@ -195,10 +207,10 @@
     var teams = Object.keys(D.spaces).filter(function (t) { return t !== c.team && D.spaces[t] != null; })
       .sort(function (a, b) { return D.spaces[b] - D.spaces[a]; }).slice(0, 10);
     var out = { team: pk(teams), y: pk([2, 3, 3, 4]), g: r5(clamp(c.gtdShare[1], 20, 70)), inc: 0, shape: "flat" };
-    out.apy = r1(lerp(c.stay[0], c.stay[1], 0.15 + 0.45 * R()));
+    out.apy = r1(lerp(c.stay[0], c.stay[1], 0.375 + 0.45 * k * (2 * R() - 1)));
 
     S = {
-      c: c, seed: seed, random: random, side: pick.side, level: pick.level, L: L, M: M, R: R, pk: pk,
+      c: c, seed: seed, random: random, side: pick.side, level: pick.level, L: L, M: M, R: R, pk: pk, k: k, rand: pick.rand,
       P: P, T: Tm, persona: persona, out: out,
       style: pk(Object.keys(STYLES)), secretP: pk(["stay", "health", "none"]), secretT: pk(["priority", "squeeze"]), alt: c.alts[0] || null,
       round: 1, log: [], moves: [], mine: [], theirs: [], learned: {}, asked: [], pending: null,
@@ -206,18 +218,27 @@
       blendBonus: 0, uses: {}, usedCards: {}, done: null, first: null, lastTheirRound: 0, events: [], deadline: null,
       coach: pick.level < 3
     };
+    S.incMax = Math.max(r1(0.25 * M), 0.1);
     S.wpEff = out.apy + adjP(out);
-    var Z = M * L.zone * (0.85 + 0.3 * R());
+    // the zone of agreement: how far apart the walk-aways are at the best possible terms.
+    // Set by the level and the randomness slider. With no randomness every deal has the same,
+    // level-set gap (and a deal always exists); as randomness rises the gap is drawn from a
+    // wider spread, and below zero no deal exists at all.
+    var zr = L.zc + L.zs * (0.5 + k) * (2 * R() - 1);
+    var Z = M * lerp(L.z0, zr, Math.min(1, 2 * k));
     var best = -1e9, mid = adjP({ y: 3, g: 45 }) - adjT({ y: 3, g: 45 });
     grid(function (t) { best = Math.max(best, adjP(t) - adjT(t)); });
-    S.Wt = r1(Math.max(S.wpEff + Z - best, S.wpEff + 0.5 * Z - mid));
-    S.Tt = r1(Math.min(c.stay[0], out.apy - 0.12 * M));
+    S.Z = Z / M;
+    S.Wt = r1(Z >= 0 ? Math.max(S.wpEff + Z - best, S.wpEff + 0.5 * Z - mid) : S.wpEff + Z - best);
+    S.Tt = r1(Math.min(c.stay[0], out.apy - 0.12 * M, S.Wt - 0.15 * M));
     S.Tp = r1(Math.max(c.stay[2], S.Wt + 0.12 * M));
     S.qPlan = [1].concat(shuffle([2, 3, 4, 5, 6], R).slice(0, 2));
+    S.eventPlan = [];
     var evs = eventPool();
-    var e1 = pk(evs);
-    S.eventPlan = [{ round: 3 + Math.floor(R() * 2), ev: e1 }];
-    if (R() < 0.6) S.eventPlan.push({ round: 6, ev: pk(evs.filter(function (e) { return e.id !== e1.id; })) });
+    // news: none when randomness is low, up to three when it's high
+    var nEv = k < 0.15 ? 0 : k < 0.45 ? 1 : k < 0.75 ? (R() < 0.6 ? 2 : 1) : (R() < 0.5 ? 3 : 2);
+    var evRounds = [3 + Math.floor(R() * 2), 6, 5];
+    shuffle(evs.slice(), R).slice(0, nEv).forEach(function (e, i) { S.eventPlan.push({ round: evRounds[i], ev: e }); });
     S.terms = S.side === "player"
       ? { apy: r1(c.stay[2]), y: P.py, g: r5(c.gtdShare[1]), inc: 0, shape: "flat" }
       : { apy: S.Tt, y: Tm.py, g: r5(c.gtdShare[0]), inc: 0, shape: tight ? "back" : "flat" };
@@ -227,7 +248,7 @@
   function adjP(t) { return S.M * (S.P.gw * (t.g - 45) / 10 - S.P.yw * Math.abs(t.y - S.P.py) + S.P.sh[t.shape || "flat"]) + S.P.ip * (t.inc || 0); }
   function adjT(t) { return S.M * (S.T.gw * (t.g - 45) / 10 + S.T.yw * Math.abs(t.y - S.T.py) + S.T.sh[t.shape || "flat"]) + S.T.ip * (t.inc || 0); }
   function grid(f) {
-    var incs = [0, 0.1 * S.M, 0.2 * S.M], shapes = ["front", "flat", "back"];
+    var incs = [0, 0.5 * S.incMax, S.incMax], shapes = ["front", "flat", "back"];
     for (var y = 1; y <= 6; y++) for (var g = 0; g <= 100; g += 10) for (var i = 0; i < 3; i++) for (var s = 0; s < 3; s++) f({ y: y, g: g, inc: incs[i], shape: shapes[s] });
   }
 
@@ -276,6 +297,85 @@
       '<p class="small"><a href="' + c.url + '" target="_blank" rel="noopener">His full free agent page</a> opens in a new tab.</p></section>';
   }
 
+  // ============================================================ the stat sheet
+  function poolName() {
+    var p = S.c.pos;
+    return /^(ED|IDL|DL|DE|DT)$/.test(p) ? "defensive linemen, edge and interior" : /^(LT|LG|C|RG|RT|OL|G|T)$/.test(p) ? "offensive linemen" : S.c.posName.toLowerCase() + "s";
+  }
+  function sheetLine() {
+    var ss = seasons(), x = ss[ss.length - 1];
+    if (!x) return "";
+    var top = x.s.filter(function (st) { return st[2]; }).sort(function (a, b) { return a[2] / a[3] - b[2] / b[3]; })[0];
+    return x.season + ": " + x.g + "/" + x.sg + " games" + (x.prod != null ? ", " + ord(x.prod) + " pct" : "") + (top ? ", " + top[1] + " " + top[0].toLowerCase() : "");
+  }
+  function seasons() { return (S.c.stats || []).slice().sort(function (a, b) { return a.season - b.season; }); }
+  function rankTxt(r, n) { return r && n ? ord(r) + " of " + n : ""; }
+  function statsHTML(compact) {
+    var ss = seasons(), c = S.c;
+    if (!ss.length) return '<p class="small">No box-score history for him in our data.</p>';
+    var labels = [];
+    ss.forEach(function (x) { x.s.forEach(function (st) { if (labels.indexOf(st[0]) < 0) labels.push(st[0]); }); });
+    var head = "<tr><th></th>" + ss.map(function (x) {
+      return '<th class="num">' + x.season + (x.team ? " " + esc(x.team) : "") + (x.sg < 17 && x.season === D.season ? '<br><span class="small">so far</span>' : "") + "</th>";
+    }).join("") + "</tr>";
+    var row = function (lab, f, tip) { return "<tr><th scope=\"row\">" + lab + (tip ? ' <span class="small">' + tip + "</span>" : "") + "</th>" + ss.map(function (x) { return '<td class="num">' + f(x) + "</td>"; }).join("") + "</tr>"; };
+    var rk = function (r, n) { return r && n ? '<span class="ar-rk' + (r <= Math.max(3, n * 0.1) ? " top" : r > n * 0.75 ? " low" : "") + '">' + ord(r) + "/" + n + "</span>" : ""; };
+    var body =
+      row("Games", function (x) { return x.g + '<span class="small">/' + x.sg + "</span>"; }) +
+      row("Starts", function (x) { return x.gs; }) +
+      (ss.some(function (x) { return x.snap != null; }) ? row("Snap share", function (x) { return x.snap == null ? "\u2013" : x.snap + "%"; }) : "") +
+      row("Missed hurt", function (x) { return x.inj ? '<b class="ar-inj">' + x.inj + "</b>" : "0"; }) +
+      row("Production", function (x) { return x.prod == null ? "\u2013" : ord(x.prod) + (x.ap ? ' <span class="ar-ap">All-Pro ' + (x.ap === 1 ? "1st" : "2nd") + "</span>" : ""); }, compact ? "" : "pct") +
+      labels.map(function (lab) {
+        return row(esc(lab), function (x) {
+          var st = x.s.filter(function (y) { return y[0] === lab; })[0];
+          return st ? st[1] + (compact ? "" : " ") + (compact ? "" : rk(st[2], st[3])) : "\u2013";
+        });
+      }).join("");
+    var pts = statPoints();
+    return '<div class="table-wrap"><table class="ar-stats-t' + (compact ? " compact" : "") + '"><thead>' + head + "</thead><tbody>" + body + "</tbody></table></div>" +
+      (compact ? "" : '<p class="small">Ranks are among ' + esc(poolName()) + " who played at least half the season. Box-score stats are regular season only.</p>") +
+      (pts = pts.filter(function (p) { return !p.bluff; }), pts.length ? '<h4>Talking points</h4><ul class="ar-list ar-points">' + pts.map(function (p) { return '<li class="' + p.side + '"><span class="ar-pt-side">' + (p.side === "player" ? "Helps the player" : "Helps the team") + "</span> " + esc(p.text) + "</li>"; }).join("") + "</ul>" : "");
+  }
+  // what the numbers say, for each side. Used for the talking points and the evidence cards.
+  function statPoints() {
+    if (S.points) return S.points;
+    var ss = seasons(), c = S.c, F = first(), out = [], pn = poolName().replace(", edge and interior", "");
+    var full = ss.filter(function (x) { return x.g >= x.sg / 2; });
+    var last = full[full.length - 1], prev = full[full.length - 2];
+    if (last) {
+      var ranked = last.s.filter(function (st) { return st[2] && st[3] >= 10; });
+      var best = ranked.slice().sort(function (a, b) { return a[2] / a[3] - b[2] / b[3]; })[0];
+      var worst = ranked.slice().sort(function (a, b) { return b[2] / b[3] - a[2] / a[3]; })[0];
+      var nice = function (st) { return st[0].toLowerCase(); };
+      if (best && best[2] <= best[3] * 0.25) out.push({ id: "st-best", side: "player", q: best[2] <= Math.max(5, best[3] * 0.1) ? 2 : 1, stat: best,
+        text: F + " was " + ord(best[2]) + " of " + best[3] + " " + pn + " in " + nice(best) + " in " + last.season + " (" + best[1] + ")." });
+      if (worst && worst !== best && worst[2] > worst[3] * 0.6) out.push({ id: "st-worst", side: "team", q: worst[2] > worst[3] * 0.8 ? 2 : 1, stat: worst,
+        text: "He ranked " + ord(worst[2]) + " of " + worst[3] + " " + pn + " in " + nice(worst) + " in " + last.season + " (" + worst[1] + ")." });
+      if (best && best[2] <= best[3] * 0.25) out.push({ id: "st-bluff-t", side: "team", q: -1, stat: best, bluff: true,
+        text: "His numbers are ordinary for a " + c.posName.toLowerCase() + ".", rebut: ord(best[2]) + " in " + nice(best) + " out of " + best[3] + " is ordinary?" });
+      if (worst && worst[2] > worst[3] * 0.6) out.push({ id: "st-bluff-p", side: "player", q: -1, stat: worst, bluff: true,
+        text: "He's one of the best " + pn + " in the league at " + nice(worst) + ".", rebut: "He was " + ord(worst[2]) + " of " + worst[3] + " in " + nice(worst) + ". We have the same stat sheet." });
+    }
+    var ironman = ss.length >= 2 && ss.slice(-2).every(function (x) { return x.g >= x.sg - 1; });
+    if (ironman) out.push({ id: "st-iron", side: "player", q: 1, text: F + " has played " + ss.slice(-2).map(function (x) { return x.g + " of " + x.sg; }).join(" and ") + " games the last two seasons. You can count on him." });
+    var hurt = ss.filter(function (x) { return x.inj >= 3; });
+    if (hurt.length) {
+      var h = hurt[hurt.length - 1];
+      out.push({ id: "st-hurt", side: "team", q: hurt.length >= 2 || h.inj >= 6 ? 2 : 1, text: "He missed " + h.inj + " games hurt in " + h.season + (hurt.length >= 2 ? ", and " + hurt[hurt.length - 2].inj + " in " + hurt[hurt.length - 2].season : "") + ". We have to protect ourselves on guarantees." });
+    }
+    if (last && prev && last.prod != null && prev.prod != null) {
+      if (last.prod >= prev.prod + 8) out.push({ id: "st-up", side: "player", q: 1, text: "His production went from the " + ord(prev.prod) + " percentile in " + prev.season + " to the " + ord(last.prod) + " in " + last.season + ". He's trending up." });
+      if (last.prod <= prev.prod - 8) out.push({ id: "st-down", side: "team", q: 2, text: "His production fell from the " + ord(prev.prod) + " percentile in " + prev.season + " to the " + ord(last.prod) + " in " + last.season + "." });
+    }
+    var ap = ss.filter(function (x) { return x.ap; });
+    if (ap.length) out.push({ id: "st-ap", side: "player", q: 2, text: F + " was a " + (ap[ap.length - 1].ap === 1 ? "first" : "second") + "-team All-Pro in " + ap[ap.length - 1].season + "." });
+    var snapLast = last && last.snap, snapPrev = prev && prev.snap;
+    if (snapLast != null && snapPrev != null && snapLast <= snapPrev - 15) out.push({ id: "st-snap", side: "team", q: 1, text: "His snap share dropped from " + snapPrev + "% to " + snapLast + "%. The coaches are already playing him less." });
+    S.points = out;
+    return out;
+  }
+
   var PERSONA = {
     security: ["Security", "He wants as much guaranteed money as he can get and a long deal. He'll give a little on the yearly number for it."],
     short: ["A shorter deal", "He wants two years or so, then a second shot at the market while he's still young. Every year past that costs him."],
@@ -308,11 +408,12 @@
     root.innerHTML = "";
     var w = el("div", "ar-packet");
     w.innerHTML =
-      '<div class="ar-brief"><p class="kicker">' + (S.random ? "Your assigned client" : "Your case") + " \u00b7 Level " + S.level + ": " + S.L.name + "</p>" +
+      '<div class="ar-brief"><p class="kicker">' + (S.random ? "Your assigned client" : "Your case") + " \u00b7 " + S.L.name + " \u00b7 " + randName(S.k) + " randomness</p>" +
       "<h2>" + esc(c.player) + " <span class=\"small\">" + esc(c.pos) + ", " + esc(c.team) + "</span></h2>" +
       "<p>You are <b>" + me + "</b>. Across the table: <b>" + esc(OPP[them()][S.level - 1]) + "</b>. Their style is hidden; read it from how they talk. You have " + ROUNDS + " rounds, and news may break while you talk.</p></div>" +
       '<div class="ar-packet-grid">' + sharedHTML() +
       '<section class="ar-private ' + S.side + '"><h3>Your private facts <span class="ar-conf">Confidential</span></h3>' + privateHTML(S.side) + "</section></div>" +
+      '<section class="ar-sheet"><h3>Stat sheet <span class="small">shared: both sides have it</span></h3>' + statsHTML(false) + "</section>" +
       '<section class="ar-how"><h3>How it works</h3><ol>' +
       "<li><b>Each round, pick one move.</b> You'll see a spread of real tactics: evidence, questions, labels, several equal offers at once, incentives, cap structure, pressure, closing moves. None of them always works. What works depends on timing, on what you know, and on who's across the table, and a move you repeat wears out.</li>" +
       "<li><b>Drag your terms to make an offer.</b> Pay, length, guarantees, incentives and structure. The meter shows what the deal is worth to your side, and your walk-away for those exact terms.</li>" +
@@ -333,15 +434,17 @@
     root.innerHTML = "";
     var w = el("div", "ar-table " + S.side);
     w.innerHTML =
-      '<div class="ar-bar"><div><b>' + esc(c.player) + '</b> <span class="small">' + esc(c.pos) + ", " + esc(c.team) + " \u00b7 Level " + S.level + "</span></div>" +
+      '<div class="ar-bar"><div><b>' + esc(c.player) + '</b> <span class="small">' + esc(c.pos) + ", " + esc(c.team) + " \u00b7 " + S.L.name + "</span></div>" +
       '<div class="ar-clock" aria-live="polite"></div>' +
-      '<div class="ar-seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-v="talk">Table</button><button type="button" role="tab" aria-selected="false" data-v="packet">Packet</button><button type="button" role="tab" aria-selected="false" data-v="notes">Notes</button><button type="button" role="tab" aria-selected="false" data-v="book">Playbook</button></div></div>' +
+      '<div class="ar-seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-v="talk">Table</button><button type="button" role="tab" aria-selected="false" data-v="packet">Packet</button><button type="button" role="tab" aria-selected="false" data-v="stats">Stats</button><button type="button" role="tab" aria-selected="false" data-v="notes">Notes</button><button type="button" role="tab" aria-selected="false" data-v="book">Playbook</button></div></div>' +
       '<div class="ar-cols"><div class="ar-left">' +
       '<div class="ar-view" data-v="talk"><div class="ar-log" aria-live="polite"></div><div class="ar-turn"><div class="ar-say-row"><h3 class="ar-say-h">Your move</h3><label class="ar-coach-opt small"><input type="checkbox" id="ar-coach2"' + (S.coach ? " checked" : "") + "> Coach notes</label></div><div class=\"ar-cards\"></div></div></div>" +
       '<div class="ar-view" data-v="packet" hidden>' + sharedHTML() + '<section class="ar-private ' + S.side + '"><h3>Your private facts <span class="ar-conf">Confidential</span></h3>' + privateHTML(S.side) + "</section></div>" +
+      '<div class="ar-view" data-v="stats" hidden><section class="ar-sheet">' + statsHTML(false) + "</section></div>" +
       '<div class="ar-view" data-v="notes" hidden><div class="ar-notes"></div></div>' +
       '<div class="ar-view" data-v="book" hidden><section class="ar-how">' + playbookHTML() + "</section></div>" +
-      '</div><aside class="ar-right"><div class="ar-terms"></div></aside></div>';
+      '</div><aside class="ar-right"><details class="ar-sheet-box"><summary>Stat sheet <span class="small">' + esc(sheetLine()) + '</span></summary>' + statsHTML(true) +
+      '<button type="button" class="ar-link small" id="ar-allstats">Ranks and talking points</button></details><div class="ar-terms"></div></aside></div>';
     root.appendChild(w);
     V.w = w; V.log = w.querySelector(".ar-log"); V.cards = w.querySelector(".ar-cards"); V.terms = w.querySelector(".ar-terms");
     V.clock = w.querySelector(".ar-clock"); V.notes = w.querySelector(".ar-notes");
@@ -354,6 +457,7 @@
       });
     });
     termsPanel();
+    w.querySelector("#ar-allstats").addEventListener("click", function () { w.querySelector('.ar-seg button[data-v="stats"]').click(); w.querySelector(".ar-bar").scrollIntoView({ block: "start" }); });
     var mq = matchMedia("(max-width: 860px)");
     function place() {
       var aside = w.querySelector(".ar-right"), talk = w.querySelector('.ar-view[data-v="talk"]');
@@ -590,6 +694,12 @@
       else if (c.space != null && c.space > 35) A("space", -1, "Our cap is tight next year.", "The packet shows " + fmt(c.space) + " in space. The agent has the same packet.", "You have " + fmt(c.space) + " in cap space. Tight is not the word.");
       A("fluff", 0, "We're building something special here, and we want him to be a part of it.", "Nice, but nothing in it changes a price.");
     }
+    statPoints().forEach(function (p) {
+      if (p.side !== me) return;
+      var why = p.bluff ? "The stat sheet says otherwise, and they have it too. A claim the numbers contradict costs you credibility."
+        : p.q === 2 ? "A specific, ranked number from the stat sheet is hard to argue with." : "A real number, but not a decisive one.";
+      out.push({ id: p.id, t: "evidence", q0: p.q, text: p.text, why: why, rebut: p.rebut || "", stat: true });
+    });
     return out.filter(function (x) { return !S.usedCards[x.id]; });
   }
 
@@ -1193,7 +1303,8 @@
       else { res = Math.round(40 * clamp(u / Math.max(fr.best, 0.01), 0, 1)); resNote = "You got " + pts(u) + " points. The most they would ever have given you was about " + pts(fr.best) + " points, at " + termsLine(fr.bestT) + "."; }
     } else {
       var lastT = S.theirs[S.theirs.length - 1];
-      if (lastT && uMe(lastT) < 0) { res = 18; resNote = "No deal, and their last offer was below your walk-away, so walking was right. But a deal was possible: the most they'd have given was " + termsLine(fr.bestT) + "."; }
+      if (fr.best < 0) { res = 34; resNote = "There was no deal to be had. At every mix of pay, length, guarantees, incentives and structure, the most they could give was worse for you than walking away. Ending without a deal was the right result."; }
+      else if (lastT && uMe(lastT) < 0) { res = 18; resNote = "No deal, and their last offer was below your walk-away, so walking was right. But a deal was possible: the most they'd have given was " + termsLine(fr.bestT) + "."; }
       else { res = 4; resNote = "No deal, but there was one to be made." + (lastT ? " Their last offer was worth " + pts(uMe(lastT)) + " points to you, more than walking away." : ""); }
     }
     out.parts.push(["The deal", res, 40, resNote]);
@@ -1253,13 +1364,17 @@
     var zone = tMax > pMin;
     var groups = {};
     S.moves.forEach(function (m) { var g = T[m.card.t].group; groups[g] = (groups[g] || 0) + 1; });
+    var room = sc.fr.best * (S.side === "player" ? S.Tp - S.out.apy : S.Wt - S.Tt);
+    var roomLine = '<p class="ar-room ' + (room >= 0 ? "yes" : "no") + '"><span class="ar-k">How much room there was</span> ' +
+      (room >= 0 ? "At the best possible terms, the two walk-aways overlapped by about <b>" + fmt(r1(room)) + "</b> a year." : "None. Even at the best possible terms, the two sides' walk-aways were about <b>" + fmt(r1(-room)) + "</b> a year apart.") +
+      ' <span class="small">' + S.L.name + " level, " + randName(S.k).toLowerCase() + " randomness.</span></p>";
     w.innerHTML =
       '<div class="ar-result"><div><p class="kicker">' + esc({ accepted: "They accepted", "you accepted": "You accepted", "you walked": "You walked away", "they walked": "They walked away" }[S.done.how]) + "</p><h2>" + head + "</h2>" +
       (d ? '<p class="small">' + fmt(d.apy * d.y) + " total, " + fmt(d.apy * d.y * d.g / 100) + " guaranteed" + (d.shape !== "flat" ? ", " + SHAPES[d.shape].toLowerCase() : "") + ". To you: <b>" + pts(sc.uMe) + " points</b>. To them: <b>" + pts(sc.uThem) + " points</b>.</p>" : "") + "</div>" +
       '<div class="stamps ar-stamps"><div class="stamp ar-score"><span class="side">Score</span><span class="grade">' + sc.total + '</span><span class="side">of 100</span></div>' +
       (v ? '<div class="stamp verdict ' + v[1] + '">' + v[0] + "</div>" : "") + "</div></div>" +
       (v ? '<p class="small">The stamp is Fair Catch\'s quick read on the yearly pay alone, against the fair re-signing range of ' + fmt(c.stay[0]) + "\u2013" + fmt(c.stay[2]) + ".</p>" : "") +
-      '<p class="ar-style"><span class="ar-k">Who you were up against</span> <b>' + esc(st.name) + "</b>: " + esc(st.tell) + "." + (S.learned.style ? " You found that out." : "") + "</p>" +
+      roomLine + '<p class="ar-style"><span class="ar-k">Who you were up against</span> <b>' + esc(st.name) + "</b>: " + esc(st.tell) + "." + (S.learned.style ? " You found that out." : "") + "</p>" +
       "<h3>Where the deal could land</h3><div class=\"ar-zone\">" +
       '<div class="ar-zone-track">' + (zone ? '<div class="ar-zone-fill" style="left:' + X(pMin) + ";width:calc(" + X(tMax) + " - " + X(pMin) + ')"></div>' : "") +
       '<div class="ar-band" style="left:' + X(c.stay[0]) + ";width:calc(" + X(c.stay[2]) + " - " + X(c.stay[0]) + ')"></div>' +
@@ -1282,7 +1397,7 @@
       }).join("") + "</ol>" +
       '<div class="ar-go"><button type="button" class="ar-btn primary" id="ar-new2">Same client, new deal</button> ' +
       '<button type="button" class="ar-btn" id="ar-again">Replay this exact packet</button> ' +
-      (S.level < 3 ? '<button type="button" class="ar-btn" id="ar-harder">Level ' + (S.level + 1) + "</button> " : "") +
+      (S.level < 3 ? '<button type="button" class="ar-btn" id="ar-harder">Try ' + LEVELS[S.level].name + "</button> " : "") +
       '<button type="button" class="ar-btn" id="ar-swap">Switch sides</button> <button type="button" class="ar-btn" id="ar-new">New client</button></div>';
     V.cards.innerHTML = "";
     V.w.querySelector(".ar-turn").appendChild(w);
