@@ -182,7 +182,7 @@ def layout(title, body, active="", description=""):
         return active == h
     groups, sheet = [], []
     for i, (label, items) in enumerate(NAV):
-        on = any(is_on(h) for h, _, _ in items) and not active.startswith("/teams/")
+        on = any(is_on(h) for h, _, _ in items)
         links = "".join(f'<a href="{h}"{" aria-current=page" if is_on(h) else ""}><b>{t}</b><span>{d}</span></a>' for h, t, d in items)
         groups.append(f'<div class="dd"><button type="button" class="dd-btn{" on" if on else ""}" aria-expanded="false" aria-controls="dd-{i}">{label}</button>'
                       f'<div class="dd-panel" id="dd-{i}">{links}</div></div>')
@@ -213,7 +213,7 @@ def layout(title, body, active="", description=""):
 <header class="top" id="top">
   <div class="top-in">
     <a class="wordmark" href="/">Fair Catch<span class="dot">.</span></a>
-    <nav class="main" aria-label="Main"><a class="nav-top{" on" if active.startswith("/teams/") else ""}" href="/teams/"{" aria-current=page" if active == "/teams/" else ""}>Teams</a>{''.join(groups)}</nav>
+    <nav class="main" aria-label="Main">{''.join(groups)}</nav>
     <button type="button" class="find" id="find" aria-haspopup="dialog" aria-label="Search players, teams and terms (press /)">{_svg("search")}<span>Search players, teams, terms</span><kbd>/</kbd></button>
   </div>
   <div class="field" aria-hidden="true"><i></i><b class="ball"></b></div>
@@ -693,7 +693,7 @@ def find_deal(graded, url_of, player, year):
 FIRST_SEEN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "first_seen.json")
 
 
-def recent_deals(graded, url_of, n=6):
+def recent_deals(graded, url_of, n=8):
     """Newest deals first. Each deal's first-seen date is kept in data/first_seen.json;
     a deal Over The Cap hasn't added to its history yet is brand new."""
     try:
@@ -728,12 +728,18 @@ def recent_deals(graded, url_of, n=6):
     g = graded[graded.apy >= 2].assign(seen=[seen[d] for d in graded[graded.apy >= 2].deal_id])
     g = g.sort_values(["seen", "apy"], ascending=False).head(n)
     cards = []
-    for r in g.itertuples():
+    for i, r in enumerate(g.itertuples()):
         when = ("Added " + date.fromisoformat(r.seen).strftime("%b %-d")) if not r.seen.endswith("-03-01") else f"{r.year_signed} league year"
+        yrs = int(r.years) if pd.notna(r.years) else 1
         team = r.team + (f", now {r.team_now}" if isinstance(getattr(r, "team_now", None), str) and r.team_now != r.team else "")
-        cards.append(f'<a class="path" href="{url_of[r.deal_id]}"><span class="who">{esc(when)} &middot; {esc(team)}</span>'
-                     f'<h3>{esc(r.player)}</h3><p>{money(r.apy)} a year, {int(r.years)} yr{"s" if r.years > 1 else ""}. {chip(r.verdict)}</p></a>')
-    return f'<h2>Newest deals</h2>\n<div class="paths">{"".join(cards)}</div>'
+        cards.append(f'<a class="deal-tile" href="{url_of[r.deal_id]}" style="--i:{i}">'
+                     f'<span class="who">{esc(when)} &middot; {esc(team)}</span>'
+                     f'<h3>{esc(r.player)}</h3><p class="small">{esc(r.position)} &middot; {money(r.apy)} a year &middot; {yrs} yr{"s" if yrs != 1 else ""}</p>'
+                     f'<span class="tile-grades"><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span><span class="small">player</span>'
+                     f'<span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span><span class="small">team</span></span>'
+                     f'{chip(r.verdict)}</a>')
+    return (f'<div class="sec-head"><h2>Newest deals</h2><a href="/positions/">Every graded contract &rarr;</a></div>\n'
+            f'<div class="deal-rail" tabindex="0" aria-label="Newest deals">{"".join(cards)}</div>')
 
 
 def home(graded, url_of, summary=None, next_year=None):
@@ -747,7 +753,7 @@ def home(graded, url_of, summary=None, next_year=None):
     poslinks = "".join(f'<a href="/positions/{slug(p)}/">{esc(n)}<span>{counts.get(p, 0)}</span></a>'
                        for p, n in POSITIONS if counts.get(p, 0))
     import teams as TM
-    teams = "".join(f'<a href="/teams/{slug(n)}/">{esc(n)}</a>' for n in sorted(TM.CITY))
+    teams = "".join(f'<a href="/teams/{slug(n)}/"><small>{esc(TM.CITY[n])}</small>{esc(n)}</a>' for n in sorted(TM.CITY, key=lambda n: TM.CITY[n] + n))
     famous = []
     for p, y, why in [("Dak Prescott", 2024, "The record-setting quarterback deal"), ("Brock Purdy", 2025, "From last pick in the draft to a big extension"),
                       ("Lamar Jackson", 2023, "Negotiated without an agent")]:
@@ -756,20 +762,31 @@ def home(graded, url_of, summary=None, next_year=None):
             famous.append(f'<a class="path" href="{url_of[d.deal_id]}"><span class="who">{y} &middot; {esc(d.team)}</span><h3>{esc(p)}</h3>'
                           f'<p>{esc(why)}. {chip(d.verdict)}</p></a>')
     ny = next_year or latest + 1
+    import updates as UP
+    ex = find_deal(graded, url_of, "Dak Prescott", 2024)
+    first = int(graded.year_signed.min())
+    whats_new = UP.section({"graded_from": first, "ny": ny, "has_history": first < 2022,
+                            "has_team_now": "team_now" in graded.columns,
+                            "deal": url_of[ex.deal_id] if ex is not None and ex.deal_id in url_of else "/positions/"})
     body = f"""<div class="hero">
 <p class="kicker">Football contracts, graded from both sides of the table</p>
 <h1>Every contract has two sides.</h1>
-<p class="lede">A deal that's great for the team is usually a bad one for the player. Fair Catch grades {len(graded):,} veteran contracts signed since {int(graded.year_signed.min())} twice, once for the player and once for the team, against what comparable players actually signed. It prices next year's free agents before they sign, and shows each team what its money is buying in wins.</p>
-</div>
-<h2>Where to start</h2>
-<div class="paths">
-  <a class="path" href="/guide/"><span class="who">New here?</span><h3>Start here</h3><p>A three-minute guide: how to read a grade, what WAR means, and the words agents use.</p></a>
-  <a class="path" href="/free-agents/"><span class="who">Following free agency?</span><h3>The {ny} class, priced</h3><p>What each free agent should get, from his team, on the open market, or on the franchise tag.</p></a>
-  <a class="path" href="/teams/"><span class="who">Rooting for a team?</span><h3>Your team's books</h3><p>How the roster is built, its wins above replacement, and who to keep, cut or tag.</p></a>
-  <a class="path" href="/agents/"><span class="who">Representing a player?</span><h3>Agent tools</h3><p>Market watch, a printable negotiation brief for every free agent, extension timing and the CBA terms that matter.</p></a>
-  <a class="path" href="/methods/"><span class="who">Know the cap cold?</span><h3>How it works</h3><p>The full method, every number behind it, and how well it has priced past deals.</p></a>
+<p class="lede">A deal that's great for the team is usually a bad one for the player. Fair Catch grades {len(graded):,} veteran contracts signed since {int(graded.year_signed.min())} twice, once for the player and once for the team, against what comparable players actually signed.</p>
+<div class="hero-acts"><button type="button" class="hero-find" data-find>{_svg("search")}<span>Look up a player, team or term</span><kbd>/</kbd></button>
+<a class="button" href="/free-agents/">The {ny} free agents, priced</a></div>
 </div>
 {recent_deals(graded, url_of)}
+{whats_new}
+<div class="sec-head"><h2>Pick your team</h2><a href="/teams/">All 32, ranked &rarr;</a></div>
+<div class="team-grid-home">{teams}</div>
+<h2>Where to start</h2>
+<div class="starts">
+  <a href="/guide/"><span class="who">New here?</span><b>Start here</b><span>How to read a grade in three minutes.</span></a>
+  <a href="/free-agents/"><span class="who">Following free agency?</span><b>The {ny} class</b><span>What each free agent should get.</span></a>
+  <a href="/builder/"><span class="who">Got a deal in mind?</span><b>Build a deal</b><span>Price any player from his comps.</span></a>
+  <a href="/agents/"><span class="who">Representing a player?</span><b>Agent tools</b><span>Briefs, timing and CBA terms.</span></a>
+  <a href="/methods/"><span class="who">Know the cap cold?</span><b>How it works</b><span>The full method and its track record.</span></a>
+</div>
 <h2>Try a famous deal</h2>
 <div class="paths">{''.join(famous)}</div>
 <section class="panel reveal"><h2>How to read a grade, in three steps</h2>
@@ -789,8 +806,6 @@ def home(graded, url_of, summary=None, next_year=None):
 </div>
 <h2>Every contract, by position</h2>
 <div class="pos-grid">{poslinks}</div>
-<h2>Every team</h2>
-<div class="team-pick">{teams}</div>
 <p class="opinion">Grades are opinion and analysis, judged at signing. Deals of $5M a year and up are shown in the lists above.</p>"""
     return layout(SITE_NAME, body, active="/")
 
@@ -825,7 +840,7 @@ def guide_page(graded, url_of, meta):
 <section class="panel"><h2>Reading a free agent page</h2>
 <p>Each <a href="/free-agents/">free agent</a> gets prices before he signs: what a fair deal looks like to re-sign with his team, on the open market, and on the franchise tag. Each price comes as zones, from a steal for the team to an overpay, with a <strong>smart deal</strong> (the model's target for the team) and a <strong>strong ask</strong> (the model's opening number for his side). Both are starting points from comparable deals, not advice: they can't see medicals, scheme, cap plans or what either side wants most.</p></section>
 <section class="panel"><h2>Reading a team page</h2>
-<p>Four tabs: <strong>Overview</strong> (the team's direction and its wins above replacement), <strong>Roster &amp; cap</strong> (where the money goes, and how that compares with teams that reached the final four), <strong>Offseason</strong> (cut or keep, and their own free agents with tag prices) and <strong>History</strong> (results and their best and worst deals). Pick an earlier season at the top to see how that roster was built.</p></section>
+<p>Five tabs: <strong>Overview</strong> (the team's direction and its wins above replacement), <strong>Roster &amp; cap</strong> (where the money goes, and how that compares with teams that reached the final four), <strong>Free agents</strong> (who's up in the next three classes, with fair prices and tag costs), <strong>Offseason</strong> (cut or keep) and <strong>History</strong> (results and their best and worst deals). Pick an earlier season at the top to see how that roster was built.</p></section>
 <section class="panel no-gloss" id="glossary"><h2>Words you'll see</h2><p class="small">Every term, A to Z, is in the <a href="/glossary/">glossary</a>.</p>
 <dl class="glossary">
 <dt id="apy">APY</dt><dd>Average per year: the total value divided by the years. Fair Catch compares APY as a share of the salary cap, so a 2019 deal and a 2026 deal are on the same scale.</dd>
