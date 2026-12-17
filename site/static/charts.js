@@ -1,6 +1,6 @@
 // Fair Catch charts: hover tooltips, count-ups and entrance motion.
 (function () {
-  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || document.documentElement.classList.contains("calm");
   var tip = document.getElementById("tip");
 
   // ---- tooltips: any element with data-tip. Lines split on "|".
