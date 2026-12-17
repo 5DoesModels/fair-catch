@@ -44,7 +44,7 @@
       var k = Math.min(1, (t - t0) / dur);
       var v = end * (1 - Math.pow(1 - k, 3));
       el.textContent = fmt === "pct" ? Math.round(v) + "%" : fmt === "money" ? "$" + v.toFixed(1) + "M" : Math.round(v).toLocaleString("en-US");
-      if (k < 1) requestAnimationFrame(step); else if (fmt === "money") el.textContent = el.getAttribute("data-final");
+      if (k < 1) requestAnimationFrame(step); else if (el.hasAttribute("data-final")) el.textContent = el.getAttribute("data-final");
     }
     requestAnimationFrame(step);
   }

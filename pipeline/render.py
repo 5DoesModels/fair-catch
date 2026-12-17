@@ -61,6 +61,30 @@ POSITIONS = [
     ("LS", "Long snapper"),
 ]
 POS_NAME = dict(POSITIONS)
+# One player at the position, for sentences: "for an edge rusher", "for an interior defensive lineman".
+POS_PERSON = {"IDL": "interior defensive lineman"}
+
+
+def a_pos(pos):
+    """'a quarterback', 'an edge rusher', 'an interior defensive lineman'."""
+    noun = POS_PERSON.get(pos, POS_NAME.get(pos, pos).lower())
+    return ("an " if noun[:1] in "aeiou" else "a ") + noun
+
+
+def a_grade(g):
+    """Article for a letter grade: 'an A', 'an F', 'a B+'."""
+    return ("an " if str(g)[:1] in "AEF" else "a ") + str(g)
+
+
+SUFFIXES = {"jr", "jr.", "sr", "sr.", "ii", "iii", "iv", "v"}
+
+
+def surname(name):
+    """Last name without Jr., Sr., II and the like: 'Darrell Baker Jr.' -> 'Baker'."""
+    parts = str(name).split()
+    while len(parts) > 1 and parts[-1].lower().rstrip(",") in SUFFIXES:
+        parts = parts[:-1]
+    return parts[-1].rstrip(",") if parts else str(name)
 GOOD = {"BARGAIN"}
 
 VERDICT_LINE = {
@@ -145,7 +169,7 @@ def layout(title, body, active="", description=""):
         return active == h
     groups, sheet = [], []
     for i, (label, items) in enumerate(NAV):
-        on = any(is_on(h) for h, _, _ in items)
+        on = any(is_on(h) for h, _, _ in items) and not active.startswith("/teams/")
         links = "".join(f'<a href="{h}"{" aria-current=page" if is_on(h) else ""}><b>{t}</b><span>{d}</span></a>' for h, t, d in items)
         groups.append(f'<div class="dd"><button type="button" class="dd-btn{" on" if on else ""}" aria-expanded="false" aria-controls="dd-{i}">{label}</button>'
                       f'<div class="dd-panel" id="dd-{i}">{links}</div></div>')
@@ -176,7 +200,7 @@ def layout(title, body, active="", description=""):
 <header class="top" id="top">
   <div class="top-in">
     <a class="wordmark" href="/">Fair Catch<span class="dot">.</span></a>
-    <nav class="main" aria-label="Main">{''.join(groups)}</nav>
+    <nav class="main" aria-label="Main"><a class="nav-top{" on" if active.startswith("/teams/") else ""}" href="/teams/"{" aria-current=page" if active == "/teams/" else ""}>Teams</a>{''.join(groups)}</nav>
     <button type="button" class="find" id="find" aria-haspopup="dialog" aria-label="Search players, teams and terms (press /)">{_svg("search")}<span>Search players, teams, terms</span><kbd>/</kbd></button>
   </div>
   <div class="field" aria-hidden="true"><i></i><b class="ball"></b></div>
@@ -433,7 +457,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
 {VZ.production_timeline(r, table, last_season, all_pro)}
 {VZ.since_signed(r, last_season, table)}
 {VZ.war_panel(r, last_season)}
-<p class="small">What counts for a {esc(POS_NAME.get(r.position, r.position).lower())}: {esc(recipe)}, plus a bonus for All-Pro selections.</p>
+<p class="small">What counts for {esc(a_pos(r.position))}: {esc(recipe)}, plus a bonus for All-Pro selections.</p>
 </section>""" + VZ.inputs_panel(r, rec)
 
     # ---- comps
@@ -913,7 +937,17 @@ def track_record_page(bt, summary, url_of):
 
 
 # ------------------------------------------------------------------ builder
+def cap_projection(first, n=4):
+    """League years from `first` on, with an estimated cap for each: the latest
+    official cap grown at its average yearly rate since the first year on file."""
+    y0, y1 = min(V.CAP), max(V.CAP)
+    rate = (V.CAP[y1] / V.CAP[y0]) ** (1 / (y1 - y0)) - 1
+    return {y: (V.CAP[y] if y in V.CAP else V.CAP[y1] * (1 + rate) ** (y - y1)) for y in range(first, first + n)}, rate
+
+
 def builder_page(meta):
+    ny = meta["next_year"]
+    proj, rate = cap_projection(ny)
     popts = "".join(f'<option value="{p}">{esc(n)}</option>' for p, n in POSITIONS)
     body = f"""<p class="kicker">Deal builder</p>
 <h1>What should he get?</h1>
@@ -929,15 +963,15 @@ def builder_page(meta):
   <div><label for="b-role">Role on the team</label><select id="b-role"><option value="any">Any</option><option value="starter" selected>Starter</option><option value="rotation">Rotation player</option><option value="backup">Backup</option></select></div>
   <div><label for="b-len">Contract length</label><select id="b-len"><option value="0" selected>Any length</option><option value="1">1 year</option><option value="2">2 years</option><option value="3">3 years</option><option value="4">4 years</option><option value="5">5+ years</option></select></div>
   <div><label for="b-dir">Team direction</label><select id="b-dir"><option value="contend">Contending now</option><option value="middle" selected>In the middle</option><option value="rebuild">Rebuilding</option></select></div>
-  <div><label for="b-year">Signing league year</label><select id="b-year" data-caps='{json.dumps({y: c for y, c in V.CAP.items() if y >= 2023})}'>{"".join(f'<option value="{y}"{" selected" if y == meta["next_year"] else ""}>{y}{" (cap estimated)" if y not in V.CAP else f" (cap ${V.CAP[y]:.1f}M)"}</option>' for y in range(meta["next_year"], 2022, -1))}</select></div>
-  <div><label for="b-cap">Cap that year ($M)</label><input type="number" id="b-cap" step="0.1" value="{meta['cap_guess']:.1f}"></div>
+  <div><label for="b-year">Signing league year</label><select id="b-year" data-market="{ny}" data-caps='{json.dumps({y: round(c, 1) for y, c in proj.items()})}'>{"".join(f'<option value="{y}"{" selected" if y == ny else ""}>{y} ({f"cap ${c:.1f}M" if y in V.CAP else f"est. ${c:.0f}M"})</option>' for y, c in proj.items())}</select></div>
+  <div><label for="b-cap">Cap that year ($M)</label><input type="number" id="b-cap" step="0.1" value="{proj[ny]:.1f}"></div>
   <div><button type="submit">Find the fair deal</button></div>
 </form>
 <p class="small">More tools: <a href="/tools/">rookie scale, tag or long-term, restructure and incentive calculators</a>.</p>
 <p class="small" id="b-help">Role leans the comps toward players in the same kind of role (starters are compared mostly with starters). Contract length leans them toward deals of the same length: a one-year deal pays less per year than a long one. Team direction doesn't change what's fair; it changes the smart deal: a contender should keep it short, a rebuilding team should only go long for a young player. Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
 </div>
 <div id="b-result" aria-live="polite"></div>
-<p class="small">The {meta['next_year']} cap isn't set yet. The default is the {meta['next_year'] - 1} cap of ${meta['last_cap']:.1f}M; change it if you have a projection. Player production uses seasons through {meta['last_season']}{', which is still in progress' if meta['in_progress'] else ''}.</p>
+<p class="small">Caps from {ny} on aren't set yet. Each estimate shown is the {max(V.CAP)} cap of ${meta['last_cap']:.1f}M grown {100 * rate:.1f}% a year, the cap's average yearly growth since {min(V.CAP)}; type your own if you have a better projection. The price is a share of the cap set by today's market, so a later signing year changes the dollars, not the share. Free agent pages show dollars at the {max(V.CAP)} cap, so their figures run a little lower. Player production uses seasons through {meta['last_season']}{', which is still in progress' if meta['in_progress'] else ''}.</p>
 <p class="opinion">A fair range is opinion and analysis, not a prediction.</p>
 <script src="/static/builder.js" defer></script>"""
     return layout("Deal builder", body, active="/builder/",
@@ -1282,7 +1316,7 @@ def future_page(future, meta):
             by.setdefault(x["position"], []).append(x)
         pnav = "".join(f'<a href="#c{fy}-{slug(p)}">{esc(p)} <span class="small">{len(by[p])}</span></a>' for p, _ in POSITIONS if p in by)
         top = sorted(rows, key=lambda x: -x["value"])[:10]
-        groups = "".join(f"""<details class="pos-group" id="c{fy}-{slug(p)}"><summary><h3>{esc(n)} <span class="small">{len(by[p])} players</span></h3></summary>
+        groups = "".join(f"""<details class="pos-group" id="c{fy}-{slug(p)}"><summary><h3>{esc(n)} <span class="small">{len(by[p])} player{'s' if len(by[p]) != 1 else ''}</span></h3></summary>
 <div class="table-wrap"><table>{head(fy)}<tbody>{''.join(row(x) for x in by[p])}</tbody></table></div></details>"""
                          for p, n in POSITIONS if p in by)
         secs.append(f"""<section class="panel reveal" id="class-{fy}"><h2>The {fy} class</h2>
@@ -1594,10 +1628,6 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         search.append(["Franchise tag", "Who's tagged, tag prices by position", "/free-agents/franchise-tag/"])
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
-            write(out, f"teams/{slug(t['team'])}/index.html", PX.team_page(t, T, url_of, fa_url))
-            for y in t["seasons"]:
-                if y != T["season"]:
-                    write(out, f"teams/{slug(t['team'])}/{y}/index.html", PX.team_page(t, T, url_of, fa_url, y))
             search.append([f"{t['city']} {t['team']}", "Team", f"/teams/{slug(t['team'])}/"])
     meta.setdefault("tags", {})
     import tools as TL
@@ -1635,6 +1665,13 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     import players as PL  # one search entry and one page per player (pipeline/players.py)
     search = PL.build(out, search, c, url_of, fa if contracts is not None else [],
                       lambda x: f"/free-agents/{x['slug']}/", contracts)
+    if contracts is not None:
+        # team pages last, so they can link each upcoming free agent to his player page
+        for t in T["teams"]:
+            write(out, f"teams/{slug(t['team'])}/index.html", PX.team_page(t, T, url_of, fa_url, future=future, player_url=PL.URL_BY_GSIS))
+            for y in t["seasons"]:
+                if y != T["season"]:
+                    write(out, f"teams/{slug(t['team'])}/{y}/index.html", PX.team_page(t, T, url_of, fa_url, y))
     write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     write(out, "data/builder.json", json.dumps(bd, separators=(",", ":")))
     return {"pages": len(graded) + len(POSITIONS) + 5, "url_of": url_of}
