@@ -737,6 +737,12 @@ def home(graded, url_of, summary=None, next_year=None):
             famous.append(f'<a class="path" href="{url_of[d.deal_id]}"><span class="who">{y} &middot; {esc(d.team)}</span><h3>{esc(p)}</h3>'
                           f'<p>{esc(why)}. {chip(d.verdict)}</p></a>')
     ny = next_year or latest + 1
+    import updates as UP
+    ex = find_deal(graded, url_of, "Dak Prescott", 2024)
+    first = int(graded.year_signed.min())
+    whats_new = UP.section({"graded_from": first, "ny": ny, "has_history": first < 2022,
+                            "has_team_now": "team_now" in graded.columns,
+                            "deal": url_of[ex.deal_id] if ex is not None and ex.deal_id in url_of else "/positions/"})
     body = f"""<div class="hero">
 <p class="kicker">Football contracts, graded from both sides of the table</p>
 <h1>Every contract has two sides.</h1>
@@ -745,6 +751,7 @@ def home(graded, url_of, summary=None, next_year=None):
 <a class="button" href="/free-agents/">The {ny} free agents, priced</a></div>
 </div>
 {recent_deals(graded, url_of)}
+{whats_new}
 <div class="sec-head"><h2>Pick your team</h2><a href="/teams/">All 32, ranked &rarr;</a></div>
 <div class="team-grid-home">{teams}</div>
 <h2>Where to start</h2>
