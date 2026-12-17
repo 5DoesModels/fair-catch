@@ -37,6 +37,11 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
+    ("2026-12-17", V.METHOD_VERSION, "Correction",
+     "Current teams after trades are right everywhere. Over The Cap's two-team code for a traded player (\"KC/IND\") has no fixed order, and about half the time the site read the old team as his current one: "
+     "Josh Downs showed as a Colt after his trade to the Chiefs. Team rosters, free agent pages and player pages now follow the contract to its latest team. "
+     "Two traded deals that Over The Cap lists again under the year of the trade are no longer graded as new deals (Amani Hooker's 2025 Titans extension had shown as a 2026 Bills deal; Michael Brockers's 2020 Rams deal as a 2021 Lions deal). "
+     "Newest deals are now ordered by signing dates checked against news reports."),
     ("2026-12-17", V.METHOD_VERSION, "Method",
      "Grading now goes back to deals signed in 2017, up from 2022: about 1,900 more veteran contracts. "
      "2017 is as far back as the data allows: comparable deals reach back three more league years, and each of those needs two seasons of snap counts, which start in 2012."),
@@ -690,6 +695,7 @@ def find_deal(graded, url_of, player, year):
     return g.iloc[0] if len(g) else None
 
 
+SIGNING_DATES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "signing_dates.csv")
 FIRST_SEEN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "first_seen.json")
 
 
@@ -725,11 +731,21 @@ def recent_deals(graded, url_of, n=10):
         json.dump(dict(sorted(seen.items())), open(FIRST_SEEN, "w"), indent=0)
     except OSError:
         pass
-    g = graded[graded.apy >= 2].assign(seen=[seen[d] for d in graded[graded.apy >= 2].deal_id])
+    # Signing dates checked against news reports (data/signing_dates.csv) beat
+    # the date a build first saw the deal: Over The Cap's data carries no dates.
+    signed = {}
+    try:
+        sd = pd.read_csv(SIGNING_DATES)
+        signed = {(r.player, r.team, int(r.year)): r.date for r in sd.itertuples()}
+    except (OSError, ValueError):
+        pass
+    big = graded[graded.apy >= 2]
+    dated = [signed.get((r.player, r.team, int(r.year_signed))) for r in big.itertuples()]
+    g = big.assign(seen=[d or seen[i] for d, i in zip(dated, big.deal_id)], signed=[d is not None for d in dated])
     g = g.sort_values(["seen", "apy"], ascending=False).head(n)
     rows = []
     for i, r in enumerate(g.itertuples()):
-        when = (date.fromisoformat(r.seen).strftime("%b %-d")) if not r.seen.endswith("-03-01") else f"{r.year_signed}"
+        when = (date.fromisoformat(r.seen).strftime("%b %-d")) if r.signed or not r.seen.endswith("-03-01") else f"{r.year_signed}"
         yrs = int(r.years) if pd.notna(r.years) else 1
         team = r.team + (f", now {r.team_now}" if isinstance(getattr(r, "team_now", None), str) and r.team_now != r.team else "")
         rows.append(f'<a class="deal-row" href="{url_of[r.deal_id]}" style="--i:{i}">'

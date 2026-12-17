@@ -51,8 +51,8 @@ def test_tender_moved_by_waiver_claim_is_still_a_tender():
 
 SIMMONS_HISTORY = [
     {"team": "Titans", "contract_type": "Extension", "year_signed": 2023.0, "yrs": 4.0, "apy": 23.5},
-    {"team": "Titans", "contract_type": "Extension", "year_signed": 2026.0, "yrs": 3.0, "apy": 35.276},
-    {"team": "Bears", "contract_type": "Extension", "year_signed": 2026.0, "yrs": 3.0, "apy": 35.276},
+    {"team": "Titans", "contract_type": "Extension", "status": "Traded", "year_signed": 2026.0, "yrs": 3.0, "apy": 35.276},
+    {"team": "Bears", "contract_type": "Extension", "status": "Active", "year_signed": 2026.0, "yrs": 3.0, "apy": 35.276},
 ]
 
 
@@ -71,3 +71,13 @@ def test_second_listing_after_trade_maps_to_signing_team():
             {"team": "Bengals", "contract_type": "Extension", "year_signed": 2026.0, "yrs": 1.0, "apy": 28.0}]
     assert V.deal_key(7808, 2023, "Bengals", row("Bengals", 2023, 22.5, 4.0, False, hist)) == "7808-2023-giants"
     assert V.deal_key(7808, 2026, "Bengals", row("Bengals", 2026, 28.0, 1.0, True, hist)) == "7808-2026-bengals"
+
+
+def test_deal_carried_to_the_trade_year_is_not_a_new_deal():
+    # Amani Hooker's 2025 Titans extension, listed again as a 2026 Bills deal after his trade
+    hist = [{"team": "Titans", "contract_type": "Extension", "status": "Traded", "year_signed": 2025.0, "yrs": 3.0, "apy": 13.5},
+            {"team": "Bills", "contract_type": "Extension", "status": "Active", "year_signed": 2026.0, "yrs": 3.0, "apy": 13.5}]
+    bills = row("Bills", 2026, 13.5, 3.0, True, hist)
+    assert V.signing_year(bills) == 2025
+    assert V.team_now(row("Titans", 2025, 13.5, 3.0, False, hist)) == "Bills"
+

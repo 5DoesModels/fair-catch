@@ -30,6 +30,8 @@ def analyse(cache):
     # are the same man, and he is better known by his full first name.
     contracts["player"] = (contracts.player.str.replace(r",\s*(Jr\.|Sr\.|II|III|IV)$", r" \1", regex=True)
                            .replace(NAME_FIX))
+    # Two-team codes after a trade: current team last ("IND/KC" for Josh Downs).
+    contracts["team"] = contracts.apply(valuation.current_last, axis=1)
     contracts = valuation.drop_superseded(contracts)
     players = pd.read_parquet(os.path.join(cache, "players.parquet"))
     seasons = range(fetch.FIRST_SEASON, fetch.LAST_SEASON + 1)

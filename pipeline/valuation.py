@@ -42,7 +42,7 @@ def is_tender_amount(year, apy):
     return any(abs((apy or 0) - a) < 0.006 for a in RFA_TENDERS.get(int(year), ()))
 
 
-METHOD_VERSION = "2026.12.3"  # bump when a change moves prices or grades; log it in render.CHANGES
+METHOD_VERSION = "2026.12.4"  # bump when a change moves prices or grades; log it in render.CHANGES
 GRADED_FROM = 2017  # snap counts start in 2012, so 2017 is the first year whose comps (2014 on) have two full seasons of production
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
@@ -172,25 +172,83 @@ def _team_name(t):
     return TEAM_RENAMES.get(t, t) if isinstance(t, str) else t
 
 
-def signing_team(row):
+MOVED = ("Traded", "Claimed")  # the contract goes with him to the new team
+
+
+def _hist(row):
     hist = row.contract_history
     if hist is None or len(hist) == 0:
+        return []
+    return sorted([c for c in hist if c["year_signed"]], key=lambda c: c["year_signed"])
+
+
+def _same(h, row):
+    return [i for i, c in enumerate(h) if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01]
+
+
+def signing_team(row):
+    """The team that signed this deal. A traded player's deal is listed once
+    per team; the first listing is the team that signed it (Over The Cap's
+    statuses on those listings aren't reliable enough to go by)."""
+    h = _hist(row)
+    same = _same(h, row)
+    return _team_name(h[same[0]]["team"]) if same else None
+
+
+def signing_year(row):
+    """The year the deal was signed. A trade can list the same contract again
+    under the year of the trade (Amani Hooker's 2025 Titans deal shows up as a
+    2026 Bills deal): follow that back to the original."""
+    h = _hist(row)
+    same = _same(h, row)
+    if not same:
         return None
-    for c in sorted(hist, key=lambda c: (c["year_signed"] or 0)):
-        if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01:
-            return _team_name(c["team"])
-    return None
+    i = same[0]
+    while (i > 0 and h[i - 1].get("status") in MOVED and h[i - 1]["year_signed"] < h[i]["year_signed"]
+           and abs((h[i - 1]["apy"] or 0) - (h[i]["apy"] or 0)) < 0.01 and h[i - 1]["team"] != h[i]["team"]):
+        i -= 1
+    return int(h[i]["year_signed"])
 
 
 def team_now(row):
-    """Where a traded player's deal lives now: Over The Cap lists the deal
-    again under each team it moved to, last one last. None if never traded."""
-    hist = row.contract_history
-    if hist is None or len(hist) == 0:
+    """Where a traded or claimed player's deal lives now: its last listing,
+    including one carried into a later year. None if it never moved."""
+    h = _hist(row)
+    same = _same(h, row)
+    if not same:
         return None
-    same = [c for c in sorted(hist, key=lambda c: (c["year_signed"] or 0))
-            if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01]
-    return _team_name(same[-1]["team"]) if len(same) > 1 else None
+    i = same[-1]
+    while (i + 1 < len(h) and h[i].get("status") in MOVED and h[i + 1]["year_signed"] > h[i]["year_signed"]
+           and abs((h[i + 1]["apy"] or 0) - (h[i]["apy"] or 0)) < 0.01 and h[i + 1]["team"] != h[i]["team"]):
+        i += 1
+    return _team_name(h[i]["team"]) if i != same[0] else None
+
+
+NAME_TO_CODE = None
+
+
+def current_last(row):
+    """Over The Cap's two-team code ("KC/IND") has no fixed order. Put the
+    team the deal lives with now last, so code.split("/")[-1] is his current
+    team everywhere. The contract history lists a traded deal once per team,
+    oldest first; the last listing is where it is now."""
+    global NAME_TO_CODE
+    t = row.team
+    if not isinstance(t, str) or "/" not in t:
+        return t
+    now = team_now(row)
+    if now is None:
+        return t
+    if NAME_TO_CODE is None:
+        import teams as TM
+        NAME_TO_CODE = {}
+        for code, name in TM.ABBR.items():
+            NAME_TO_CODE.setdefault(name, set()).add(code)
+    parts = t.split("/")
+    cur = [p for p in parts if p in NAME_TO_CODE.get(now, ())]
+    if len(cur) != 1:
+        return t
+    return "/".join([p for p in parts if p != cur[0]] + cur)
 
 
 def deal_key(otc_id, year, team, row=None):
@@ -360,6 +418,12 @@ def drop_superseded(contracts):
     """Remove rows that were never signed contracts: tender and tag amounts
     another deal replaced. They'd otherwise show as deals for the wrong team."""
     sup = contracts.apply(lambda r: classify(r)[1] == "superseded", axis=1)
+    # The same contract listed again under the year it was traded (Amani
+    # Hooker's 2025 Titans deal as a "2026 Bills deal"): not a new deal.
+    def carried(r):
+        y = signing_year(r)
+        return y is not None and y != r.year_signed
+    sup |= contracts.apply(carried, axis=1)
     return contracts[~sup].copy()
 
 

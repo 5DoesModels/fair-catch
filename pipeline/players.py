@@ -43,6 +43,9 @@ def build(out, search, c, url_of, fa, fa_url, contracts):
 
     rows_by_id = {r.deal_id: r for r in c.itertuples()}
     # traded players carry a two-team code ("NE/PHI"): show the team that signed the deal
+    import teams as TM
+    # where the deal lives now: build.analyse puts the current team last in a two-team code
+    k["now"] = [TM.ABBR.get(str(t).split("/")[-1], str(t).split("/")[-1]) if "/" in str(t) else t for t in k.team]
     graded_team = dict(zip(c.deal_id, c.team))
     k["team"] = [graded_team.get(d) or (V.signing_team(r) if "/" in str(r.team) else None) or r.team
                  for d, r in zip(k.deal_id, k.itertuples())]
@@ -71,8 +74,8 @@ def build(out, search, c, url_of, fa, fa_url, contracts):
         used.add(sl)
         n_graded = int(g.is_graded.sum())
         x = fa_by_otc.get(o)
-        R.write(out, f"players/{sl}/index.html", page(name, pos, g, rows_by_id, url_of, x, fa_url))
-        label = f"{pos} · {top.team}"
+        R.write(out, f"players/{sl}/index.html", page(name, pos, g, rows_by_id, url_of, x, fa_url, now=top.now if top.is_active == True else None))
+        label = f"{pos} · {top.now}"
         label += f" · {n_graded} graded deal{'s' if n_graded != 1 else ''}" if n_graded else " · not graded yet"
         if x:
             label += " · free agent next"
@@ -103,7 +106,7 @@ def _tab(r, rows_by_id, url_of):
     return terms + f"<p class='small'>{R.esc(note)}</p>"
 
 
-def page(name, pos, g, rows_by_id, url_of, fa_x, fa_url):
+def page(name, pos, g, rows_by_id, url_of, fa_x, fa_url, now=None):
     import render as R
 
     items = []
@@ -122,7 +125,7 @@ three ways: re-signing with his team, the open market, and the franchise tag.</p
     n = len(g)
     body = f"""<p class="kicker">{R.esc(R.POS_NAME.get(pos, pos))} &middot; player</p>
 <h1>{R.esc(name)}</h1>
-<p class="lede">{n} contract{'s' if n != 1 else ''} on file ({R.esc(', '.join(teams))}). Each one is graded on its own, as of the day it was signed.</p>
+<p class="lede">{f"Now with the {R.esc(now)}. " if isinstance(now, str) else ""}{n} contract{'s' if n != 1 else ''} on file ({R.esc(', '.join(teams))}). Each one is graded on its own, as of the day it was signed.</p>
 {tabs}
 <section class="panel"><h2>Price him now</h2>
 <p>The deal builder fills in his age and production and finds the comparable deals behind a fair price.</p>
