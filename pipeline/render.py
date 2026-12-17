@@ -702,8 +702,9 @@ def recent_deals(graded, url_of, n=8):
     for i, r in enumerate(g.itertuples()):
         when = ("Added " + date.fromisoformat(r.seen).strftime("%b %-d")) if not r.seen.endswith("-03-01") else f"{r.year_signed} league year"
         yrs = int(r.years) if pd.notna(r.years) else 1
+        team = r.team + (f", now {r.team_now}" if isinstance(getattr(r, "team_now", None), str) and r.team_now != r.team else "")
         cards.append(f'<a class="deal-tile" href="{url_of[r.deal_id]}" style="--i:{i}">'
-                     f'<span class="who">{esc(when)} &middot; {esc(r.team)}</span>'
+                     f'<span class="who">{esc(when)} &middot; {esc(team)}</span>'
                      f'<h3>{esc(r.player)}</h3><p class="small">{esc(r.position)} &middot; {money(r.apy)} a year &middot; {yrs} yr{"s" if yrs != 1 else ""}</p>'
                      f'<span class="tile-grades"><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span><span class="small">player</span>'
                      f'<span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span><span class="small">team</span></span>'
