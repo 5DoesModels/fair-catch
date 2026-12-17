@@ -93,7 +93,7 @@ def layout(title, body, active="", description=""):
         active = "/methods/"
     links = "".join(
         f'<a href="{h}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t in nav)
-    desc = esc(description or "Two grades for every veteran football contract: one for the player, one for the team.")
+    desc = esc(description or "Two grades for veteran NFL contracts: one for the player, one for the team.")
     full = f"{esc(title)} | {SITE_NAME}" if title != SITE_NAME else SITE_NAME
     return f"""<!doctype html>
 <html lang="en">
@@ -190,7 +190,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
   <div><h1>{esc(r.player)}</h1><p class="lede">{esc(r.team)}. {esc(VERDICT_LINE[r.verdict])}</p></div>
   {stamps(r)}
 </div>
-<p class="opinion">Grades are opinion and analysis, judged at signing.</p>
+<p class="opinion">Grades are opinion and analysis, judged at signing. The verdict compares the price with Fair Catch's estimate from comparable deals; it isn't a judgment of how good the player is.</p>
 {'<p class="note"><strong>Read line grades with care.</strong> No public stat separates a good offensive lineman from a great one, so his production number mostly measures how much he played. A record-setting lineman deal will usually grade as pricey here.</p>' if r.position in ("LT", "LG", "C", "RG", "RT") else ''}
 {('<p class="note"><strong>A big gap.</strong> He signed for ' + ('more than double' if r.money_ratio > 1 else 'less than half') + ' the fair middle. Gaps this large usually mean teams saw something the numbers can\'t yet: a breakout season the market believed in, a scheme fit, or a medical worry. The grade says the price was far from comparable deals, not that the team was wrong.</p>') if (r.money_ratio >= 2 or r.money_ratio <= 0.5) else ''}
 {'<p class="note"><strong>Details still coming.</strong> This deal is new, and its guarantees aren\'t reported yet. Until they are, the grade judges the money only.</p>' if getattr(r, "details_pending", False) else ''}
@@ -463,7 +463,7 @@ def home(graded, url_of, summary=None, next_year=None):
 <div class="paths">{''.join(famous)}</div>
 <section class="panel reveal"><h2>How to read a grade, in three steps</h2>
 <div class="how">
-  <div><b>1. The verdict</b>Who got the better price on signing day. {chip("PLAYER-FRIENDLY")} means the player got more than comparable players; {chip("TEAM-FRIENDLY")} means the team paid less. {chip("FAIR")} is market money.</div>
+  <div><b>1. The verdict</b>Who got the better price on signing day. {chip("PLAYER-FRIENDLY")} means the player got more than comparable players; {chip("TEAM-FRIENDLY")} means the team paid less. {chip("FAIR")} is market money. It's about the price against Fair Catch's estimate from comparable deals, not how good the player is.</div>
   <div><b>2. Two stamps</b>A letter grade, A+ to F, for each side: <span class="stamp sm"><span class="grade">B+</span></span> for the player, <span class="stamp sm team"><span class="grade">C</span></span> for the team. Money counts most; guarantees, cash timing and length count too.</div>
   <div><b>3. Wins</b>Each deal shows the wins above replacement (WAR) it pays for, and how many the player has actually given since he signed.</div>
 </div>
@@ -494,7 +494,8 @@ def guide_page(graded, url_of, meta):
     ex_link = f'<a href="{url_of[ex.deal_id]}">Dak Prescott\'s 2024 deal</a>' if ex is not None else "any deal page"
     body = f"""<p class="kicker">Start here</p>
 <h1>How to use Fair Catch</h1>
-<p class="lede">Fair Catch answers one question about every veteran football contract: was it a fair deal, and for whom? Here's how to read it in a few minutes.</p>
+<p class="lede">Fair Catch answers one question about veteran NFL contracts signed since {V.GRADED_FROM}: was it a fair deal, and for whom? Here's how to read it in a few minutes.</p>
+<p class="small">What's graded: rookie extensions, free agent signings and re-signings. Rookie-scale deals, franchise and transition tags, restricted free agent tenders and deals near the veteran minimum aren't, because there's nothing negotiated to grade. <a href="/methods/#scope">Full rules</a>.</p>
 <section class="panel"><h2>Three ways in</h2>
 <ol class="steps">
 <li><strong>Look up a player.</strong> Type a name in the search box at the top. Every graded deal has its own page; every upcoming free agent has a projection.</li>
@@ -529,7 +530,7 @@ def guide_page(graded, url_of, meta):
 <dt id="comps">Comps</dt><dd>Comparable deals: same position, similar age and production, same kind of deal, signed in the last four league years. Closer comps count more.</dd>
 <dt id="war">WAR (wins above replacement)</dt><dd>How many wins a player added over a fill-in a team could sign for the minimum. Football has no box score for a guard's wins, so Fair Catch puts every position on one scale using the market: what teams pay for each level of production at each position. A team of fill-ins wins about 3 games in 17, so the whole league's WAR adds up to about 176 a season. In {full} a win above replacement cost about {money(price)}; the top player was worth about {lead[0][0]:.1f} WAR. Most good starters are worth 0.3 to 1 WAR; top quarterbacks 1.5 to 2. Because it's built from pay, it shows positions the way the market values them.</dd>
 <dt id="scarcity">Scarcity premium</dt><dd>The best few free agents at a position sign for more than comparable deals suggest, because every team with cap space bids on them. Fair Catch measures it on past classes and adds it to their open-market price.</dd>
-<dt id="verdicts">The verdicts</dt><dd>{chip("BARGAIN")} far under the market price, {chip("TEAM-FRIENDLY")} priced in the team's favor, {chip("FAIR")} market money, {chip("PLAYER-FRIENDLY")} priced in the player's favor, {chip("OVERPAID")} far over the market price. Verdicts judge the price on signing day, not how the player turned out; the <a href="/track-record/">track record</a> shows how each deal held up.</dd>
+<dt id="verdicts">The verdicts</dt><dd>{chip("BARGAIN")} far under the market price, {chip("TEAM-FRIENDLY")} priced in the team's favor, {chip("FAIR")} market money, {chip("PLAYER-FRIENDLY")} priced in the player's favor, {chip("OVERPAID")} far over the market price. Verdicts compare the price with Fair Catch's estimate from comparable deals on signing day. They aren't a judgment of how good the player is, or of how he turned out; the <a href="/track-record/">track record</a> shows how each deal held up.</dd>
 <dt id="grades">Letter grades</dt><dd>A+ to F for each side. The money counts most; the guarantee, how fast the cash comes and the length move it up or down.</dd>
 </dl></section>
 <p>Want every number behind it? Read <a href="/methods/">How it works</a>, the <a href="/track-record/">track record</a>, and the <a href="/cba/">contract terms from the CBA</a>.</p>
@@ -538,16 +539,18 @@ def guide_page(graded, url_of, meta):
 
 
 def home_kpis(graded, summary):
-    items = [(len(graded), "int", f"{len(graded):,}", "veteran contracts graded"),
+    items = [(len(graded), "int", f"{len(graded):,}", f"veteran contracts graded, signed {int(graded.year_signed.min())} on"),
              (graded.position.nunique(), "int", str(graded.position.nunique()), "positions, QB to long snapper")]
     if summary:
         pr = summary["price"]
         items += [(round(pr["median_abs_err"] * 100), "pct", f"{pr['median_abs_err'] * 100:.0f}%",
-                   f"typical miss pricing {pr['n']:,} deals before they signed"),
+                   f"typical miss pricing {pr['n']:,} deals signed 2019 on, before they signed"),
                   (round(pr["baseline_median_abs_err"] * 100), "pct", f"{pr['baseline_median_abs_err'] * 100:.0f}%",
                    "typical miss using the position average")]
     k = VZ.kpis(items)
-    more = '<p class="small"><a href="/track-record/">See the track record</a>: every call tested against what happened next.</p>' if summary else ""
+    more = ('<p class="small">Typical miss: half of the deals signed within this much of Fair Catch\'s fair middle (as a share of the cap), and half missed by more. '
+            'The test reprices each deal using only contracts from earlier league years, but the method\'s settings were chosen on these same deals. '
+            '<a href="/track-record/#definitions">How it\'s measured</a> and every call against what happened next.</p>') if summary else ""
     return k + more
 
 
@@ -570,6 +573,18 @@ def _honest_line(pr):
         bits.append(f"Against a tougher yardstick, his own last contract as a share of the cap, Fair Catch missed by {pr['prior_ours'] * 100:.0f}% and the last contract by {pr['prior_base'] * 100:.0f}% (the {pr['prior_n']:,} deals where he had one).")
     return ("<p class=\"small\"><strong>A fair warning about these numbers.</strong> Fair Catch's settings were picked by testing on these same deals, which flatters the result a little. "
             + " ".join(bits) + "</p>") if bits else ""
+
+
+def _definitions(pr):
+    return f"""<details class="defs" id="definitions"><summary>What these numbers mean</summary>
+<dl class="glossary">
+<dt>The sample</dt><dd>{pr['n']:,} veteran deals signed from 2019 on that Fair Catch would grade (no rookie-scale deals, tags, tenders or near-minimum deals). Each is priced using only contracts from earlier league years. The grades on contract pages cover a smaller set, deals signed from {V.GRADED_FROM} on, and can use comps from the same league year.</dd>
+<dt>Miss</dt><dd>How far what he signed for (APY as a share of that year's cap) landed from Fair Catch's fair middle, measured as a ratio so that signing for double and for half count as the same size of miss. Example: a fair middle of 5% of the cap and a deal at 6% is a 20% miss; a deal at 4.17% is also a 20% miss.</dd>
+<dt>Typical miss</dt><dd>The median miss: half of the deals landed closer than this, half further away.</dd>
+<dt>Called within 20%</dt><dd>The share of deals that signed between the fair middle divided by 1.2 and the fair middle times 1.2.</dd>
+<dt>Position average</dt><dd>The simple alternative Fair Catch is tested against: the median deal at his position over the four previous league years, as a share of the cap. Same sample, same measures.</dd>
+<dt>Earned</dt><dd>What he was paid under the deal as a share of its listed total, from Over The Cap. It can top 100% when incentives paid out, or when the listed total counts only an extension's new money while the pay counts every year he played under it.</dd>
+</dl></details>"""
 
 
 def track_record_page(bt, summary, url_of):
@@ -604,6 +619,7 @@ def track_record_page(bt, summary, url_of):
 <h1>Does the formula work?</h1>
 <p class="lede">The fairest test: price every deal using only the contracts signed in earlier league years, as if Fair Catch had been around the day he signed. Then compare that call with what he actually got, and with what happened next.</p>
 {kp}
+{_definitions(pr)}
 {_honest_line(pr)}
 <section class="panel reveal">
 <h2>The call against the deal</h2>
@@ -631,7 +647,7 @@ def track_record_page(bt, summary, url_of):
 <th data-sort="text">Player</th><th class="num" data-sort="num">Signed</th><th class="num" data-sort="num">APY</th><th class="num" data-sort="num">Fair (% cap)</th><th data-sort="num">Verdict</th>
 <th class="num" data-sort="num">Prod. before</th><th class="num" data-sort="num">Prod. after</th><th data-sort="text">Status</th><th class="num" data-sort="num">Earned</th></tr></thead>
 <tbody>{''.join(prow)}</tbody></table></div>
-<p class="small">Production after: per-game production in the first two seasons of the deal, weighted by games played (0 if he didn't play). Status and money earned from Over The Cap. Grades shown here use only earlier deals as comps, so they can differ slightly from the grade on the contract page, which uses comps from the same league year too.</p>
+<p class="small">Production after: per-game production in the first two seasons of the deal, weighted by games played (0 if he didn't play). Status and money earned from Over The Cap; Earned is pay received as a share of the deal's listed total, and can top 100% (see <a href="#definitions">what these numbers mean</a>). Grades shown here use only earlier deals as comps, so they can differ slightly from the grade on the contract page, which uses comps from the same league year too.</p>
 </section>
 <p class="opinion">Grades and fair prices are opinion and analysis.</p>
 <script src="/static/board.js" defer></script>"""
@@ -684,10 +700,10 @@ def methods_page(meta, growth):
 <h1>How Fair Catch grades a contract</h1>
 <div class="prose">
 <p class="lede">Every number on this site comes from the steps below. Nothing is adjusted by hand after the fact. If a grade looks wrong, the fix goes into the method, and the method changes for every deal.</p>
-<p>Each grade judges the deal against the market around the time it was signed: the deals signed that league year and the few before it.</p>
+<p>Each grade judges the deal against the market around the time it was signed: the deals signed that league year and the few before it. The contract data has the league year of each deal but not the day it was signed, so a grade can lean on a deal from the same league year that was signed a few weeks or months later. It's a comparison with that year's market, not a call made the morning he signed. The <a href="/track-record/">track record</a> is the strict test: there, every deal is priced using only contracts from earlier league years.</p>
 
-<h2>1. Which deals are graded</h2>
-<p>Veteran contracts signed from {V.GRADED_FROM} on: rookie extensions, free agent signings and re-signings. These aren't graded: rookie-scale contracts (set by the CBA), franchise and transition tags, restricted free agent tenders, and deals within 10% of the veteran minimum, because there's nothing negotiated to grade.</p>
+<h2 id="scope">1. Which deals are graded</h2>
+<p>Veteran contracts signed from {V.GRADED_FROM} on: rookie extensions, free agent signings and re-signings. These aren't graded: rookie-scale contracts (set by the CBA), franchise and transition tags, restricted free agent tenders, and deals within 10% of the veteran minimum, because there's nothing negotiated to grade. A restricted free agent who signs another team's offer sheet, and isn't matched, signed a real negotiated deal, so that one is graded.</p>
 
 <h2>2. Scale to the cap</h2>
 <p>Every deal is measured as APY (average per year) divided by the league salary cap in the year it was signed. A $30M deal in 2022 (cap $208.2M) is a bigger share than a $30M deal in 2026 (cap $301.2M).</p>

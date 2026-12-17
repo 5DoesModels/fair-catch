@@ -25,6 +25,22 @@ CAP = {2014: 133.0, 2015: 143.28, 2016: 155.27, 2017: 167.0, 2018: 177.2, 2019: 
 VET_MIN_7 = {2018: 1.015, 2019: 1.03, 2020: 1.05, 2021: 1.075, 2022: 1.12,
              2023: 1.165, 2024: 1.21, 2025: 1.255, 2026: 1.30}
 
+# Restricted free agent tender amounts, $ millions (right of first refusal,
+# original round, second round, first round). A one-year RFA row at one of
+# these amounts is the tender itself, even when a waiver claim or trade moved
+# it to another team. (A tender can also be 110% of last year's salary; those
+# stay with the tendering team, which the same-team rule below catches.)
+RFA_TENDERS = {2017: (1.797, 2.746, 3.910), 2018: (1.907, 2.914, 4.149), 2019: (2.025, 3.095, 4.407),
+               2020: (2.133, 3.259, 4.641), 2021: (2.133, 2.183, 3.384, 4.766),
+               2022: (2.433, 2.540, 3.986, 5.562), 2023: (2.627, 2.743, 4.304, 6.005),
+               2024: (2.985, 3.116, 4.758, 6.665), 2025: (3.263, 3.406, 5.346, 7.458),
+               2026: (3.520, 3.676, 5.767, 8.046)}
+
+
+def is_tender_amount(year, apy):
+    return any(abs((apy or 0) - a) < 0.006 for a in RFA_TENDERS.get(int(year), ()))
+
+
 GRADED_FROM = 2022
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
@@ -177,6 +193,14 @@ def classify(row):
         if c["year_signed"] == row.year_signed and abs((c["apy"] or 0) - row.apy) < 0.01:
             idx = i
             break
+    if idx is None and not row.is_active and (row.years or 1) <= 1:
+        # A one-year row Over The Cap keeps outside his contract history, with
+        # no current deal behind it: a tender or tag amount that another
+        # contract replaced (the Bills' tender on Van Demark after the Vikings
+        # signed him to an offer sheet), never a signed deal of its own.
+        if (is_tender_amount(row.year_signed, row.apy)
+                or any(h["year_signed"] == row.year_signed for h in hist)):
+            return "SUPERSEDED", "superseded", None
     if idx is None:
         # A brand-new deal Over The Cap hasn't added to his history yet: read
         # it from the last deal he was on.
@@ -209,7 +233,15 @@ def classify(row):
             and prev["year_signed"] and int(row.year_signed) == int(prev["year_signed"]) + 4):
         return otc, "option", prev_team
     if otc == "RFA" and row.years <= 1:
-        return otc, "tender", prev_team
+        # A one-year RFA deal with the team that held his rights is the tender.
+        # With a new team it's an offer sheet the old team declined to match,
+        # or a signing after he wasn't tendered: a real negotiated contract
+        # (Ryan Van Demark's 2026 Vikings deal). A tender amount that moved
+        # with a waiver claim or trade is still the tender.
+        if (prev_team is None or _team_name(prev_team) == signing_team
+                or is_tender_amount(row.year_signed, row.apy)):
+            return otc, "tender", prev_team
+        return otc, "free_agent", prev_team
     if otc == "Extension":
         if prev and prev["contract_type"] in ("Drafted", "UDFA"):
             return otc, "rookie_ext", prev_team
@@ -299,11 +331,19 @@ def prior_signal(row):
     return (h["apy"] or 0) / cap * 100, row.year_signed - y
 
 
+def drop_superseded(contracts):
+    """Remove rows that were never signed contracts: tender and tag amounts
+    another deal replaced. They'd otherwise show as deals for the wrong team."""
+    sup = contracts.apply(lambda r: classify(r)[1] == "superseded", axis=1)
+    return contracts[~sup].copy()
+
+
 def prepare(contracts, players, prod):
     c = contracts.copy()
     c = c[c.year_signed >= BACKTEST_FROM - COMP_YEARS].copy()
     cls = c.apply(classify, axis=1, result_type="expand")
     c["otc_type"], c["deal_type"], c["prev_team"] = cls[0], cls[1], cls[2]
+    c = c[c.deal_type != "superseded"].copy()
     # Over The Cap sometimes lists a deal's years inconsistently with its total
     # and yearly average (a one-year deal with two years' money). When total /
     # average is a whole number of years, trust that.
