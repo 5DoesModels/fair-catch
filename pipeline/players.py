@@ -1,6 +1,6 @@
 """Player pages and the header search index: one entry and one page per player.
 
-Every player in the contracts file who signed a deal since 2022 or is on a
+Every player in the contracts file who signed a deal since 2017 or is on a
 roster now gets /players/<slug>/ with a tab for each contract (newest first),
 plus a "Next deal" tab when he's an upcoming free agent. Graded contracts show
 both grades and link to their full page; the rest say why they aren't graded
@@ -18,12 +18,8 @@ STATUS_NOTE = {
     "NO_DATA": "Not graded: he didn't play in the two seasons before signing.",
     "THIN": "Not graded: too few comparable deals.",
 }
-FIRST_YEAR = 2022
+FIRST_YEAR = 2017  # matches valuation.GRADED_FROM
 URL_BY_GSIS = {}  # filled by build(): gsis_id -> /players/<slug>/, for links from other pages
-
-
-def _deal_id(otc_id, year, team):
-    return f"{otc_id}-{year}-{str(team).replace('/', '-').lower()}"
 
 
 def build(out, search, c, url_of, fa, fa_url, contracts):
@@ -37,7 +33,8 @@ def build(out, search, c, url_of, fa, fa_url, contracts):
     k["otc_id"] = k.otc_id.astype(int).astype(str)
     keep = set(k[(k.year_signed >= FIRST_YEAR) | (k.is_active == True)].otc_id)  # noqa: E712
     k = k[k.otc_id.isin(keep)]
-    k["deal_id"] = [_deal_id(o, y, t) for o, y, t in zip(k.otc_id, k.year_signed, k.team)]
+    import valuation as V
+    k["deal_id"] = [V.deal_key(o, y, t, r) for o, y, t, r in zip(k.otc_id, k.year_signed, k.team, k.itertuples())]
     # one tab per team and year: practice squad repeats and a tag later replaced
     # by a long deal collapse to the graded one, else the biggest contract
     k["is_graded"] = k.deal_id.isin(url_of)
@@ -46,7 +43,6 @@ def build(out, search, c, url_of, fa, fa_url, contracts):
 
     rows_by_id = {r.deal_id: r for r in c.itertuples()}
     # traded players carry a two-team code ("NE/PHI"): show the team that signed the deal
-    import valuation as V
     graded_team = dict(zip(c.deal_id, c.team))
     k["team"] = [graded_team.get(d) or (V.signing_team(r) if "/" in str(r.team) else None) or r.team
                  for d, r in zip(k.deal_id, k.itertuples())]
