@@ -1,8 +1,11 @@
 """Turn the graded contracts into the static Fair Catch website.
 
-Every page is plain HTML written into the output folder. The only scripts
-are table sorting on the position boards and the deal builder, which runs
-the same comp math as valuation.py in the reader's browser.
+Every page is plain HTML written into the output folder. Scripts add the
+site chrome (static/nav.js: menus, search, Calm motion, Fan / Analyst view),
+hover definitions (static/glossary.js), contract-page chapters and "Drag
+the price" (static/deal.js), table sorting, and the deal builder, which
+runs the same comp math as valuation.py in the reader's browser. Every
+page still reads in full without them.
 """
 import html
 import json
@@ -106,13 +109,51 @@ def chip(verdict):
 
 
 # ------------------------------------------------------------------ layout
+# The menus: (button label, [(href, title, one-line description)]).
+NAV = [
+    ("Explore", [("/teams/", "Teams", "Every roster's money, and who to keep, cut or tag"),
+                 ("/positions/", "Contracts", "Every graded deal, by position"),
+                 ("/free-agents/", "Free agents", "Next year's class, priced before they sign"),
+                 ("/free-agents/future/", "Future classes", "Who's up after that, and the 5th-year options")]),
+    ("Tools", [("/builder/", "Build a deal", "Price any player from his comparable deals"),
+               ("/compare/", "Compare two deals", "Put two contracts side by side"),
+               ("/tools/", "Calculators", "Cut savings, tags and option prices"),
+               ("/agents/", "Agent tools", "Negotiation briefs, timing and CBA terms")]),
+    ("Learn", [("/guide/", "Start here", "How to read a grade in three minutes"),
+               ("/glossary/", "Glossary", "Every term, in plain words"),
+               ("/methods/", "How it works", "The full method and every formula"),
+               ("/track-record/", "Track record", "Every call checked against what happened"),
+               ("/faq/", "FAQ", "Short answers to common questions")]),
+]
+SITE_LINKS = [("/about/", "About"), ("/contact/", "Contact"), ("/changes/", "What's changed"), ("/terms/", "Terms of use"),
+              ("/privacy/", "Privacy"), ("/accessibility/", "Accessibility")]
+ICON = {
+    "home": '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>',
+    "teams": '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    "search": '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+    "fa": '<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/>',
+    "more": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+}
+
+
+def _svg(name):
+    return f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICON[name]}</svg>'
+
+
 def layout(title, body, active="", description=""):
-    nav = [("/guide/", "Start here"), ("/teams/", "Teams"), ("/positions/", "Contracts"), ("/free-agents/", "Free agents"),
-           ("/builder/", "Build a deal"), ("/methods/", "How it works")]
-    if active == "/track-record/":
-        active = "/methods/"
-    links = "".join(
-        f'<a href="{h}"{" aria-current=page" if active == h else ""}>{t}</a>' for h, t in nav)
+    def is_on(h):
+        return active == h
+    groups, sheet = [], []
+    for i, (label, items) in enumerate(NAV):
+        on = any(is_on(h) for h, _, _ in items)
+        links = "".join(f'<a href="{h}"{" aria-current=page" if is_on(h) else ""}><b>{t}</b><span>{d}</span></a>' for h, t, d in items)
+        groups.append(f'<div class="dd"><button type="button" class="dd-btn{" on" if on else ""}" aria-expanded="false" aria-controls="dd-{i}">{label}</button>'
+                      f'<div class="dd-panel" id="dd-{i}">{links}</div></div>')
+        sheet.append(f'<div><h4>{label}</h4>' + "".join(f'<a href="{h}">{t}</a>' for h, t, _ in items) + "</div>")
+    foot_cols = "".join(f'<div><h4>{label}</h4>' + "".join(f'<a href="{h}">{t}</a>' for h, t, _ in items) + "</div>" for label, items in NAV)
+    site_col = '<div><h4>Site</h4>' + "".join(f'<a href="{h}">{t}</a>' for h, t in SITE_LINKS) + "</div>"
+    sheet.append(site_col)
+    tab = lambda h, icon, t: f'<a href="{h}"{" class=on aria-current=page" if (active == h or (h == "/" and title == SITE_NAME)) else ""}>{_svg(icon)}{t}</a>'
     desc = esc(description or "Two grades for veteran NFL contracts: one for the player, one for the team.")
     full = f"{esc(title)} | {SITE_NAME}" if title != SITE_NAME else SITE_NAME
     return f"""<!doctype html>
@@ -122,6 +163,8 @@ def layout(title, body, active="", description=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{full}</title>
 <meta name="description" content="{desc}">
+<meta name="view-transition" content="same-origin">
+<script>try{{var d=document.documentElement,s=localStorage;if(s.getItem("fc-calm")==="1")d.classList.add("calm");if(s.getItem("fc-mode")!=="deep")d.classList.add("fan")}}catch(e){{document.documentElement.classList.add("fan")}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
@@ -130,25 +173,47 @@ def layout(title, body, active="", description=""):
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="sheet">
-<header class="top">
-  <a class="wordmark" href="/">Fair Catch<span class="dot">.</span></a>
-  <nav class="main">{links}</nav>
-  <div class="search" role="search"><input type="search" id="q" placeholder="Search players or teams" aria-label="Search players or teams" autocomplete="off"><ul id="q-results" hidden></ul></div>
+<header class="top" id="top">
+  <div class="top-in">
+    <a class="wordmark" href="/">Fair Catch<span class="dot">.</span></a>
+    <nav class="main" aria-label="Main">{''.join(groups)}</nav>
+    <button type="button" class="find" id="find" aria-haspopup="dialog" aria-label="Search players, teams and terms (press /)">{_svg("search")}<span>Search players, teams, terms</span><kbd>/</kbd></button>
+  </div>
+  <div class="field" aria-hidden="true"><i></i><b class="ball"></b></div>
 </header>
+<div class="sheet">
 <main id="main">
 {body}
 </main>
 <footer class="bottom">
-  <p><strong>Grades are opinion and analysis.</strong> The full method is public on the <a href="/methods/">methods page</a>.</p>
+  <div class="foot-map">
+    <div class="foot-about"><a class="wordmark" href="/">Fair Catch<span class="dot">.</span></a>
+      <p><strong>Grades are opinion and analysis.</strong> The full method is public on <a href="/methods/">How it works</a>.</p>
+      <button type="button" class="calm-btn" id="calm-btn" aria-pressed="false">Calm motion: off</button></div>
+    {foot_cols}{site_col}
+  </div>
   <p>Contract data: <a href="https://overthecap.com">Over The Cap</a>, via <a href="https://github.com/nflverse/nflverse-data">nflverse</a>. Stats: nflverse. All-Pro teams: Associated Press. Cross-check any deal at Over The Cap or <a href="https://www.spotrac.com">Spotrac</a>.</p>
   <p>Fair Catch is a free, non-commercial project. It is not affiliated with any league, team, union or player.</p>
   <p class="small">{SITE_VERSION} &middot; <a href="/changes/">What's changed</a> &middot; <a href="{REPORT_URL}">Report a data error</a></p>
 </footer>
 </div>
+<nav class="tabbar" aria-label="Quick links">
+  {tab("/", "home", "Home")}{tab("/teams/", "teams", "Teams")}
+  <button type="button" data-find>{_svg("search")}Search</button>
+  {tab("/free-agents/", "fa", "Free agents")}
+  <button type="button" id="more-btn" aria-expanded="false" aria-controls="more">{_svg("more")}More</button>
+</nav>
+<div class="more" id="more" hidden><div class="more-in">{''.join(sheet)}</div></div>
+<div class="pal" id="pal" hidden><div class="pal-box" role="dialog" aria-modal="true" aria-label="Search">
+  <input id="pal-q" type="search" placeholder="Search players, teams, pages, terms" autocomplete="off" aria-label="Search" aria-controls="pal-r">
+  <ul id="pal-r" role="listbox"></ul>
+  <p class="pal-foot">&uarr; &darr; to move &middot; Enter to open &middot; Esc to close</p>
+</div></div>
 <div id="tip" class="tip" role="tooltip" hidden></div>
+<div id="gpop" class="gpop" role="tooltip" hidden></div>
 <script src="/static/charts.js" defer></script>
-<script src="/static/search.js" defer></script>
+<script src="/static/nav.js" defer></script>
+<script src="/static/glossary.js" defer></script>
 </body>
 </html>
 """
@@ -196,6 +261,45 @@ def clause(title, body, note, good=False):
 
 
 # ------------------------------------------------------------------ deal page
+def grades_take(r):
+    """One plain sentence for the grades chapter's closed state."""
+    def mv(x, who):
+        x = round(float(x))
+        return f"left {who} grade where it was" if x == 0 else f"moved {who} grade {abs(x)} point{'s' if abs(x) != 1 else ''} {'up' if x > 0 else 'down'}"
+    return (f"The price alone scored {r.money_score:.0f} of 100 for him (50 is even). The structure then {mv(r.p_struct, 'his')} "
+            f"and {mv(r.t_struct, 'the team’s')}.")
+
+
+def drag_price(r, rec, cap):
+    """'Drag the price': what if he'd signed for a different APY? Runs the
+    same money formula as valuation.grade() in the browser, holding the
+    deal's structure (guarantee, early cash, way out) as signed."""
+    fair = rec["fair"]
+    mid, spread = fair["apy_pct_mid"], fair["spread"]
+    if not (mid and spread) or pd.isna(r.p_struct):
+        return ""
+    lo_m, hi_m = fair["apy_pct_lo"] * cap / 100, fair["apy_pct_hi"] * cap / 100
+    mid_m = mid * cap / 100
+    smax = max(r.apy * 1.2, mid_m * 1.8)
+    step = 0.05 if smax < 4 else 0.1 if smax < 40 else 0.25
+    smin = max(step, math.floor(min(r.apy * 0.8, mid_m * 0.4) / step) * step)
+    smax = math.ceil(smax / step) * step
+    cfg = {"mid": mid, "spread": min(spread, V.GRADE_MAX_SPREAD), "cap": cap, "ps": float(r.p_struct), "ts": float(r.t_struct),
+           "apy": float(r.apy), "pg": r.player_grade, "tg": r.team_grade, "v": r.verdict,
+           "letters": V.LETTERS, "verdicts": [[c, v] for c, v in V.VERDICTS], "vclass": VCLASS, "mark": VMARK,
+           "min": smin, "max": smax, "lo": lo_m, "hi": hi_m, "midm": mid_m}
+    pos = lambda v: 100 * (v - smin) / (smax - smin)
+    return f"""<div class="drag" data-cfg='{esc(json.dumps(cfg, separators=(",", ":")))}'>
+<div class="drag-head"><div><h3>Drag the price</h3><p class="small">What if he'd signed for a different amount? Slide it and the grades re-stamp. Guarantees, early cash and the team's way out stay as signed.</p></div>
+<div class="stamps drag-stamps" aria-live="polite">{stamps(r).split('<div class="stamps">', 1)[1].rsplit('</div>', 1)[0]}</div></div>
+<div class="drag-out"><output class="drag-apy money" for="drag-{r.deal_id}">{money(r.apy)}</output><span class="drag-vs small"></span></div>
+<input class="drag-range" id="drag-{r.deal_id}" type="range" min="{smin:.2f}" max="{smax:.2f}" step="{step}" value="{r.apy:.2f}" aria-label="Price per year, in millions of dollars">
+<div class="drag-scale" aria-hidden="true"><span class="drag-band" style="left:{pos(lo_m):.2f}%;width:{pos(hi_m) - pos(lo_m):.2f}%"></span><span class="drag-mid" style="left:{pos(mid_m):.2f}%"></span><span class="drag-signed" style="left:{pos(r.apy):.2f}%"></span>
+<span class="drag-t" style="left:{pos(lo_m):.2f}%">{money(lo_m)}</span><span class="drag-t" style="left:{pos(hi_m):.2f}%">{money(hi_m)}</span></div>
+<p class="drag-key small"><span class="k-band"></span> fair range <span class="k-signed"></span> what he signed for <button type="button" class="drag-reset" hidden>Back to what he signed</button></p>
+</div>"""
+
+
 def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None):
     cap = r.cap
     fair = rec["fair"]
@@ -205,17 +309,35 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     yrs = int(r.years) if pd.notna(r.years) else 1
     type_label = V.TYPE_LABEL.get(r.deal_type, r.deal_type)
 
-    # ---- header
+    # ---- the 10-second version: grades, who won, three numbers, chapters
+    net = float(r.net) if pd.notna(r.net) else 50.0
+    knot = min(97, max(3, 100 - net))
+    side = ("the player's side" if net >= 66 else "the team's side" if net <= 34 else "neither side by much")
     head = f"""<p class="kicker">{esc(POS_NAME.get(r.position, r.position))} &middot; {esc(type_label)} &middot; signed {r.year_signed}</p>
+<section class="tsv reveal">
 <div class="deal-head">
   <div><h1>{esc(r.player)}</h1><p class="lede">{esc(r.team)}. {esc(VERDICT_LINE[r.verdict])}</p></div>
   {stamps(r)}
 </div>
+<div class="tug" role="img" aria-label="Who won the price: {side}. Verdict {esc(r.verdict.lower())}.">
+  <div class="tug-bar"><span class="tug-mid"></span><span class="tug-knot" style="--k:{knot:.1f}%"></span></div>
+  <div class="tug-ends" aria-hidden="true"><span>Player's side won</span><span>Even</span><span>Team's side won</span></div>
+</div>
+<div class="tsv-nums">
+  <div><b data-count="{r.apy:.1f}" data-fmt="money" data-final="{money(r.apy)}">{money(r.apy)}</b><span>a year</span></div>
+  <div><b data-count="{yrs}">{yrs}</b><span>year{'s' if yrs != 1 else ''}</span></div>
+  <div><b>{'+' if diff >= 0 else '&minus;'}{abs(diff):.0f}%</b><span>vs the fair price</span></div>
+</div>
+<div class="tsv-foot">
+  <nav class="chap-nav" aria-label="Chapters">CHAPTER_LINKS</nav>
+  <div class="mode-switch" role="group" aria-label="How much detail"><button type="button" data-mode="fan" aria-pressed="true">Fan view</button><button type="button" data-mode="deep" aria-pressed="false">Analyst view</button></div>
+</div>
+</section>
 <p class="opinion">Grades are opinion and analysis, judged at signing. The verdict compares the price with Fair Catch's estimate from comparable deals; it isn't a judgment of how good the player is.</p>
 {'<p class="note"><strong>Read line grades with care.</strong> No public stat separates a good offensive lineman from a great one, so his production number mostly measures how much he played. A record-setting lineman deal will usually grade as pricey here.</p>' if r.position in ("LT", "LG", "C", "RG", "RT") else ''}
 {('<p class="note"><strong>A big gap.</strong> He signed for ' + ('more than double' if r.money_ratio > 1 else 'less than half') + ' the fair middle. Gaps this large usually mean teams saw something the numbers can\'t yet: a breakout season the market believed in, a scheme fit, or a medical worry. The grade says the price was far from comparable deals, not that the team was wrong.</p>') if (r.money_ratio >= 2 or r.money_ratio <= 0.5) else ''}
-{'<p class="note"><strong>Details still coming.</strong> This deal is new, and its guarantees aren\'t reported yet. Until they are, the grade judges the money only.</p>' if getattr(r, "details_pending", False) else ''}
-<dl class="terms">
+{'<p class="note"><strong>Details still coming.</strong> This deal is new, and its guarantees aren\'t reported yet. Until they are, the grade judges the money only.</p>' if getattr(r, "details_pending", False) else ''}"""
+    terms_dl = f"""<dl class="terms">
   <div><dt>Years</dt><dd>{yrs}</dd></div>
   <div><dt>Total value</dt><dd>{money(r.value)}</dd></div>
   <div><dt>APY</dt><dd>{money(r.apy)}</dd></div>
@@ -236,8 +358,14 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     if r.money_ratio >= 2 or r.money_ratio <= 0.5:
         money_note += (" A gap this big usually means the team saw something the stats can't: tape, medicals, scheme fit, or a young player's upside."
                        " Read this grade as what the numbers say, not what the team knew.")
-    parts = [VZ.grade_breakdown(r), SM.panel(SMART.get(r.deal_id), esc), clause("The money", money_body, money_note, good=diff < -10),
-             VZ.comps_scatter(r, rec, deals, url_of)]
+    chapters = []  # (id, title, takeaway, html, deep_only)
+    chapters.append(("money", "The money", money_note,
+                     terms_dl + clause("Against comparable deals", money_body, money_note, good=diff < -10) + drag_price(r, rec, cap)
+                     + VZ.comps_scatter(r, rec, deals, url_of), False))
+    chapters.append(("grades", "How the grades were built",
+                     grades_take(r),
+                     VZ.grade_breakdown(r) + SM.panel(SMART.get(r.deal_id), esc), False))
+    parts = []
 
     # ---- guarantee
     g25, g50, g75 = fair["gtd_share"]
@@ -250,6 +378,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     else:
         gn = "A normal guarantee for this kind of deal."
     parts.append(clause("Guaranteed money", gtd_body, gn, good=False))
+    struct_note = gn
 
     # ---- cash flow
     if pd.notna(r.cash3):
@@ -265,6 +394,9 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
             cn = "Cash comes in about evenly. Nothing unusual."
         parts.append(clause("Cash in the early years", cash_body, cn))
         parts.append(VZ.cash_chart(r, last_season))
+    chapters.append(("guarantee", "Guarantee and cash", struct_note, "".join(parts), False))
+    parts = []
+    exit_note = None
 
     # ---- exit
     if pd.notna(r.out_year):
@@ -278,6 +410,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
             out_note = "The player is protected for the full term."
         out_body += '<p class="small">Estimated from cash by season against the full guarantee at signing.</p>'
         parts.append(clause("The team's way out", out_body, out_note))
+        exit_note = out_note
 
     # ---- length
     y25, y50, y75 = fair["years"]
@@ -289,13 +422,13 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     else:
         ln = "A normal length."
     parts.append(clause("Length", len_body, ln))
+    chapters.append(("exit", "Way out and length", (exit_note + " " if exit_note else "") + ln, "".join(parts), False))
 
     # ---- production
     grp = production.GROUP.get(r.position)
     recipe = ", ".join(f"{production.LABELS[c]} ({int(w * 100)}%)" for c, w, _ in production.RECIPES.get(grp, []))
     played = r.year_signed <= last_season
     prod_html = f"""<section class="panel reveal">
-<h2>Production, before{' and after' if played else ''} he signed</h2>
 <p>Per-game production percentile at his position, 0 to 100 (regular starters rank 30 to 100). The model priced this deal on <span class="money">{r.prod_pct:.0f}</span>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. Quarterbacks are the exception: their market pays for last season, so it counts 75% and the one before 25%, and a one-year prove-it deal isn't used as a quarterback's last price (Baker Mayfield and Sam Darnold each broke out on one). This costs a little accuracy across all quarterbacks but stops the method from pricing a breakout starter like a backup.{' Seasons after the red line came later and did not affect the grade.' if played else ''}</p>
 {VZ.production_timeline(r, table, last_season, all_pro)}
 {VZ.since_signed(r, last_season, table)}
@@ -337,7 +470,17 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     notes = "".join(CBA.note(k) for k in nkeys[:2])
     links += (f'<p class="small"><a href="/compare/?a={url_of.get(r.deal_id, "")}">Compare this deal with another</a> '
               f'&middot; <a href="/cba/">Contract terms from the CBA</a></p>')
-    body = head + notes + "".join(parts) + prod_html + comps_html + calc_html + links
+    chapters.append(("production", f"Production, before{' and after' if played else ''} he signed",
+                     f"Priced on production {r.prod_pct:.0f} of 100 at his position.", prod_html, False))
+    chap_html = "".join(
+        f"""<details class="chapter{' deep-only' if deep else ''}" id="ch-{cid}"><summary><span class="ch-title"><h2>{t}</h2><span class="ch-take">{esc(take)}</span></span><span class="ch-chev" aria-hidden="true"></span></summary>
+<div class="ch-body">{h}</div></details>""" for cid, t, take, h, deep in chapters)
+    comps_html = comps_html.replace('<details class="panel">', '<details class="panel deep-only" id="ch-comps">', 1)
+    calc_html = calc_html.replace('<details class="panel" id="calculation">', '<details class="panel deep-only" id="calculation">', 1)
+    chips = "".join(f'<a href="#ch-{cid}">{t.split(",")[0]}</a>' for cid, t, _, _, _ in chapters)
+    chips += '<a class="deep-only" href="#ch-comps">The comps</a><a class="deep-only" href="#calculation">The calculation</a>'
+    head = head.replace("CHAPTER_LINKS", chips)
+    body = head + notes + chap_html + comps_html + calc_html + links + '<script src="/static/deal.js" defer></script>'
     desc = f"{r.player}'s {r.year_signed} deal with the {r.team}: {money(r.apy).replace('&ndash;', '')} a year. Player grade {r.player_grade}, team grade {r.team_grade}, {r.verdict}."
     return layout(f"{r.player} {r.year_signed}", body, description=html.unescape(desc))
 
@@ -592,7 +735,7 @@ def guide_page(graded, url_of, meta):
 <p>Each <a href="/free-agents/">free agent</a> gets prices before he signs: what a fair deal looks like to re-sign with his team, on the open market, and on the franchise tag. Each price comes as zones, from a steal for the team to an overpay, with a <strong>smart deal</strong> (the model's target for the team) and a <strong>strong ask</strong> (the model's opening number for his side). Both are starting points from comparable deals, not advice: they can't see medicals, scheme, cap plans or what either side wants most.</p></section>
 <section class="panel"><h2>Reading a team page</h2>
 <p>Four tabs: <strong>Overview</strong> (the team's direction and its wins above replacement), <strong>Roster &amp; cap</strong> (where the money goes, and how that compares with teams that reached the final four), <strong>Offseason</strong> (cut or keep, and their own free agents with tag prices) and <strong>History</strong> (results and their best and worst deals). Pick an earlier season at the top to see how that roster was built.</p></section>
-<section class="panel" id="glossary"><h2>Words you'll see</h2>
+<section class="panel no-gloss" id="glossary"><h2>Words you'll see</h2><p class="small">Every term, A to Z, is in the <a href="/glossary/">glossary</a>.</p>
 <dl class="glossary">
 <dt id="apy">APY</dt><dd>Average per year: the total value divided by the years. Fair Catch compares APY as a share of the salary cap, so a 2019 deal and a 2026 deal are on the same scale.</dd>
 <dt id="cap">Salary cap</dt><dd>The most a team can spend on its players in a season (${V.CAP[max(V.CAP)]:.1f}M in {max(V.CAP)}).</dd>
@@ -1469,6 +1612,21 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     search.append(["Contract terms (CBA)", "Glossary", "/cba/"])
     search.append(["Compare two deals", "Tool", "/compare/"])
     write(out, "guide/index.html", guide_page(graded, url_of, meta))
+    import site_pages as SP
+    updated = SP.POLICY_DATE
+    write(out, "glossary/index.html", SP.glossary_page(layout))
+    write(out, "data/glossary.json", json.dumps(SP.glossary_json(), separators=(",", ":")))
+    write(out, "about/index.html", SP.about_page(layout, len(graded), REPORT_URL))
+    write(out, "contact/index.html", SP.contact_page(layout, REPORT_URL))
+    write(out, "faq/index.html", SP.faq_page(layout))
+    write(out, "terms/index.html", SP.terms_page(layout, updated))
+    write(out, "privacy/index.html", SP.privacy_page(layout, updated))
+    write(out, "accessibility/index.html", SP.accessibility_page(layout, updated))
+    search += [["Glossary", "Learn", "/glossary/"], ["About", "Page", "/about/"], ["Contact", "Page", "/contact/"],
+               ["FAQ", "Learn", "/faq/"], ["How it works", "Learn", "/methods/"], ["Track record", "Learn", "/track-record/"],
+               ["Build a deal", "Tool", "/builder/"], ["Free agents", "Page", "/free-agents/"], ["Teams", "Page", "/teams/"],
+               ["What's changed", "Page", "/changes/"]]
+    search += SP.search_entries()
     search.append(["Start here", "Guide and glossary", "/guide/"])
     bd = builder_data(c, prod, players, growth, next_year, contracts)
     sc_by = {x["gsis"]: x.get("scarce", 1.0) for x in (fa if contracts is not None else [])}
