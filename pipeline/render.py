@@ -37,6 +37,14 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
+    ("2026-12-17", V.METHOD_VERSION, "Method",
+     "Grading now goes back to deals signed in 2017, up from 2022: about 1,900 more veteran contracts. "
+     "2017 is as far back as the data allows: comparable deals reach back three more league years, and each of those needs two seasons of snap counts, which start in 2012."),
+    ("2026-12-17", V.METHOD_VERSION, "Correction",
+     "Traded players' deals are shown under the team that signed them. Over The Cap lists a traded player's deal again under his new team, "
+     "and that second listing had been read as its own deal (D.K. Metcalf's 2022 Seahawks deal showed as a Steelers deal, Dexter Lawrence's 2023 Giants deal as a Bengals deal, "
+     "and 10 others). Counting each deal once moved about 45 verdicts by one step. "
+     "The same relabeling had put old deals (Jeffery Simmons, Sauce Gardner, Jalen Ramsey, DeForest Buckner, Kenny Clark) at the top of Newest deals after a trade; a deal now keeps its date when he's traded."),
     ("2026-12-17", V.METHOD_VERSION, "Correction",
      "Future free agent classes (2028 and later) now weigh each veteran's current contract, the same way the free agent pages weigh a player's last deal. "
      "Before, veterans in those classes were priced as if they'd never signed a veteran contract, which pushed some prices too high: "
@@ -693,9 +701,26 @@ def recent_deals(graded, url_of, n=8):
     except (OSError, ValueError):
         seen = {}
     today, had = date.today().isoformat(), bool(seen)
+    latest = int(graded.year_signed.max())
+    # Older ids carried a traded player's two-team code, which Over The Cap
+    # sometimes flips; find those by player and league year.
+    by_prefix = {}
+    for k, v in seen.items():
+        pre = "-".join(k.split("-")[:2]) + "-"
+        by_prefix[pre] = min(v, by_prefix.get(pre, v))
+    keep = {}
     for r in graded.itertuples():
-        if r.deal_id not in seen:
-            seen[r.deal_id] = today if getattr(r, "is_new", False) or had else f"{r.year_signed}-03-01"
+        if r.deal_id in seen:
+            keep[r.deal_id] = seen[r.deal_id]
+        elif f"{r.otc_id}-{r.year_signed}-" in by_prefix:
+            keep[r.deal_id] = by_prefix[f"{r.otc_id}-{r.year_signed}-"]
+        elif int(r.year_signed) < latest or not (getattr(r, "is_new", False) or had):
+            # A deal from an earlier league year can't be news today.
+            keep[r.deal_id] = f"{r.year_signed}-03-01"
+        else:
+            keep[r.deal_id] = today
+    # Keep ids no longer graded too, so a deal that drops out and comes back keeps its date.
+    seen = {**seen, **keep}
     try:
         json.dump(dict(sorted(seen.items())), open(FIRST_SEEN, "w"), indent=0)
     except OSError:
