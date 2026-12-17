@@ -907,3 +907,31 @@ html.share-open { overflow: hidden; }
 .share-acts button[hidden] { display: none; }
 .share-msg { margin: 8px 0 0; min-height: 1.2em; }
 @media print { .share-btn, .share-dlg { display: none !important; } }
+/* arena, round 2: grouped moves, coach, news, playbook */
+.ar-say-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ar-coach-opt { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.ar-coach-opt input { width: 16px; height: 16px; accent-color: var(--ink); }
+.ar-cards { display: block; }
+.ar-group { margin: 0 0 12px; }
+.ar-group h4 { margin: 0 0 6px; font: 700 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.ar-group-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.arena .ar-card { font-size: 14.5px; padding: 10px 12px; }
+.ar-card .ar-tag { background: var(--gc, var(--ink)); }
+.ar-card.g-answer { --gc: var(--them); } .ar-card.g-argue { --gc: var(--ink); } .ar-card.g-ask { --gc: var(--ink-2); }
+.ar-card.g-connect { --gc: #6b4c8a; } .ar-card.g-createvalue { --gc: var(--green); } .ar-card.g-pressure { --gc: var(--red); } .ar-card.g-close { --gc: #3a5a6b; }
+.ar-msg.news { align-self: center; max-width: 92%; background: var(--ink); color: var(--paper); border-color: var(--ink); text-align: center; }
+.ar-msg.news .ar-who { color: #e9c46a; }
+.ar-msg.news.in { animation: ar-news .5s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes ar-news { from { opacity: 0; transform: scale(.85); } }
+.ar-msg.coach { align-self: stretch; max-width: none; background: transparent; border: 0; border-left: 3px dotted var(--ink-3); border-radius: 0; padding: 2px 0 2px 12px; font-size: 14px; color: var(--ink-2); }
+.ar-msg.coach .ar-who { color: var(--ink-3); }
+.ar-msg.coach.q2 { border-left-color: var(--green); } .ar-msg.coach.q-1 { border-left-color: var(--red); }
+.arena .ar-shape button { width: 54px; font: 600 13px var(--sans); }
+.ar-style { padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; margin: 12px 0; }
+.ar-playbook { margin-top: 28px; }
+.ar-playbook summary { cursor: pointer; font: 400 20px var(--serif); }
+.ar-book h4 { font: 700 12px var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); margin: 18px 0 4px; }
+.ar-book dl { margin: 0; }
+.ar-book dt { font-weight: 700; margin-top: 10px; }
+.ar-book dd { margin: 2px 0 0; font-size: 14.5px; }
+@media (max-width: 860px) { .ar-seg { flex-wrap: wrap; } .arena .ar-seg button { padding: 4px 10px; font-size: 13px; } }
