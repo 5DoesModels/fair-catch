@@ -1,6 +1,6 @@
-"""Likely price: what a player will probably sign for, beside our fair price.
+"""Likely price: the market's guess at what a player will sign for, not ours.
 
-The fair price comes from comparable deals. For the big names other people
+What we'd pay is in own_value.py. The fair price comes from comparable deals. For the big names other people
 publish projections too (data/projections/<year>.json, entered by hand with
 sources). The likely price is halfway between our fair price and the average
 of those projections. Players nobody has projected only get a fair price.
@@ -9,7 +9,6 @@ import json
 import os
 
 DIR = os.path.join(os.path.dirname(__file__), "..", "data", "projections")
-CLOSE = 0.05  # within 5% of fair counts as about fair
 
 
 def load(year):
@@ -34,16 +33,6 @@ def headline_fair(x, cap_m):
     Returns ($M a year, "stay" or "free_agent")."""
     opts = [(x[k][1] * cap_m / 100, k) for k in ("stay", "free_agent") if x.get(k)]
     return max(opts)
-
-
-def read(likely_m, fair_m):
-    """(short label, sentence) for how the likely price compares with fair."""
-    gap = likely_m / fair_m - 1
-    if gap > CLOSE:
-        return "Favors the player", "We think the likely price favors the player. It's what we expect, not what we'd pay."
-    if gap < -CLOSE:
-        return "Favors the team", "We think the likely price favors the team: he may sign for less than he's worth."
-    return "About fair", "The likely price is about what we'd call fair."
 
 
 def attach_future(future, year):

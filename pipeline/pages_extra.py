@@ -12,8 +12,8 @@ import visuals as VZ
 import war as W
 import offseason as O
 import smart as SM
-import likely as LK
-from render import (POS_NAME, POSITIONS, SMART, a_grade, a_pos, cap_note, chip, esc, layout, money, pct, slug, surname, write)
+import own_value as OV
+from render import (POS_NAME, POSITIONS, SMART, a_grade, a_pos, cap_note, chip, esc, layout, money, pct, slug, surname, verdict_chip, write)
 
 Z_FAIR = 0.497   # money score 34-66: FAIR
 Z_FRIENDLY = 1.30  # money score 15-85: TEAM-/PLAYER-FRIENDLY
@@ -171,10 +171,10 @@ def summary_box(x, meta, curves, table, deals):
         c = [m(v) for v in zones(fr)]
         return (f"<div class='sum-price'><h3>{label}</h3>"
                 f"<p class='sum-mid'><span class='money'>{money(m(fr['apy_pct_mid']))}</span> a year</p>"
-                f"<ul><li><strong>Fair:</strong> <span class='money'>{money(c[1])}</span> to <span class='money'>{money(c[2])}</span></li>"
-                f"<li><strong>Good deal for the team:</strong> under <span class='money'>{money(c[1])}</span></li>"
-                f"<li><strong>Leans his way:</strong> <span class='money'>{money(c[2])}</span> to <span class='money'>{money(c[3])}</span></li>"
-                f"<li><strong>Overpay:</strong> over <span class='money'>{money(c[3])}</span></li></ul></div>")
+                f"<ul><li><strong>Going rate:</strong> <span class='money'>{money(c[1])}</span> to <span class='money'>{money(c[2])}</span></li>"
+                f"<li><strong>Below the market:</strong> under <span class='money'>{money(c[1])}</span></li>"
+                f"<li><strong>High side:</strong> <span class='money'>{money(c[2])}</span> to <span class='money'>{money(c[3])}</span></li>"
+                f"<li><strong>Above the market:</strong> over <span class='money'>{money(c[3])}</span></li></ul></div>")
 
     prices = ""
     if st:
@@ -269,13 +269,14 @@ def summary_box(x, meta, curves, table, deals):
                               f"Teams re-signing their own players{like} have often paid a premium to avoid losing them.")
         else:
             bottom.append(f"Staying or leaving, his price is about the same: around {money(fa_mid)} a year.")
-    bottom.append(f"If your team signs him in free agency, {money(fc[1])} to {money(fc[2])} a year is fair. "
-                  f"Under {money(fc[1])} is a win for your team; over {money(fc[3])} means your team is overpaying"
+    bottom.append(f"If your team signs him in free agency, {money(fc[1])} to {money(fc[2])} a year is the going rate. "
+                  f"Over {money(fc[3])} is more than similar players get"
                   + (", which happens most with the top names in a class, where the highest bidder wins." if x.get("scarce", 1) > 1 else "."))
 
     return f"""<section class="panel summary reveal">
-<p class="kicker">The short version</p>
-<h2>What {esc(last)} should get, in plain English</h2>
+<p class="kicker">The market</p>
+<h2>What the market pays players like {esc(last)}</h2>
+<p class="small">These are going rates from similar deals, not what we'd pay.</p>
 <div class="sum-prices">{prices}</div>
 {prod_p}
 {drivers}
@@ -285,23 +286,92 @@ def summary_box(x, meta, curves, table, deals):
 </section>"""
 
 
-def likely_box(x, meta):
-    """Likely price beside fair price, for players with published projections."""
-    lk = x.get("likely")
-    if not lk:
+def _own_reasons(x):
+    """What moved our number away from the going rate, in plain words."""
+    o, last = x["own"], surname(x["player"])
+    age = x["age"]
+    out = [f"<strong>His play:</strong> production {x['prod']:.0f} out of 100. Players like him go for about {money(o['rate'])} a year."]
+    if age < 27.5:
+        out.append(f"<strong>His age:</strong> he'll be {age:.0f}, and deals signed this young have held up best.")
+    elif age < 29:
+        out.append(f"<strong>His age:</strong> he'll be {age:.0f}. Deals signed past 27 give back less.")
+    else:
+        out.append(f"<strong>His age:</strong> he'll be {age:.0f}. Players this old have usually given back much less than they were paid, and that's the biggest cut to our number.")
+    missed = 1 - o["availability"]
+    if missed >= 0.05:
+        cost = o["healthy"] - o["value"]
+        out.append(f"<strong>His injuries:</strong> he's missed {missed * 100:.0f}% of games hurt over three seasons. "
+                   + (f"If he'd never been hurt, we'd pay about {money(cost)} a year more." if cost >= 1 else "That only lowers our number a little."))
+    else:
+        out.append("<strong>His health:</strong> he's barely missed a game hurt.")
+    if o["played_last"] < 0.75:
+        out.append(f"<strong>Last season:</strong> {'he played ' + format(o['played_last'] * 100, '.0f') + '% of the games' if o['played_last'] else 'he hasn&rsquo;t played'}. Players coming off a short season have paid off less often.")
+    return out, last
+
+
+def _team_building(x):
+    """Is paying this price a good way to build a team? Our opinion, by rule."""
+    k, old = x["own"]["key"], x["age"] >= 29.5
+    if k == "bad":
+        return "No. The price is well past what he's likely to give back, so the rest of the roster pays for it."
+    if x["position"] == "QB" and k == "risky":
+        return "Maybe. Good quarterbacks are hard to find, so a team without another option can live with it. We'd still hold the line near our number."
+    if k == "risky":
+        return ("Only for a team that's ready to win now, and only on a short deal." if old else
+                "Only for a team that's ready to win now, ideally with a quarterback on a rookie deal. A rebuilding team should pass at this price.")
+    if old:
+        return "Yes, on a short deal for a team trying to win now. A rebuilding team shouldn't pay for these years."
+    return "Yes. He's young enough to help for the whole deal, and the price leaves money for the rest of the roster."
+
+
+def verdict_box(x, meta):
+    """Our own verdict, first on the page: what we'd pay, whether the expected
+    price is a good idea, who it helps, the risk, and the team-building call."""
+    o = x.get("own")
+    if not o:
         return ""
-    team = x["team"].split("/")[-1]
-    where = f"to stay with the {esc(team)}" if lk["path"] == "stay" else "on the open market"
-    src = lambda p: f'<a href="{esc(p["url"])}" rel="noopener">{esc(p["name"])}</a>'
-    ps = "".join(f"<li>{esc(p['terms'])} ({src(p)})</li>" for p in lk["entry"]["projections"])
-    also = "".join(f"<li>{esc(p['text'][0].upper() + p['text'][1:])} ({src(p)}). Not counted: it's a floor, a ceiling or an asking price.</li>" for p in lk["entry"].get("also", []))
-    return f"""<section class="panel reveal" id="likely"><h2>What he'll probably get</h2>
-<div class="sum-prices"><div class="sum-price"><h3>Likely</h3><p class="sum-mid"><span class="money">{money(lk['price'])}</span> a year</p><p class="small">What we expect him to sign for.</p></div>
-<div class="sum-price"><h3>Fair</h3><p class="sum-mid"><span class="money">{money(lk['fair'])}</span> a year</p><p class="small">What similar deals say, {where}.</p></div></div>
-<p><strong>{esc(LK.read(lk['price'], lk['fair'])[1])}</strong></p>
-<details><summary>Where the likely price comes from</summary>
-<p class="small">Halfway between our fair price and the average of these published projections:</p>
-<ul class="small">{ps}{also}</ul></details></section>"""
+    reasons, last = _own_reasons(x)
+    lk = x.get("likely")
+    k, ask, val = o["key"], money(o["market"]), money(o["value"])
+    worth = {"good": f"Yes. We think he'll give back about {val}.",
+             "worth": f"Yes. We think he'll give back about {val}.",
+             "risky": (f"Not quite. We think he'll give back about {val}." if o["market"] > o["value"] else
+                       f"Maybe. He could give back about {val}, but deals like his fail about as often as they work."),
+             "bad": f"No. We think he'll give back only about {val}."}[k]
+    who = {"good": "The team. He should give back more than he's paid.",
+           "worth": f"Both sides. {esc(last)} gets paid for what he does, and the team gets what it pays for.",
+           "risky": f"{esc(last)}, more than the team.",
+           "bad": f"{esc(last)}. The team is likely to regret it."}[k]
+    p, n = OV.odds(k)
+    risk = (f"We'd have called {n} past deals a bad deal, and {(1 - p) * 100:.0f}% of them didn't pay off." if k == "bad" else
+            f"We'd have called {n} past deals {'a good deal' if k == 'good' else o['label'].lower()}, and {p * 100:.0f}% of them paid off.")
+    risk += ' <a href="/free-agents/#hit-rate">Our hit rate</a>.'
+    for note in (NOTES.get(x["gsis"]) or {}).get("risks", []):
+        risk += f' {esc(note["text"])} (<a href="{esc(note["source"])}" rel="noopener">{esc(note["source_name"])}</a>)'
+    if lk:
+        src = lambda q: f'<a href="{esc(q["url"])}" rel="noopener">{esc(q["name"])}</a>'
+        ps = "".join(f"<li>{esc(q['terms'])} ({src(q)})</li>" for q in lk["entry"]["projections"])
+        also = "".join(f"<li>{esc(q['text'][0].upper() + q['text'][1:])} ({src(q)}). Not counted: it's a floor, a ceiling or an asking price.</li>"
+                       for q in lk["entry"].get("also", []))
+        market = f"""<p class="small">Market's guess, not ours: <span class="money">{ask}</span> a year.</p>
+<details><summary>Where the market's guess comes from</summary>
+<p class="small">Halfway between what similar players get ({money(lk['fair'])}) and the average of these published projections:</p>
+<ul class="small">{ps}{also}</ul></details>"""
+    else:
+        market = f'<p class="small">Going rate, not our number: <span class="money">{ask}</span> a year. It comes from similar deals. Nobody we trust has published a projection for him yet.</p>'
+    return f"""<section class="panel reveal verdict-box" id="verdict">
+<p class="kicker">Our verdict</p>
+<h2>{verdict_chip(o)} at {ask} a year</h2>
+<div class="sum-prices"><div class="sum-price"><h3>What we'd pay</h3><p class="sum-mid"><span class="money">{val}</span> a year</p></div></div>
+<dl class="verdict-qa">
+<div><dt>Is he worth {ask}?</dt><dd>{worth}</dd></div>
+<div><dt>Who does it help?</dt><dd>{who}</dd></div>
+<div><dt>How risky is it?</dt><dd>{risk}</dd></div>
+<div><dt>Is it a good way to build a team?</dt><dd>{_team_building(x)}</dd></div>
+</dl>
+<h3>Why we'd pay {val}</h3><ul>{''.join(f'<li>{r}</li>' for r in reasons)}</ul>
+{market}
+<p class="small">Our opinion, from how past deals turned out. <a href="/methods/#own-value">How we got it</a>.</p></section>"""
 
 
 def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
@@ -316,7 +386,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
   <div><dt>Current deal</dt><dd>{money(x['apy'])}/yr{'<br><a class="small" href="/free-agents/franchise-tag/">on the franchise tag</a>' if x.get('times_tagged') else ''}</dd></div>
   <div><dt>Signed</dt><dd>{int(x['year_signed'])}</dd></div>
   <div><dt>Years</dt><dd>{int(x['years']) if pd.notna(x['years']) else '&ndash;'}</dd></div>
-  <div><dt>Open-market middle</dt><dd>{money(x['free_agent'][1] * cap / 100)}</dd></div>
+  <div><dt>{"We'd pay" if x.get('own') else 'Going rate'}</dt><dd>{money(x['own']['value'] if x.get('own') else x['free_agent'][1] * cap / 100)}</dd></div>
 </dl>"""
     from types import SimpleNamespace
     r = SimpleNamespace(gsis_id=x["gsis"], year_signed=meta["next_year"])
@@ -342,7 +412,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
              f'<a class="button" href="/free-agents/{x["slug"]}/brief/">Printable negotiation brief</a></p>')
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
-    body = head + likely_box(x, meta) + summary_box(x, meta, curves, table, deals) + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
+    body = head + verdict_box(x, meta) + summary_box(x, meta, curves, table, deals) + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
                   description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
 

@@ -27,6 +27,7 @@ import war as W
 import offseason as O
 import smart as SM
 import likely as LK
+import own_value as OV
 
 SMART = {}
 
@@ -38,6 +39,10 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
+    ("2026-12-21", V.METHOD_VERSION, "Method",
+     "Free agent pages now open with our own verdict: Good deal, Worth it, Risky or Bad deal. It compares what he's expected to cost with what we'd pay, "
+     "a new number built from how much of their price past players like him gave back, and each verdict shows its hit rate on past deals. The market's guess moves to a smaller line. "
+     "Grades on signed contracts don't change."),
     ("2026-12-21", V.METHOD_VERSION, "Method",
      "Prices for deals not yet signed now use the salary cap teams expect in 2027 ($320M, the middle of a $315M to $325M range) instead of 2026's $301.2M, so they run about 6% higher. "
      "For the big names, a likely price now sits beside the fair price: halfway between our fair price and the average published projection, with sources linked. "
@@ -1235,7 +1240,13 @@ def methods_page(meta, growth):
 
 <h2>9. Free agent prices and team reads</h2>
 <p><strong>Free agents</strong> are priced the same way as signed deals, as if he signed next league year: once as a re-signing with his own team (a rookie extension if he's coming off his rookie deal) and once on the open market. The five price zones (bargain, team-friendly, fair, player-friendly, overpaid) use the same cut points as the grades. The <strong>smart deal</strong> for the team sits a little under the fair middle (0.3 spreads); the <strong>strong ask</strong> for the player sits the same distance above it. <strong>Smart length</strong> comes from age curves: for each position, how per-game production changes from one age to the next for every player who played 8+ games in back-to-back seasons. The smart length is the years before he's expected to slip more than 12 points, kept inside what comparable deals ran.</p>
-<p><strong>Dollars</strong> for deals not yet signed use {cap_note(meta)}. <strong>Likely price:</strong> for the big names with published projections, it's halfway between our fair price and the average of those projections. The fair price in that comparison is the higher of staying and the open market, since a player takes the better offer. Floors, ceilings and asking prices are listed on his page but not averaged. It's a forecast, not a price we endorse, and it doesn't touch any grade.</p>
+<p><strong>Dollars</strong> for deals not yet signed use {cap_note(meta)}. <strong>The market's guess:</strong> for the big names with published projections, it's halfway between our fair price and the average of those projections. The fair price in that comparison is the higher of staying and the open market, since a player takes the better offer. Floors, ceilings and asking prices are listed on his page but not averaged. It's a forecast, not a price we endorse, and it doesn't touch any grade.</p>
+<h3 id="own-value">What we'd pay, and the verdict</h3>
+<p>Prices from similar deals only say what teams have been paying. To say whether that's too much, we looked at how past deals turned out. A deal <strong>paid off</strong> if the player gave back at least 90% of his price over its first three seasons, counting how well he played and how many games he played. A typical player on these deals plays {OV.FIT['typical_games'] * 100:.0f}% of the games, so that much missed time is already allowed for.</p>
+<p><strong>What we'd pay</strong> is the going rate for his play (the average of staying and leaving) times the share of it that players like him gave back. That share depends on his age, the games he's missed hurt, how much he played last season, and whether he's coming off a rookie deal. On past deals it missed what players gave back by {(1 - OV.FIT['miss_ours'] / OV.FIT['miss_going_rate']) * 100:.0f}% less than the going rate did. The bidding premium for the best free agents is left out, and we only do this from {OV.FIT['min_pct']:.0f}% of the cap up.</p>
+<p>The verdict is the chance the deal pays off, judged on the same things plus the price. The price is the market's guess, or the going rate if nobody has published a projection. A chance of 65% or better is a <strong>good deal</strong>, 50% is <strong>worth it</strong>, 40% is <strong>risky</strong>, and less is a <strong>bad deal</strong>.</p>
+{hit_rates()}
+<p>Each year was judged with only the deals whose three seasons had already been played. Recent deals are scored on the seasons finished so far. It's still a rough guide: single positions have few big deals to learn from (quarterbacks most of all), and we picked the 65%, 50% and 40% lines and the inputs after looking at these same years, so expect new deals to do a little worse. The team-building answer is our opinion, not something we tested.</p>
 <p><strong>Teams</strong> are read from each player's cap hit by season. The blueprint compares the teams that reached the conference championship games since 2016 with everyone else. Where a team stands ("in the window" to "rebuilding") blends this season's record (65%) with last season's (35%). These are rough reads for discussion, not predictions.</p>
 
 <h2>10. Wins above replacement (WAR)</h2>
@@ -1432,7 +1443,7 @@ def future_page(future, meta):
                 f"<td class='num'><strong>{money(x['value'])}</strong><br><span class='small'>{esc(x['kind'].lower())}</span>{likely_note(x)}</td><td class='num'>{opt}</td>"
                 f"<td class='small'>{esc(x['note'])}</td></tr>")
     head = lambda fy: (f"<thead><tr><th>Player</th><th>Team</th><th class='num'>Age in {fy}</th><th class='num'>Prod.</th><th class='num'>WAR {meta['last_season']}</th>"
-                       "<th class='num'>Current APY</th><th class='num'>Fair now</th><th class='num'>5th-year option</th><th>Timing</th></tr></thead>")
+                       "<th class='num'>Current APY</th><th class='num'>Going rate now</th><th class='num'>5th-year option</th><th>Timing</th></tr></thead>")
     secs, ynav = [], []
     for fy, rows in future.items():
         ynav.append(f'<a href="#class-{fy}">{fy} class</a>')
@@ -1454,8 +1465,8 @@ def future_page(future, meta):
 <h1>Future free agent classes</h1>
 <p class="lede">Who's up after the {ny} class, and what they're worth now. Many will sign extensions, get a 5th-year option picked up or get tagged first. That's the point: these are the decisions coming.</p>
 <div class="how">
-  <div><b>Veterans</b>"Fair now" is what he'd sign for on the open market at his current production and the age he'll be when his deal ends, with his current contract weighed the way the free agent pages weigh a last deal.</div>
-  <div><b>Rookie deals</b>"Fair now" is an extension, priced against other rookie extensions by players drafted in the same range. Teams can extend after a player's third season.</div>
+  <div><b>Veterans</b>"Going rate now" is what he'd sign for on the open market at his current production and the age he'll be when his deal ends, with his current contract weighed the way the free agent pages weigh a last deal.</div>
+  <div><b>Rookie deals</b>"Going rate now" is an extension, priced against other rookie extensions by players drafted in the same range. Teams can extend after a player's third season.</div>
   <div><b>5th-year option</b>First-round picks only. One more year at a set price, decided by May of his fourth season. The price shown is the basic or playing-time level; one Pro Bowl lifts it to the transition tag, two to the franchise tag.</div>
 </div>
 <nav class="years">{''.join(ynav)}</nav>
@@ -1466,28 +1477,52 @@ def future_page(future, meta):
                   description="Who's up for free agency after next year, what they're worth now, and their 5th-year options.")
 
 
+def verdict_chip(own):
+    return f"<span class='chip {own['cls']}'>{own['label']}</span>"
+
+
 def likely_note(x):
-    """Small line under a fair price: the likely price, linked to its sources."""
+    """Small lines under a going rate: our own value and verdict, then the
+    market's guess with its sources."""
+    out = ""
+    if x.get("own"):
+        out += f"<br><span class='small'>we'd pay {money(x['own']['value'])}</span><br>{verdict_chip(x['own'])}"
     lk = x.get("likely")
-    if not lk:
-        return ""
-    src = ", ".join(f'<a href="{esc(p["url"])}" rel="noopener">{esc(p["name"])}</a>' for p in lk["entry"]["projections"])
-    return f"<br><span class='small'>likely {money(lk['price'])}, with projections from {src}</span>"
+    if lk:
+        src = ", ".join(f'<a href="{esc(p["url"])}" rel="noopener">{esc(p["name"])}</a>' for p in lk["entry"]["projections"])
+        out += f"<br><span class='small'>market's guess {money(lk['price'])}, with projections from {src}</span>"
+    return out
 
 
-def likely_table(rows, meta):
-    """The big names: what they'll probably get beside what we'd call fair."""
-    xs = sorted([x for x in rows if x.get("likely")], key=lambda x: -x["likely"]["price"])
+def verdict_table(rows, meta):
+    """The big names: our verdict and what we'd pay, beside the market's guess."""
+    xs = sorted([x for x in rows if x.get("likely") and x.get("own")], key=lambda x: -x["likely"]["price"])
     if not xs:
         return ""
     tr = "".join(
         f"<tr><td><a href='/free-agents/{x['slug']}/'><strong>{esc(x['player'])}</strong></a><br><span class='small'>{esc(x['position'])}, {esc(x['team'])}</span></td>"
-        f"<td class='num'><strong>{money(x['likely']['price'])}</strong><br><span class='small'>{esc(LK.read(x['likely']['price'], x['likely']['fair'])[0].lower())}</span></td>"
-        f"<td class='num'>{money(x['likely']['fair'])}</td></tr>" for x in xs)
-    return f"""<section class="panel reveal" id="likely"><h2>What the big names will probably get</h2>
-<p><strong>Likely</strong> is what we expect him to sign for. <strong>Fair</strong> is what we'd pay, based on similar deals. When likely is higher, we're not endorsing it.</p>
-<div class="table-wrap"><table><thead><tr><th>Player</th><th class="num">Likely, a year</th><th class="num">Fair, a year</th></tr></thead><tbody>{tr}</tbody></table></div>
-<p class="small">Likely is halfway between our fair price and the average published projection. Each player's page links the sources. Everyone else has a fair price only.</p></section>"""
+        f"<td class='num'><strong>{money(x['own']['value'])}</strong><br>{verdict_chip(x['own'])}</td>"
+        f"<td class='num'>{money(x['likely']['price'])}</td></tr>" for x in xs)
+    return f"""<section class="panel reveal" id="verdicts"><h2>The big names: our verdict</h2>
+<p><strong>We'd pay</strong> is our own number for a year, from his play, his age, the games he's missed and how deals like his turned out. The label says whether the market's guess is a good price.</p>
+<div class="table-wrap"><table><thead><tr><th>Player</th><th class="num">We'd pay</th><th class="num">Market</th></tr></thead><tbody>{tr}</tbody></table></div>
+<p class="small">The market's guess is halfway between what similar players get and the average published projection. Each player's page links the sources.</p>
+{hit_rates()}</section>"""
+
+
+def hit_rates():
+    """How often each verdict was right on past deals, as a small table."""
+    right, n = OV.hit_rate()
+    says = {"good": "paid off", "worth": "paid off", "risky": "paid off: close to a coin flip", "bad": "didn't pay off"}
+    rows = ""
+    for _, k, label, cls in OV.VERDICTS:
+        p, m = OV.odds(k)
+        rows += (f"<tr><td><span class='chip {cls}'>{label}</span></td><td><strong>{(1 - p if k == 'bad' else p) * 100:.0f}%</strong> {says[k]}</td>"
+                 f"<td class='num'>{m}</td></tr>")
+    return f"""<h3 id="hit-rate">Our hit rate: right {right * 100:.0f}% of the time</h3>
+<p>We ran our verdicts on {OV.FIT['tested']:,} deals signed from {OV.FIT['test_years'][0]} to {OV.FIT['test_years'][1]}, using only what was known when each was signed. Then we checked how they turned out.</p>
+<div class="table-wrap"><table><thead><tr><th>We'd have said</th><th>What happened</th><th class="num">Deals</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="small">The {right * 100:.0f}% covers the {n:,} deals where we'd have taken a side, so it leaves out Risky. These are past deals, not a promise. <a href="/methods/#own-value">How we test it</a>.</p>"""
 
 
 def fa_page(rows, meta):
@@ -1509,10 +1544,12 @@ def fa_page(rows, meta):
         wl = x.get("war_last")
         bl = x.get("by_len") or {}
         one = f'<br><span class="small">1-yr deal: {m(fa[1] * bl[1])}</span>' if 1 in bl else ""
+        own = f"<strong>{money(x['own']['value'])}</strong><br>{verdict_chip(x['own'])}" if x.get("own") else "&ndash;"
         body_rows.append(f"""<tr data-pos="{x['position']}">
 <td data-v="{esc(x['player'])}"><a href="/free-agents/{x['slug']}/"><strong>{esc(x['player'])}</strong></a></td><td>{esc(x['position'])}</td><td>{esc(x['team'])}</td>
 <td class="num">{x['age']:.1f}</td><td class="num">{x['prod']:.0f}</td><td class="num" data-v="{wl if wl is not None else -1:.3f}">{W.fmt(wl)}</td>
 <td class="num" data-v="{x['apy']:.3f}">{now}</td>
+<td class="num" data-v="{x['own']['value'] if x.get('own') else 0:.3f}">{own}</td>
 <td class="num" data-v="{rs[1] if rs else 0:.3f}">{m(rs[1]) if rs else '&ndash;'}<br><span class="small">{m(rs[0]) + ' &ndash; ' + m(rs[2]) if rs else ''}</span></td>
 <td class="num" data-v="{fa[1]:.3f}"><strong>{m(fa[1])}</strong><br><span class="small">{m(fa[0])} &ndash; {m(fa[2])}</span>{one}{top}</td>
 <td class="num" data-v="{x.get('tag') or 0:.3f}">{tag_cell(x)}</td></tr>""")
@@ -1534,16 +1571,16 @@ def fa_page(rows, meta):
   <div><span>Tag</span><b>One year</b><em>the franchise tag's price for him</em></div>
 </div>
 <p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Players on rookie deals: <a href="/free-agents/extensions/">extension watch and 5th-year option calls</a>.{' <a href="/free-agents/calls/">Our calls, frozen and scored</a>.' if meta.get('calls_live') else ''} <a href="/free-agents/franchise-tag/">Franchise tags: who's tagged now, who should be</a>. Jump to: <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
-{likely_table(rows, meta)}
+{verdict_table(rows, meta)}
 <h2 id="class">The whole class</h2>
 <div class="filters">
   <label>Position <select id="f-pos" data-filter="pos"><option value="">All positions</option>{popts}</select></label>
   <span class="small" id="f-count"></span>
 </div>
-<div class="table-wrap"><table class="board" id="board" data-default="8" data-noun="players"><thead><tr>
+<div class="table-wrap"><table class="board" id="board" data-default="9" data-noun="players"><thead><tr>
 <th data-sort="text">Player</th><th data-sort="text">Pos</th><th data-sort="text">Team</th><th class="num" data-sort="num">Age</th><th class="num" data-sort="num">Prod.</th>
 <th class="num" data-sort="num" title="Wins above replacement in {ly}">WAR {ly}</th>
-<th class="num" data-sort="num">Current APY</th><th class="num" data-sort="num">Stay (re-sign)</th><th class="num" data-sort="num">Open market</th><th class="num" data-sort="num">Tag</th>
+<th class="num" data-sort="num">Current APY</th><th class="num" data-sort="num" title="Our own value. Shown from 2% of the cap up">We'd pay</th><th class="num" data-sort="num">Stay (re-sign)</th><th class="num" data-sort="num">Open market</th><th class="num" data-sort="num">Tag</th>
 </tr></thead><tbody>{''.join(body_rows)}</tbody></table></div>
 {('<p class="small"><strong>How close are these?</strong> Tested on ' + format(meta['fa_blind_n'], ',') + ' past free agent signings, a price made before the length is known missed by ' + f"{meta['fa_blind_miss'] * 100:.0f}%" + ' in a typical case; once the length is known (each player page lists a price per length) the typical miss was ' + f"{meta['fa_known_miss'] * 100:.0f}%" + '.' + (f" For the top of the market (players priced at 4% of the cap or more before signing, {meta['fa_top_n']} deals) the typical miss was {meta['fa_top_miss'] * 100:.0f}% before the length was known." if meta.get('fa_top_miss') else '') + ' Most of the miss is in the middle of the market, where a player can take a one-year prove-it deal or a multi-year one. Free agency is the hardest market to call: these are a starting point for a negotiation, not a forecast.</p>') if meta.get('fa_blind_miss') else ''}
 <section class="panel reveal" id="scarcity"><h2>Why the best free agents cost more</h2>
@@ -1719,6 +1756,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         fa = upcoming_free_agents(contracts, c, prod, players, growth, next_year)
         O.apply_scarcity(fa, scarce["factor"])
         LK.attach(fa, next_year, meta["cap_guess"])
+        OV.attach(fa, table, next_year, meta["cap_guess"])
         used = set()
         for x in fa:
             sl = PX.fa_slug(x)
@@ -1755,6 +1793,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             x["similar"] = list(sim.deal_id) if len(sim) else []
         future = O.future_classes(contracts, bdp, pool, growth, next_year, meta["cap_guess"], contract_end, POS_NAME, prod=prod, cap=T["cap"])
         LK.attach_future(future, next_year)
+        OV.attach_future(future, table, next_year, meta["cap_guess"])
         write(out, "free-agents/future/index.html", future_page(future, meta))
         import tools as TL
         write(out, "free-agents/extensions/index.html",

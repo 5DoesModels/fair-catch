@@ -12,7 +12,10 @@ We do not use any nflverse file that is sourced from Pro Football Reference's
 advanced stats pages, and we never scrape NFL.com or Pro Football Reference.
 """
 import os
+import shutil
 import sys
+import time
+import urllib.error
 import urllib.request
 
 BASE = "https://github.com/nflverse/nflverse-data/releases/download"
@@ -30,6 +33,32 @@ def files():
         yield f"injuries/injuries_{y}.parquet", f"injuries_{y}.parquet"
 
 
+TIMEOUT = 60  # seconds without data before a download is given up and retried
+TRIES = 4
+
+
+def download(url, dest):
+    """Fetch one file. A stalled connection times out and is retried, so it
+    can't hang the whole site build. Written to a temporary name first, so a
+    cut-off download never looks finished."""
+    part = dest + ".part"
+    for attempt in range(1, TRIES + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=TIMEOUT) as r, open(part, "wb") as f:
+                shutil.copyfileobj(r, f)
+                want = r.headers.get("Content-Length")
+            if want and os.path.getsize(part) != int(want):
+                raise OSError(f"cut off at {os.path.getsize(part)} of {want} bytes")
+            os.replace(part, dest)
+            return
+        except OSError as e:  # URLError, timeouts and resets are all OSErrors
+            missing = isinstance(e, urllib.error.HTTPError) and e.code == 404
+            if missing or attempt == TRIES:
+                raise
+            print(f"  retrying ({e})", flush=True)
+            time.sleep(2 ** attempt)
+
+
 def main(cache_dir, refresh=False):
     os.makedirs(cache_dir, exist_ok=True)
     for remote, local in files():
@@ -37,9 +66,9 @@ def main(cache_dir, refresh=False):
         if os.path.exists(dest) and not refresh:
             continue
         url = f"{BASE}/{remote}"
-        print("downloading", url)
+        print("downloading", url, flush=True)
         try:
-            urllib.request.urlretrieve(url, dest)
+            download(url, dest)
         except Exception as e:  # a season's injury file can lag; missing ones count as no injuries
             if "roster_" in local or "injuries_" in local:
                 print("  skipped:", e)

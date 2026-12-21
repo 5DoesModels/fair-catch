@@ -321,6 +321,8 @@ def future_classes(contracts, bd, pool, growth, next_year, cap_m, end_fn, pos_na
             if rookie:
                 v = open_market(r.position, b[2], b[3], next_year, pool, growth, elite=bool(b[5]), draft_round=dr, kind="rookie_ext")
                 row["kind"] = "Extension now"
+                row["age_now"] = b[2]
+                row["open_pct"] = open_market(r.position, b[2], b[3], next_year, pool, growth, elite=bool(b[5]))
                 dy = int(r.draft_year) if pd.notna(r.draft_year) else None
                 if dr == 1 and dy and fy - 1 == dy + 3:
                     g = TAG_GROUP.get(r.position)

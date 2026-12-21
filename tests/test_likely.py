@@ -30,12 +30,6 @@ def test_headline_fair_takes_the_better_offer():
     assert LK.headline_fair({"free_agent": (4, 6, 8)}, 320)[1] == "free_agent"
 
 
-def test_read_says_which_side_it_favors():
-    assert LK.read(33, 30)[0] == "Favors the player"
-    assert LK.read(27, 30)[0] == "Favors the team"
-    assert LK.read(30.5, 30)[0] == "About fair"
-
-
 def test_cap_uses_the_official_number_first(monkeypatch):
     assert V.cap_for(2026) == 301.2
     assert V.cap_for(2027) == 320.0
