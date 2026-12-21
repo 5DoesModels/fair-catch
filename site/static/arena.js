@@ -1,4 +1,4 @@
-// Practice arena: negotiate a real free agent's next deal against a scripted
+// Negotiation Game: negotiate a real free agent's next deal against a scripted
 // opponent. Shared facts come from /data/arena.json (Fair Catch's numbers);
 // each side's private facts, the opponent's hidden style and the events that
 // break in the middle of talks are drawn here with a seeded random roll, so
@@ -105,7 +105,7 @@
   var GROUP_ORDER = ["Answer", "Argue", "Ask", "Connect", "Create value", "Pressure", "Close"];
 
   fetch("/data/arena.json").then(function (r) { return r.json(); }).then(function (d) { D = d; setup(); })
-    .catch(function () { root.innerHTML = '<p class="note">The arena\'s data didn\'t load. Try reloading the page.</p>'; });
+    .catch(function () { root.innerHTML = '<p class="note">The game\'s data didn\'t load. Try reloading the page.</p>'; });
 
   function playbookHTML() {
     var groups = {};
@@ -143,7 +143,7 @@
       '<div class="ar-rand-ends small"><span>Steady</span><span>Wild</span></div>' +
       '<p class="small" id="ar-rand-h">How much changes from one deal to the next: how big the gap between the sides is, how good his other offer is, and how much news breaks while you talk. At zero, a deal always exists but the room is tight, so your tactics decide it. Turn it up and sometimes there\'s no deal to find at all.</p></div>' +
       '<p class="small">Every opponent also has a hidden style, drawn fresh each game: some want data, some want to be understood, some only respect strength, some only move near the deadline. Read how they talk and adjust.</p></li>' +
-      '<li><h2>Pick your client</h2><p class="small">Every ' + D.year + ' free agent with starter-level production. Or let the arena assign one, the way a competition would.</p>' +
+      '<li><h2>Pick your client</h2><p class="small">Every ' + D.year + ' free agent with starter-level production. Or let the game assign one, the way a competition would.</p>' +
       '<div class="ar-client-row"><button type="button" class="ar-btn primary" id="ar-random">Assign me a random client</button>' +
       '<label class="ar-pos">Position <select id="ar-pos"><option value="">All</option>' +
       Object.keys(posOpts).map(function (p) { return '<option value="' + p + '">' + esc(posOpts[p]) + "</option>"; }).join("") +

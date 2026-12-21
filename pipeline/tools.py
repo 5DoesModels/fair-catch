@@ -312,7 +312,7 @@ def agents_page(graded, url_of, meta):
 <h1>Agent tools</h1>
 <p class="lede">Everything on Fair Catch an agent would reach for before a negotiation, in one place: the market at each position, a printable brief for every free agent, extension timing, and the contract terms that come up at the table.</p>
 <div class="paths">
-{tool("/arena/", "Practice arena", "Negotiate a real free agent's contract as his agent or the team, against three levels of opponent. Shared facts, private facts, scored at the end.")}
+{tool("/arena/", "Negotiation Game", "Negotiate a real free agent's contract as his agent or the team, against three levels of opponent. Shared facts, private facts, scored at the end.")}
 {tool("/free-agents/", "Negotiation briefs", f"Every {ny} free agent has a one-page brief: fair range from both sides, price by length, the closest comps and the tag math. Open a player, then Print brief.")}
 {tool("/free-agents/extensions/", "Extension timing", "Players on rookie deals: when they can extend, the 5th-year option price, and a fair extension today.")}
 {tool("/compare/", "Compare two deals", "Any two graded contracts side by side, on shares of the cap so different years line up.")}

@@ -160,7 +160,7 @@ NAV = [
                ("/compare/", "Compare two deals", "Put two contracts side by side"),
                ("/tools/", "Calculators", "Cut savings, tags and option prices"),
                ("/agents/", "Agent tools", "Negotiation briefs, timing and CBA terms"),
-               ("/arena/", "Practice arena", "Negotiate a real contract against three levels of opponent")]),
+               ("/arena/", "Negotiation Game", "Negotiate a real contract against three levels of opponent")]),
     ("Learn", [("/guide/", "Start here", "How to read a grade in three minutes"),
                ("/glossary/", "Glossary", "Every term, in plain words"),
                ("/methods/", "How it works", "The full method and every formula"),
@@ -751,11 +751,12 @@ def recent_deals(graded, url_of, n=10):
         rows.append(f'<a class="deal-row" href="{url_of[r.deal_id]}" style="--i:{i}">'
                     f'<span class="dr-main"><b>{esc(r.player)}</b><span class="small">{esc(r.position)} &middot; {esc(team)} &middot; {esc(when)}</span></span>'
                     f'<span class="dr-money"><b>{money(r.apy)}</b><span class="small">{yrs} yr{"s" if yrs != 1 else ""}</span></span>'
-                    f'<span class="dr-grades"><span class="stamp sm" title="Player grade"><span class="grade">{esc(r.player_grade)}</span></span>'
-                    f'<span class="stamp sm team" title="Team grade"><span class="grade">{esc(r.team_grade)}</span></span></span>'
+                    f'<span class="dr-grades"><span><span class="stamp sm" title="Player grade" aria-label="Player grade {esc(r.player_grade)}"><span class="grade">{esc(r.player_grade)}</span></span></span>'
+                    f'<span><span class="stamp sm team" title="Team grade" aria-label="Team grade {esc(r.team_grade)}"><span class="grade">{esc(r.team_grade)}</span></span></span></span>'
                     f'<span class="dr-chip">{chip(r.verdict)}</span></a>')
     return (f'<div class="sec-head"><h2>Newest deals</h2><a href="/positions/">Every contract &rarr;</a></div>'
-            f'<p class="small dr-key">Player grade, then team grade. Newest first.</p>'
+            f'<div class="deal-head" aria-hidden="true"><span class="dr-main">Newest first</span><span class="dr-money">Per year</span>'
+            f'<span class="dr-grades"><span class="dh-player">Player</span><span class="dh-team">Team</span></span></div>'
             f'<div class="deal-list">{"".join(rows)}</div>')
 
 
@@ -790,7 +791,7 @@ def home(graded, url_of, summary=None, next_year=None):
   <a href="/free-agents/"><span class="who">Following free agency?</span><b>The {ny} class</b><span>What each free agent should get.</span></a>
   <a href="/teams/"><span class="who">Rooting for a team?</span><b>Your team's books</b><span>Who to keep, cut, re-sign or tag.</span></a>
   <a href="/builder/"><span class="who">Got a deal in mind?</span><b>Build a deal</b><span>Price any player from his comps.</span></a>
-  <a href="/arena/"><span class="who">Want practice?</span><b>Practice arena</b><span>Negotiate a real contract.</span></a>
+  <a href="/arena/"><span class="who">Want practice?</span><b>Negotiation Game</b><span>Negotiate a real contract.</span></a>
   <a href="/agents/"><span class="who">Representing a player?</span><b>Agent tools</b><span>Briefs, timing and CBA terms.</span></a>
 </div>"""
     how = f"""<div class="how how-col">
@@ -799,9 +800,14 @@ def home(graded, url_of, summary=None, next_year=None):
   <div><b>3. Wins</b>Each deal shows the wins above replacement (WAR) it pays for, and how many the player has given since he signed.</div>
 </div>
 <p class="small">Blue &#9650; leans to the player, gray &#9679; is fair, copper &#9660; leans to the team. <a href="/guide/">The full three-minute guide</a>.</p>"""
-    tabs_items = [("whats-new", "What's new", up["new"]), ("also-changed", "Also changed", up["also"]), ("coming-soon", "Coming soon", up["soon"]),
-                  ("where-to-start", "Where to start", starts), ("read-a-grade", "Reading a grade", how),
-                  ("by-the-numbers", "By the numbers", home_kpis(graded, summary))]
+    # What's new keeps "Also changed" and "Coming soon" one small click away.
+    subs = [("new-features", "New", up["new"]), ("also-changed", "Also changed", up["also"]), ("coming-soon", "Coming soon", up["soon"])]
+    news = (f'<div class="subtabs" role="tablist" aria-label="What\'s new">'
+            + "".join(f'<button type="button" role="tab" data-sub="{i}" aria-selected="{"true" if k == 0 else "false"}">{esc(l)}</button>'
+                      for k, (i, l, _) in enumerate(subs))
+            + '</div>' + "".join(f'<div class="subpanel" id="{i}" data-label="{esc(l)}">{h}</div>' for i, l, h in subs))
+    tabs_items = [("where-to-start", "Where to start", starts), ("whats-new", "What's new", news),
+                  ("read-a-grade", "Reading a grade", how), ("by-the-numbers", "By the numbers", home_kpis(graded, summary))]
     tnav = "".join(f'<a role="tab" href="#{i}" data-tab="{i}"{" aria-selected=\"true\"" if k == 0 else ""}>{esc(l)}</a>' for k, (i, l, _) in enumerate(tabs_items))
     tpan = "".join(f'<section class="tabpanel" id="{i}" role="tabpanel" data-label="{esc(l)}">{h}</section>' for i, l, h in tabs_items)
     body = f"""<div class="hero">
@@ -812,7 +818,7 @@ def home(graded, url_of, summary=None, next_year=None):
 <a class="button" href="/free-agents/">The {ny} free agents, priced</a></div>
 </div>
 <div class="home-split">
-  <div class="home-tabs"><nav class="tabs" role="tablist" aria-label="Fair Catch news and guides">{tnav}</nav><div class="tabpanels" data-default="whats-new">{tpan}</div></div>
+  <div class="home-tabs"><nav class="tabs" role="tablist" aria-label="Fair Catch news and guides">{tnav}</nav><div class="tabpanels" data-default="where-to-start">{tpan}</div></div>
   <aside class="home-deals">{recent_deals(graded, url_of)}</aside>
 </div>
 <script src="/static/tabs.js" defer></script>
@@ -1735,7 +1741,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         arena_json = AR.data(fa, meta, deals, tinfo, prod)
         write(out, "data/arena.json", arena_json)
         write(out, "arena/index.html", AR.page(meta, len(json.loads(arena_json)["cases"])))
-        search.append(["Practice arena", "Tool: negotiate a contract", "/arena/"])
+        search.append(["Negotiation Game", "Tool: negotiate a contract", "/arena/"])
         search.append(["Franchise tag", "Who's tagged, tag prices by position", "/free-agents/franchise-tag/"])
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
