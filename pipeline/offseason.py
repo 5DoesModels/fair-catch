@@ -166,7 +166,7 @@ def cut_decisions(team, bd, pool, growth, next_year, cap_m):
     """Adds his value, the fill-in cost and a call to each of a team's big
     cap hits for next season."""
     fill_cache = {}
-    price = W.win_price_m(next_year - 1)
+    price = W.win_price_m(next_year - 1, cap_m)
     for x in team["cuts"]:
         b = bd.get(x.get("gsis"))
         x["call"], x["why"] = None, ""

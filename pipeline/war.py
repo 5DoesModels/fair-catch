@@ -123,10 +123,11 @@ def ppw_for(year):
     return p.get(year) if year in full else p[max(full)]
 
 
-def win_price_m(year):
-    """Dollars (millions) one win above replacement costs that year."""
+def win_price_m(year, cap_m=None):
+    """Dollars (millions) one win above replacement costs that year, or at
+    another cap (cap_m) when pricing deals for a year that hasn't started."""
     pp = ppw_for(year)
-    cap = V.CAP.get(year, V.CAP[max(V.CAP)])
+    cap = cap_m or V.CAP.get(year, V.CAP[max(V.CAP)])
     return pp * cap / 100 if pp else None
 
 

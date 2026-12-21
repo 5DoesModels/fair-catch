@@ -11,7 +11,7 @@ import pandas as pd
 import cba as CBA
 import offseason as O
 import valuation as V
-from render import POS_NAME, chip, esc, layout, money, pct, slug
+from render import POS_NAME, cap_note, chip, esc, likely_note, layout, money, pct, slug
 
 CALLS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "calls")
 
@@ -89,14 +89,14 @@ def extension_watch(fa, future, contracts, prod, cap, meta):
                 opt = opts[g][1 if pt else 0] * capm / 100
         call, why = ext_call(rnd, x["prod"], value, opt, False)
         rows_old.append(dict(player=x["player"], position=x["position"], team=x["team"].split("/")[-1], rnd=rnd,
-                             prod=x["prod"], value=value, option=opt, call=call, why=why, url=f"/free-agents/{x['slug']}/"))
+                             prod=x["prod"], value=value, option=opt, call=call, why=why, likely=x.get("likely"), url=f"/free-agents/{x['slug']}/"))
     rows_new = []
     for x in future.get(ny + 1, []):
         if not x.get("rookie") or dy.get(x["gsis"]) != newer:
             continue
         call, why = ext_call(x.get("draft_round"), x["prod"], x["value"], x.get("option"), True)
         rows_new.append(dict(player=x["player"], position=x["position"], team=x["team"], rnd=x.get("draft_round"),
-                             prod=x["prod"], value=x["value"], option=x.get("option"), call=call, why=why, url=None))
+                             prod=x["prod"], value=x["value"], option=x.get("option"), call=call, why=why, likely=x.get("likely"), url=None))
     key = lambda r: (-(r["rnd"] == 1), -r["value"])
     return {"older": older, "newer": newer, "rows_old": sorted(rows_old, key=key), "rows_new": sorted(rows_new, key=key)}
 
@@ -111,7 +111,7 @@ def extension_page(w, meta):
             name = f'<a href="{r["url"]}">{esc(r["player"])}</a>' if link and r["url"] else esc(r["player"])
             rd = f"Round {int(r['rnd'])}" if r["rnd"] and r["rnd"] == r["rnd"] else "Undrafted"
             tr.append(f"<tr><td><strong>{name}</strong><br><span class='small'>{esc(POS_NAME.get(r['position'], r['position']))}, {rd}</span></td>"
-                      f"<td>{esc(r['team'])}</td><td class='num'>{r['prod']:.0f}</td><td class='num'>{money(r['value'])}</td>"
+                      f"<td>{esc(r['team'])}</td><td class='num'>{r['prod']:.0f}</td><td class='num'>{money(r['value'])}{likely_note(r)}</td>"
                       f"<td class='num'>{money(r['option']) if r['option'] else '&ndash;'}</td>"
                       f"<td><strong>{esc(r['call'])}</strong><br><span class='small'>{esc(r['why'])}</span></td></tr>")
         return ("<div class='table-wrap'><table class='sortable'><thead><tr><th>Player</th><th>Team</th><th class='num'>Prod.</th>"
@@ -193,7 +193,7 @@ def calls_page(snap, contracts, meta, fa_urls):
     body = f"""<p class="kicker"><a href="/free-agents/">Free agents</a></p>
 <h1>Our {ny} calls, on the record</h1>
 <p class="lede">These open-market prices were frozen on <strong>{esc(snap['made'])}</strong>, before any of these players signed, and they don't change when the model does. As deals come in, each one is scored against the call. When we know the length he signed for, we score against our price for that length.</p>
-<p class="opinion">Calls are opinion and analysis. Dollars at the time of the call used the {ny - 1} cap (${snap['cap_used']:.1f}M); scoring compares shares of the cap.</p>
+<p class="opinion">Calls are opinion and analysis. Dollars at the time of the call used the {ny - 1} cap (${snap['cap_used']:.1f}M); scoring compares shares of the cap. Our method has improved since, so today's prices on the <a href="/free-agents/">free agent pages</a> can differ.</p>
 {score}
 <div class="table-wrap"><table class="sortable"><thead><tr><th>Player</th><th class="num">Our range</th><th class="num">Our middle</th><th>What he signed</th><th>How we did</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>"""
     return layout(f"Our {ny} free agent calls", body, active="/free-agents/",
@@ -247,9 +247,9 @@ def brief_page(x, meta, deals):
 <div><h3>Team's side</h3><p>Open at <strong>{money(smart)}</strong>; anything under {money(x['free_agent'][0] * cap / 100)} is a win.</p></div></div>
 {tag_line}
 <h2>The comps behind the price</h2>
-<table class="brief-table"><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">Yrs</th><th class="num">Today's $</th></tr></thead><tbody>{''.join(comps)}</tbody></table>
+<table class="brief-table"><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">Yrs</th><th class="num">In {meta['next_year']} $</th></tr></thead><tbody>{''.join(comps)}</tbody></table>
 <h2>Terms to know</h2><ul>{''.join(f'<li>{esc(n)}</li>' for n in notes)}</ul>
-<p class="small">Opinion and analysis, not advice. Dollars use the {meta['next_year'] - 1} cap (${cap:.1f}M). Method: fair-catch on the web, /methods/. Contract data: Over The Cap via nflverse.</p>
+<p class="small">Opinion and analysis, not advice. Dollars use {cap_note(meta)}. Method: fair-catch on the web, /methods/. Contract data: Over The Cap via nflverse.</p>
 </div>"""
     return layout(f"Negotiation brief: {x['player']}", body, active="/free-agents/",
                   description=f"One-page negotiation brief for {x['player']}: fair range, comps, and terms.")
@@ -372,7 +372,7 @@ def calculators_page(contracts, meta):
 <div><label for="tg-gtd">Long-term guarantee ($M)</label><input type="number" id="tg-gtd" step="0.1" value="60"></div>
 </div>
 <div id="tg-out" aria-live="polite"></div>
-<p class="small">Tag prices are Fair Catch's {ny} estimates using the {ny - 1} cap. The tag is the position number or 120% of his own cap number last year, whichever is more. (CBA Art. 10, Sec. 2)</p></section>
+<p class="small">Tag prices are Fair Catch's {ny} estimates using {cap_note(meta)}. The tag is the position number or 120% of his own cap number last year, whichever is more. (CBA Art. 10, Sec. 2)</p></section>
 
 <section class="panel" id="restructure"><h2>Restructure simulator</h2>
 <p>A restructure turns base salary into a signing bonus. He gets the same money, sooner; the team spreads that money's cap cost over the years left (five at most). It saves cap now and adds it later.</p>
