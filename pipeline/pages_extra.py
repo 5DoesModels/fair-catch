@@ -12,7 +12,8 @@ import visuals as VZ
 import war as W
 import offseason as O
 import smart as SM
-from render import (POS_NAME, POSITIONS, SMART, a_grade, a_pos, chip, esc, layout, money, pct, slug, surname, write)
+import likely as LK
+from render import (POS_NAME, POSITIONS, SMART, a_grade, a_pos, cap_note, chip, esc, layout, money, pct, slug, surname, write)
 
 Z_FAIR = 0.497   # money score 34-66: FAIR
 Z_FRIENDLY = 1.30  # money score 15-85: TEAM-/PLAYER-FRIENDLY
@@ -284,6 +285,25 @@ def summary_box(x, meta, curves, table, deals):
 </section>"""
 
 
+def likely_box(x, meta):
+    """Likely price beside fair price, for players with published projections."""
+    lk = x.get("likely")
+    if not lk:
+        return ""
+    team = x["team"].split("/")[-1]
+    where = f"to stay with the {esc(team)}" if lk["path"] == "stay" else "on the open market"
+    src = lambda p: f'<a href="{esc(p["url"])}" rel="noopener">{esc(p["name"])}</a>'
+    ps = "".join(f"<li>{esc(p['terms'])} ({src(p)})</li>" for p in lk["entry"]["projections"])
+    also = "".join(f"<li>{esc(p['text'][0].upper() + p['text'][1:])} ({src(p)}). Not counted: it's a floor, a ceiling or an asking price.</li>" for p in lk["entry"].get("also", []))
+    return f"""<section class="panel reveal" id="likely"><h2>What he'll probably get</h2>
+<div class="sum-prices"><div class="sum-price"><h3>Likely</h3><p class="sum-mid"><span class="money">{money(lk['price'])}</span> a year</p><p class="small">What we expect him to sign for.</p></div>
+<div class="sum-price"><h3>Fair</h3><p class="sum-mid"><span class="money">{money(lk['fair'])}</span> a year</p><p class="small">What similar deals say, {where}.</p></div></div>
+<p><strong>{esc(LK.read(lk['price'], lk['fair'])[1])}</strong></p>
+<details><summary>Where the likely price comes from</summary>
+<p class="small">Halfway between our fair price and the average of these published projections:</p>
+<ul class="small">{ps}{also}</ul></details></section>"""
+
+
 def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
     cap = meta["cap_guess"]
     pos = x["position"]
@@ -291,7 +311,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
     head = f"""<p class="kicker"><a href="/free-agents/">{meta['next_year']} free agents</a> &middot; {esc(POS_NAME.get(pos, pos))}</p>
 <div class="deal-head"><div><h1>{esc(x['player'])}</h1>
 <p class="lede">{esc(x['team'])}. Age {x['age']:.1f} next season. Production {x['prod']:.0f} at his position, from his last two seasons.</p></div></div>
-<p class="opinion">Projections are opinion and analysis, published before he signs. Dollar figures use the {meta['next_year'] - 1} cap (${cap:.1f}M).</p>
+<p class="opinion">Projections are opinion and analysis, published before he signs. Dollar figures use {cap_note(meta)}.</p>
 <dl class="terms">
   <div><dt>Current deal</dt><dd>{money(x['apy'])}/yr{'<br><a class="small" href="/free-agents/franchise-tag/">on the franchise tag</a>' if x.get('times_tagged') else ''}</dd></div>
   <div><dt>Signed</dt><dd>{int(x['year_signed'])}</dd></div>
@@ -322,7 +342,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
              f'<a class="button" href="/free-agents/{x["slug"]}/brief/">Printable negotiation brief</a></p>')
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
-    body = head + summary_box(x, meta, curves, table, deals) + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
+    body = head + likely_box(x, meta) + summary_box(x, meta, curves, table, deals) + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
                   description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
 
@@ -343,11 +363,11 @@ def similar_section(x, meta, deals, url_of):
     recent = "".join(row(did) for did, _ in d.get("comps", [])[:8])
     hist = "".join(row(did, True) for did in x.get("similar", []))
     head = ("<thead><tr><th>Player</th><th>Team</th><th class='num'>Signed</th><th class='num'>Age</th><th class='num'>Prod.</th>"
-            f"<th class='num'>APY</th><th class='num'>% cap</th><th class='num'>In {meta['next_year'] - 1} $</th><th>Grade</th><th>What happened</th></tr></thead>")
+            f"<th class='num'>APY</th><th class='num'>% cap</th><th class='num'>In {meta['next_year']} $</th><th>Grade</th><th>What happened</th></tr></thead>")
     if not recent and not hist:
         return ""
     return f"""<section class="panel reveal"><h2>Players like him, and what they signed</h2>
-<p>Same position, similar age and production. "In {meta['next_year'] - 1} $" puts each deal's share of the cap in today's money, so a 2016 deal and a 2026 deal compare fairly.</p>
+<p>Same position, similar age and production. "In {meta['next_year']} $" puts each deal's share of the cap in {meta['next_year']} money, so a 2016 deal and a 2026 deal compare fairly.</p>
 {('<h3>Recent: the comps behind his price</h3><div class="table-wrap"><table>' + head + '<tbody>' + recent + '</tbody></table></div>') if recent else ''}
 {('<h3>From past years</h3><p class="small">Older deals don\'t set his price (markets move), but they show how deals like this have worked out.</p><div class="table-wrap"><table>' + head + '<tbody>' + hist + '</tbody></table></div>') if hist else ''}
 </section>"""
@@ -429,7 +449,7 @@ def fa_wins_tag(x, meta):
   <div><span>WAR {ly}</span><b class="money">{W.fmt(x.get('war_last'))}</b><em>wins above replacement{', season in progress' if meta['in_progress'] else ''}</em></div>
   <div><span>WAR {ly - 1}</span><b class="money">{W.fmt(x.get('war_prev'))}</b><em>the season before</em></div>
   <div><span>Projected WAR</span><b class="money">{W.fmt(proj)}</b><em>a full season at production {x['prod']:.0f}</em></div>
-  <div><span>Wins the fair price buys</span><b class="money">{W.fmt(paid)}</b><em>at {money(W.win_price_m(meta['next_year'] - 1))} a win</em></div>
+  <div><span>Wins the fair price buys</span><b class="money">{W.fmt(paid)}</b><em>at {money(W.win_price_m(meta['next_year'] - 1, cap))} a win</em></div>
 </div>
 <p class="small">{'He projects to give more wins than his fair price pays for.' if proj is not None and paid is not None and proj > paid * 1.1 else 'His projected wins and his fair price line up.' if proj is not None and paid is not None and proj >= paid * 0.9 else 'His fair price pays for more wins than his production projects to give: the market pays some players for upside or position.' if proj is not None and paid is not None else ''} <a href="/guide/#war">What WAR means here</a>.</p>
 {scarce}{tag}</section>"""
@@ -506,7 +526,7 @@ def tabs(items, default):
 def upcoming_fa_section(t, now, fa_url, future, player_url):
     """Every upcoming free agent on this roster: next year's class in full,
     then the classes after it (rookie deals and veterans), with what each costs."""
-    capn = V.CAP[max(V.CAP)]
+    capn = V.cap_for(now + 1)
     player_url = player_url or {}
     fas = sorted(t["fas"], key=lambda x: -(x["stay"][1] if x.get("stay") else 0))
     team = t["team"]
@@ -531,7 +551,7 @@ def upcoming_fa_section(t, now, fa_url, future, player_url):
 <p>Every player whose deal runs out after the {now} season: what a fair re-signing costs, and what the <a href="/free-agents/franchise-tag/">franchise tag</a> would cost for one year. Names link to each player's full free agent page.</p>
 {kp}
 <div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th class="num">Age</th><th class="num">WAR {now}</th><th class="num">Fair to re-sign</th><th class="num">Tag</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="small">Dollars at the {max(V.CAP)} cap (${capn:.1f}M). Opinion and analysis.</p></section>""" if fas else ""]
+<p class="small">Dollars at the expected {now + 1} cap (${capn:.0f}M). Opinion and analysis.</p></section>""" if fas else ""]
     for fy, xs in later.items():
         if not xs:
             continue
@@ -595,7 +615,7 @@ def team_page(t, T, url_of, fa_url, year=None, future=None, player_url=None):
   <div><dt>QB cap hit</dt><dd>{m['qb_pct']:.1f}%</dd></div>
   <div><dt>On players they drafted</dt><dd>{m['own_share']:.0f}%</dd></div>
   {f"<div><dt>Committed for {now + 1}</dt><dd>{money(t['next_committed'])}</dd></div>" if is_now else ''}
-  {f"<div><dt>{now + 1} room at today's cap</dt><dd>{money(V.CAP[max(V.CAP)] - t['next_committed'])}</dd></div>" if is_now else ''}
+  {f"<div><dt>{now + 1} room at the expected cap</dt><dd>{money(V.cap_for(now + 1) - t['next_committed'])}</dd></div>" if is_now else ''}
 </dl>"""
     war_html = f"""<section class="panel reveal"><h2>Wins above replacement</h2>
 <p>Add up every player's <a href="/guide/#war">WAR</a> and you get what this roster gave above a team of minimum-salary fill-ins, which would win about 3 games in 17. This roster: <span class="money">{twar:.1f}</span> WAR{', so far this season' if not full else ''}, so about <span class="money">{3.0 * games / 17 + twar:.1f}</span> wins expected{(' against ' + str(int(rec['w'])) + ' actual') if rec else ''}. Players on rookie deals gave <span class="money">{rookie_war:.1f}</span> of it.</p>

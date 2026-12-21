@@ -26,6 +26,7 @@ import visuals as VZ
 import war as W
 import offseason as O
 import smart as SM
+import likely as LK
 
 SMART = {}
 
@@ -37,6 +38,10 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
+    ("2026-12-21", V.METHOD_VERSION, "Method",
+     "Prices for deals not yet signed now use the salary cap teams expect in 2027 ($320M, the middle of a $315M to $325M range) instead of 2026's $301.2M, so they run about 6% higher. "
+     "For the big names, a likely price now sits beside the fair price: halfway between our fair price and the average published projection, with sources linked. "
+     "Grades on signed contracts don't change."),
     ("2026-12-17", V.METHOD_VERSION, "Correction",
      "Current teams after trades are right everywhere. Over The Cap's two-team code for a traded player (\"KC/IND\") has no fixed order, and about half the time the site read the old team as his current one: "
      "Josh Downs showed as a Colt after his trade to the Chiefs. Team rosters, free agent pages and player pages now follow the contract to its latest team. "
@@ -1049,12 +1054,19 @@ def track_record_page(bt, summary, url_of):
 
 
 # ------------------------------------------------------------------ builder
+def cap_note(meta):
+    """How next year's dollars are figured, for the small print."""
+    ny, cap = meta["next_year"], meta["cap_guess"]
+    if ny in V.CAP:
+        return f"the {ny} cap (${cap:.1f}M)"
+    if ny in V.CAP_ESTIMATE:
+        return f'an expected {ny} cap of ${cap:.0f}M (<a href="{V.CAP_ESTIMATE_SOURCE}" rel="noopener">what teams are planning on</a>)'
+    return f"an estimated {ny} cap of ${cap:.0f}M"
+
+
 def cap_projection(first, n=4):
-    """League years from `first` on, with an estimated cap for each: the latest
-    official cap grown at its average yearly rate since the first year on file."""
-    y0, y1 = min(V.CAP), max(V.CAP)
-    rate = (V.CAP[y1] / V.CAP[y0]) ** (1 / (y1 - y0)) - 1
-    return {y: (V.CAP[y] if y in V.CAP else V.CAP[y1] * (1 + rate) ** (y - y1)) for y in range(first, first + n)}, rate
+    """League years from `first` on, with an estimated cap for each (see V.cap_for)."""
+    return {y: V.cap_for(y) for y in range(first, first + n)}, V.cap_growth()
 
 
 def builder_page(meta):
@@ -1083,7 +1095,7 @@ def builder_page(meta):
 <p class="small" id="b-help">Role leans the comps toward players in the same kind of role (starters are compared mostly with starters). Contract length leans them toward deals of the same length: a one-year deal pays less per year than a long one. Team direction doesn't change what's fair; it changes the smart deal: a contender should keep it short, a rebuilding team should only go long for a young player. Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
 </div>
 <div id="b-result" aria-live="polite"></div>
-<p class="small">Caps from {ny} on aren't set yet. Each estimate shown is the {max(V.CAP)} cap of ${meta['last_cap']:.1f}M grown {100 * rate:.1f}% a year, the cap's average yearly growth since {min(V.CAP)}; type your own if you have a better projection. The price is a share of the cap set by today's market, so a later signing year changes the dollars, not the share. Free agent pages show dollars at the {max(V.CAP)} cap, so their figures run a little lower. Player production uses seasons through {meta['last_season']}{', which is still in progress' if meta['in_progress'] else ''}.</p>
+<p class="small">Caps from {ny} on aren't set yet. {ny} uses {cap_note(meta)}; later years grow {100 * rate:.1f}% a year, the cap's average since {min(V.CAP)}. Type your own if you have a better projection. The price is a share of the cap set by today's market, so a later signing year changes the dollars, not the share. Player production uses seasons through {meta['last_season']}{', which is still in progress' if meta['in_progress'] else ''}.</p>
 <p class="opinion">A fair range is opinion and analysis, not a prediction.</p>
 <script src="/static/builder.js" defer></script>"""
     return layout("Deal builder", body, active="/builder/",
@@ -1223,6 +1235,7 @@ def methods_page(meta, growth):
 
 <h2>9. Free agent prices and team reads</h2>
 <p><strong>Free agents</strong> are priced the same way as signed deals, as if he signed next league year: once as a re-signing with his own team (a rookie extension if he's coming off his rookie deal) and once on the open market. The five price zones (bargain, team-friendly, fair, player-friendly, overpaid) use the same cut points as the grades. The <strong>smart deal</strong> for the team sits a little under the fair middle (0.3 spreads); the <strong>strong ask</strong> for the player sits the same distance above it. <strong>Smart length</strong> comes from age curves: for each position, how per-game production changes from one age to the next for every player who played 8+ games in back-to-back seasons. The smart length is the years before he's expected to slip more than 12 points, kept inside what comparable deals ran.</p>
+<p><strong>Dollars</strong> for deals not yet signed use {cap_note(meta)}. <strong>Likely price:</strong> for the big names with published projections, it's halfway between our fair price and the average of those projections. The fair price in that comparison is the higher of staying and the open market, since a player takes the better offer. Floors, ceilings and asking prices are listed on his page but not averaged. It's a forecast, not a price we endorse, and it doesn't touch any grade.</p>
 <p><strong>Teams</strong> are read from each player's cap hit by season. The blueprint compares the teams that reached the conference championship games since 2016 with everyone else. Where a team stands ("in the window" to "rebuilding") blends this season's record (65%) with last season's (35%). These are rough reads for discussion, not predictions.</p>
 
 <h2>10. Wins above replacement (WAR)</h2>
@@ -1405,7 +1418,7 @@ def tag_explainer(meta):
 </ul></div>
 <div><h3>Tag prices</h3>
 <div class="table-wrap"><table><thead><tr><th>Position</th><th class="num">{O.TAG_BASE_YEAR} (actual)</th><th class="num">{meta['next_year']} (est.)</th><th class="num">% of cap</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="small">{O.TAG_BASE_YEAR} numbers as the league announced them (<a href="{O.TAG_SOURCE}" rel="noopener">reported by Pro Football Talk</a>). The {meta['next_year']} estimate moves each one by how much the top of that position's pay moved, and uses the {meta['next_year'] - 1} cap until the new cap is set, so the real dollars will run a little higher.</p></div></div>
+<p class="small">{O.TAG_BASE_YEAR} numbers as the league announced them (<a href="{O.TAG_SOURCE}" rel="noopener">reported by Pro Football Talk</a>). The {meta['next_year']} estimate moves each one by how much the top of that position's pay moved, and uses {cap_note(meta)}.</p></div></div>
 </section>"""
 
 
@@ -1416,7 +1429,7 @@ def future_page(future, meta):
         tag = '<span class="small">rookie deal</span>' if x["rookie"] else '<span class="small">veteran deal</span>'
         return (f"<tr><td><strong>{esc(x['player'])}</strong><br>{tag}</td><td>{esc(x['team'])}</td><td class='num'>{x['age']:.1f}</td>"
                 f"<td class='num'>{x['prod']:.0f}</td><td class='num'>{W.fmt(x['war'])}</td><td class='num'>{money(x['apy'])}</td>"
-                f"<td class='num'><strong>{money(x['value'])}</strong><br><span class='small'>{esc(x['kind'].lower())}</span></td><td class='num'>{opt}</td>"
+                f"<td class='num'><strong>{money(x['value'])}</strong><br><span class='small'>{esc(x['kind'].lower())}</span>{likely_note(x)}</td><td class='num'>{opt}</td>"
                 f"<td class='small'>{esc(x['note'])}</td></tr>")
     head = lambda fy: (f"<thead><tr><th>Player</th><th>Team</th><th class='num'>Age in {fy}</th><th class='num'>Prod.</th><th class='num'>WAR {meta['last_season']}</th>"
                        "<th class='num'>Current APY</th><th class='num'>Fair now</th><th class='num'>5th-year option</th><th>Timing</th></tr></thead>")
@@ -1447,10 +1460,34 @@ def future_page(future, meta):
 </div>
 <nav class="years">{''.join(ynav)}</nav>
 {''.join(secs)}
-<p class="small">Values use the {ny - 1} cap and production through {meta['last_season']}. Production will change before then, so treat these as a starting point. Players under 40 production or over 34 are left out. Option prices are estimates from this season's cap numbers.</p>
+<p class="small">Values use {cap_note(meta)} and production through {meta['last_season']}. Production will change before then, so treat these as a starting point. Players under 40 production or over 34 are left out. Option prices are estimates from this season's cap numbers.</p>
 <p class="opinion">Projections are opinion and analysis.</p>"""
     return layout("Future free agents", body, active="/free-agents/",
                   description="Who's up for free agency after next year, what they're worth now, and their 5th-year options.")
+
+
+def likely_note(x):
+    """Small line under a fair price: the likely price, linked to its sources."""
+    lk = x.get("likely")
+    if not lk:
+        return ""
+    src = ", ".join(f'<a href="{esc(p["url"])}" rel="noopener">{esc(p["name"])}</a>' for p in lk["entry"]["projections"])
+    return f"<br><span class='small'>likely {money(lk['price'])}, with projections from {src}</span>"
+
+
+def likely_table(rows, meta):
+    """The big names: what they'll probably get beside what we'd call fair."""
+    xs = sorted([x for x in rows if x.get("likely")], key=lambda x: -x["likely"]["price"])
+    if not xs:
+        return ""
+    tr = "".join(
+        f"<tr><td><a href='/free-agents/{x['slug']}/'><strong>{esc(x['player'])}</strong></a><br><span class='small'>{esc(x['position'])}, {esc(x['team'])}</span></td>"
+        f"<td class='num'><strong>{money(x['likely']['price'])}</strong><br><span class='small'>{esc(LK.read(x['likely']['price'], x['likely']['fair'])[0].lower())}</span></td>"
+        f"<td class='num'>{money(x['likely']['fair'])}</td></tr>" for x in xs)
+    return f"""<section class="panel reveal" id="likely"><h2>What the big names will probably get</h2>
+<p><strong>Likely</strong> is what we expect him to sign for. <strong>Fair</strong> is what we'd pay, based on similar deals. When likely is higher, we're not endorsing it.</p>
+<div class="table-wrap"><table><thead><tr><th>Player</th><th class="num">Likely, a year</th><th class="num">Fair, a year</th></tr></thead><tbody>{tr}</tbody></table></div>
+<p class="small">Likely is halfway between our fair price and the average published projection. Each player's page links the sources. Everyone else has a fair price only.</p></section>"""
 
 
 def fa_page(rows, meta):
@@ -1497,6 +1534,7 @@ def fa_page(rows, meta):
   <div><span>Tag</span><b>One year</b><em>the franchise tag's price for him</em></div>
 </div>
 <p class="small">Looking further ahead? <a href="/free-agents/future/">The {meta['next_year'] + 1} and {meta['next_year'] + 2} classes</a>. Players on rookie deals: <a href="/free-agents/extensions/">extension watch and 5th-year option calls</a>.{' <a href="/free-agents/calls/">Our calls, frozen and scored</a>.' if meta.get('calls_live') else ''} <a href="/free-agents/franchise-tag/">Franchise tags: who's tagged now, who should be</a>. Jump to: <a href="#franchise-tag">the franchise tag</a> &middot; <a href="#scarcity">why the best cost more</a></p>
+{likely_table(rows, meta)}
 <h2 id="class">The whole class</h2>
 <div class="filters">
   <label>Position <select id="f-pos" data-filter="pos"><option value="">All positions</option>{popts}</select></label>
@@ -1512,7 +1550,7 @@ def fa_page(rows, meta):
 <p>Every team with cap space chases the same few players at the top of a class. When we price past free agents with comparable deals, the top {O.SCARCE_TOP} at each position (by production) signed for <span class="money">{(sc['factor'] - 1) * 100:.1f}%</span> more, relative to their fair price, than everyone else in their class ({sc['n']} top deals vs {sc['n_rest']} others since {V.BACKTEST_FROM}). So the open-market price for the top {O.SCARCE_TOP} at each position this year includes that premium. Re-signing prices don't: his own team isn't bidding against anyone yet.</p></section>
 {tag_explainer(meta)}
 {('<section class="panel reveal">' + cand_html + '</section>') if cand_html else ''}
-<p class="small">Dollar figures use the {meta['next_year'] - 1} cap (${cap:.1f}M) until the {meta['next_year']} cap is set. Production and WAR use seasons through {ly}{', still in progress' if meta['in_progress'] else ''}. Players who retire, get tagged or extend early drop off the list. "Breakout" marks a player whose projection is more than five times his current pay: he is priced mostly on one or two big seasons, so the range is wide.</p>
+<p class="small">Dollar figures use {cap_note(meta)}. Production and WAR use seasons through {ly}{', still in progress' if meta['in_progress'] else ''}. Players who retire, get tagged or extend early drop off the list. "Breakout" marks a player whose projection is more than five times his current pay: he is priced mostly on one or two big seasons, so the range is wide.</p>
 <p class="opinion">Projections are opinion and analysis. Published before they sign.</p>
 <script src="/static/board.js" defer></script>"""
     return layout(f"{meta['next_year']} free agents", body, active="/free-agents/",
@@ -1653,7 +1691,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
 
     next_year = max(V.CAP) + 1
     scarce = O.scarcity(bt)
-    meta = {"scarce": scarce, "next_year": next_year, "last_cap": V.CAP[max(V.CAP)], "cap_guess": V.CAP[max(V.CAP)],
+    meta = {"scarce": scarce, "next_year": next_year, "last_cap": V.CAP[max(V.CAP)], "cap_guess": V.cap_for(next_year),
             "last_season": last_season, "in_progress": last_season >= next_year - 1 and date.today().month >= 8,
             "updated": date.today().strftime("%B %-d, %Y")}
     if bt is not None and len(bt) and "fair_mid_open" in bt:
@@ -1680,6 +1718,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         import teams as TM
         fa = upcoming_free_agents(contracts, c, prod, players, growth, next_year)
         O.apply_scarcity(fa, scarce["factor"])
+        LK.attach(fa, next_year, meta["cap_guess"])
         used = set()
         for x in fa:
             sl = PX.fa_slug(x)
@@ -1715,6 +1754,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
             sim = O.similar_deals(x["position"], x["age"], x["prod"], pool, next_year - V.COMP_YEARS, n=8, exclude=recent_ids | {x["gsis"]})
             x["similar"] = list(sim.deal_id) if len(sim) else []
         future = O.future_classes(contracts, bdp, pool, growth, next_year, meta["cap_guess"], contract_end, POS_NAME, prod=prod, cap=T["cap"])
+        LK.attach_future(future, next_year)
         write(out, "free-agents/future/index.html", future_page(future, meta))
         import tools as TL
         write(out, "free-agents/extensions/index.html",

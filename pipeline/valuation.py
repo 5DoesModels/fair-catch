@@ -21,6 +21,29 @@ import pandas as pd
 CAP = {2012: 120.6, 2013: 123.0, 2014: 133.0, 2015: 143.28, 2016: 155.27, 2017: 167.0, 2018: 177.2, 2019: 188.2, 2020: 198.2, 2021: 182.5,
        2022: 208.2, 2023: 224.8, 2024: 255.4, 2025: 279.2, 2026: 301.2}
 
+# Next year's cap before the league sets it, $ millions: the middle of the $315M
+# to $325M range teams are budgeting for (Tom Pelissero, NFL Network, December 2026).
+# Prices for deals not yet signed use it. Once CAP has the real number, that wins.
+CAP_ESTIMATE = {2027: 320.0}
+CAP_ESTIMATE_SOURCE = "https://sports.yahoo.com/nfl/articles/nfl-expected-record-breaking-salary-152437839.html"
+
+
+def cap_growth():
+    """The cap's average yearly growth since the first year on file."""
+    y0, y1 = min(CAP), max(CAP)
+    return (CAP[y1] / CAP[y0]) ** (1 / (y1 - y0)) - 1
+
+
+def cap_for(year):
+    """The cap for a league year: official, else the estimate teams are using,
+    else the latest known one grown at the average yearly rate."""
+    known = {**CAP_ESTIMATE, **CAP}
+    if year in known:
+        return known[year]
+    last = max(known)
+    return known[last] * (1 + cap_growth()) ** (year - last)
+
+
 # Veteran minimum salary for players with 7+ accrued seasons, $ millions (CBA)
 VET_MIN_7 = {2012: 0.925, 2013: 0.94, 2014: 0.955, 2015: 0.97, 2016: 0.985, 2017: 1.0, 2018: 1.015, 2019: 1.03, 2020: 1.05, 2021: 1.075, 2022: 1.12,
              2023: 1.165, 2024: 1.21, 2025: 1.255, 2026: 1.30}
@@ -42,7 +65,7 @@ def is_tender_amount(year, apy):
     return any(abs((apy or 0) - a) < 0.006 for a in RFA_TENDERS.get(int(year), ()))
 
 
-METHOD_VERSION = "2026.12.4"  # bump when a change moves prices or grades; log it in render.CHANGES
+METHOD_VERSION = "2026.12.5"  # bump when a change moves prices or grades; log it in render.CHANGES
 GRADED_FROM = 2017  # snap counts start in 2012, so 2017 is the first year whose comps (2014 on) have two full seasons of production
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it

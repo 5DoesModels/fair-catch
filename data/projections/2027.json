@@ -1,0 +1,273 @@
+{
+ "_about": "Published guesses at what a player's next contract will pay, for the likely price. Hand-entered; keyed by gsis id. 'projections' are averaged (apy in $M a year; a range is entered as its middle). 'also' lists floors, ceilings and asking prices: shown, never averaged. Add only projections made since the season began, and drop a player once he signs.",
+ "class": 2027,
+ "checked": "2026-12-21",
+ "players": {
+  "00-0039075": {
+   "player": "Puka Nacua",
+   "projections": [
+    {
+     "apy": 41.25,
+     "terms": "4 years, $165M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25528643-2027-nfl-free-agency-big-board-after-trade-deadline-passes",
+     "date": "2026-11-11"
+    },
+    {
+     "apy": 45,
+     "terms": "4 years, $180M",
+     "name": "Cris Carter, via Pro Football Network",
+     "url": "https://www.profootballnetwork.com/hof-wr-puka-nacua-landing-180-million-contract/",
+     "date": "2026-11-24"
+    }
+   ],
+   "also": [
+    {
+     "text": "could ask for at least $45M a year",
+     "name": "CBS Sports",
+     "url": "https://www.cbssports.com/nfl/news/agents-take-puka-nacua-predicament-where-future-rams-stands/",
+     "date": "2026-11-25"
+    }
+   ]
+  },
+  "00-0037247": {
+   "player": "George Pickens",
+   "projections": [
+    {
+     "apy": 35,
+     "terms": "4 years, $140M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25528643-2027-nfl-free-agency-big-board-after-trade-deadline-passes",
+     "date": "2026-11-11"
+    },
+    {
+     "apy": 36.075,
+     "terms": "4 years, $144.3M",
+     "name": "Spotrac, via Heavy",
+     "url": "https://heavy.com/sports/nfl/kansas-city-chiefs/cowboys-kc-chiefs-rumors-news-george-pickens/",
+     "date": "2026-12-04"
+    },
+    {
+     "apy": 35.5,
+     "terms": "4 years, $142M",
+     "name": "Athlon Sports, via Yahoo",
+     "url": "https://sports.yahoo.com/articles/george-pickens-predicated-land-massive-232040676.html",
+     "date": "2026-09-06"
+    }
+   ],
+   "also": [
+    {
+     "text": "expected to pass $30M a year",
+     "name": "ESPN",
+     "url": "https://www.espn.com/nfl/story/_/id/50654092/2027-nfl-free-agents-ranking-top-25-predictions-buzz",
+     "date": "2026-12-02"
+    }
+   ]
+  },
+  "00-0038606": {
+   "player": "Parker Washington",
+   "projections": [
+    {
+     "apy": 27,
+     "terms": "4 years, $108M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25535419-predicting-next-big-nfl-contract-extensions-after-broncos-lock-riley-moss",
+     "date": "2026-11-20"
+    },
+    {
+     "apy": 30,
+     "terms": "about $30M a year",
+     "name": "Pro Football Rumors",
+     "url": "https://www.profootballrumors.com/2026/12/tag-candidate-parker-washington",
+     "date": "2026-12-08"
+    }
+   ],
+   "also": [
+    {
+     "text": "could command up to $40M a year",
+     "name": "ESPN's Ben Solak, via ByteWire",
+     "url": "https://bytewire.news/jaguars-parker-washington-ranked-no-11-free-agent-as-40m-contract-looms/",
+     "date": "2026-12-03"
+    }
+   ]
+  },
+  "00-0039137": {
+   "player": "Byron Young",
+   "projections": [
+    {
+     "apy": 30,
+     "terms": "4 years, $120M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25528643-2027-nfl-free-agency-big-board-after-trade-deadline-passes",
+     "date": "2026-11-11"
+    }
+   ],
+   "also": []
+  },
+  "00-0039111": {
+   "player": "Tuli Tuipulotu",
+   "projections": [
+    {
+     "apy": 23,
+     "terms": "4 years, $92M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25535419-predicting-next-big-nfl-contract-extensions-after-broncos-lock-riley-moss",
+     "date": "2026-11-20"
+    }
+   ],
+   "also": [
+    {
+     "text": "$32M a year was floated as the floor for an extension before the season",
+     "name": "Pro Football Rumors",
+     "url": "https://www.profootballrumors.com/2026/12/chargers-olb-tuli-tuipulotu-likely-to-hit-market",
+     "date": "2026-12-03"
+    }
+   ]
+  },
+  "00-0039138": {
+   "player": "Kobie Turner",
+   "projections": [
+    {
+     "apy": 32,
+     "terms": "4 years, $128M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25528643-2027-nfl-free-agency-big-board-after-trade-deadline-passes",
+     "date": "2026-11-11"
+    }
+   ],
+   "also": []
+  },
+  "00-0038412": {
+   "player": "Moro Ojomo",
+   "projections": [
+    {
+     "apy": 26,
+     "terms": "4 years, $104M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25535419-predicting-next-big-nfl-contract-extensions-after-broncos-lock-riley-moss",
+     "date": "2026-11-20"
+    }
+   ],
+   "also": [
+    {
+     "text": "expected to clear $20M a year",
+     "name": "ESPN",
+     "url": "https://www.espn.com/nfl/story/_/id/50654092/2027-nfl-free-agents-ranking-top-25-predictions-buzz",
+     "date": "2026-12-02"
+    }
+   ]
+  },
+  "00-0034342": {
+   "player": "Quenton Nelson",
+   "projections": [
+    {
+     "apy": 26,
+     "terms": "3 years, $78M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25535419-predicting-next-big-nfl-contract-extensions-after-broncos-lock-riley-moss",
+     "date": "2026-11-20"
+    }
+   ],
+   "also": []
+  },
+  "00-0039167": {
+   "player": "Joey Porter Jr.",
+   "projections": [
+    {
+     "apy": 27.5,
+     "terms": "4 years, $110M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25528643-2027-nfl-free-agency-big-board-after-trade-deadline-passes",
+     "date": "2026-11-11"
+    }
+   ],
+   "also": [
+    {
+     "text": "expected to pass $25M a year",
+     "name": "ESPN",
+     "url": "https://www.espn.com/nfl/story/_/id/50654092/2027-nfl-free-agents-ranking-top-25-predictions-buzz",
+     "date": "2026-12-02"
+    }
+   ]
+  },
+  "00-0039141": {
+   "player": "Brian Branch",
+   "projections": [
+    {
+     "apy": 22,
+     "terms": "4 years, $88M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25535419-predicting-next-big-nfl-contract-extensions-after-broncos-lock-riley-moss",
+     "date": "2026-11-20"
+    }
+   ],
+   "also": [
+    {
+     "text": "could push toward $25M a year",
+     "name": "SideLion Report",
+     "url": "https://sidelionreport.com/latest-safety-extensions-point-to-a-jessie-bates-esque-deal-for-brian-branch-01m9e68ykjvp",
+     "date": "2026-12-10"
+    }
+   ]
+  },
+  "00-0038997": {
+   "player": "Josh Downs",
+   "projections": [
+    {
+     "apy": 15.2,
+     "terms": "4 years, $60.8M",
+     "name": "Spotrac, via Chiefs On SI",
+     "url": "https://www.si.com/nfl/chiefs/onsi/chiefs-on-si-mailbag-how-much-will-it-cost-to-sign-josh-downs-after-the-season",
+     "date": "2026-12-08"
+    },
+    {
+     "apy": 17,
+     "terms": "4 years, $68M",
+     "name": "Chiefs On SI",
+     "url": "https://www.si.com/nfl/chiefs/onsi/chiefs-on-si-mailbag-how-much-will-it-cost-to-sign-josh-downs-after-the-season",
+     "date": "2026-12-08"
+    }
+   ],
+   "also": []
+  },
+  "00-0039067": {
+   "player": "Rashee Rice",
+   "projections": [
+    {
+     "apy": 17.9,
+     "terms": "2 years",
+     "name": "Spotrac, via Chiefs On SI",
+     "url": "https://www.si.com/nfl/chiefs/onsi/chiefs-on-si-mailbag-how-much-will-it-cost-to-sign-josh-downs-after-the-season",
+     "date": "2026-12-08"
+    }
+   ],
+   "also": []
+  },
+  "00-0039918": {
+   "player": "Caleb Williams",
+   "projections": [
+    {
+     "apy": 67.5,
+     "terms": "$65M to $70M a year",
+     "name": "The Athletic, via Football Rumors",
+     "url": "https://www.footballrumors.me/2026/12/bears-caleb-williams-contract-extension-70-million.html",
+     "date": "2026-12-07"
+    }
+   ],
+   "also": []
+  },
+  "00-0039163": {
+   "player": "C.J. Stroud",
+   "projections": [
+    {
+     "apy": 55,
+     "terms": "4 years, $220M",
+     "name": "Bleacher Report",
+     "url": "https://bleacherreport.com/articles/25535419-predicting-next-big-nfl-contract-extensions-after-broncos-lock-riley-moss",
+     "date": "2026-11-20"
+    }
+   ],
+   "also": []
+  }
+ }
+}
