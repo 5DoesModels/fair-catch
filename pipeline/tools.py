@@ -115,12 +115,12 @@ def extension_page(w, meta):
                       f"<td class='num'>{money(r['option']) if r['option'] else '&ndash;'}</td>"
                       f"<td><strong>{esc(r['call'])}</strong><br><span class='small'>{esc(r['why'])}</span></td></tr>")
         return ("<div class='table-wrap'><table class='sortable'><thead><tr><th>Player</th><th>Team</th><th class='num'>Prod.</th>"
-                "<th class='num'>Fair extension</th><th class='num'>Option (est.)</th><th>Our call</th></tr></thead><tbody>"
+                "<th class='num'>Going rate</th><th class='num'>Option (est.)</th><th>Our call</th></tr></thead><tbody>"
                 + "".join(tr) + "</tbody></table></div>")
     body = f"""<p class="kicker"><a href="/free-agents/">Free agents</a></p>
 <h1>Extension watch</h1>
 <p class="lede">Every drafted player's rookie deal runs four years, and a team can't renegotiate it until after his third season. That makes years three and four the extension window. First-round picks also carry a fifth-year option the team must pick up or decline by early May.</p>
-<p class="opinion">Calls are opinion and analysis. "Fair extension" is the yearly value of a long-term deal today, priced against other rookie extensions by players from the same draft range. Option prices are estimates from current cap numbers at each position.</p>
+<p class="opinion">Calls are opinion and analysis. "Going rate" is the yearly price of a long-term deal today, priced against other rookie extensions by players from the same draft range. Option prices are estimates from current cap numbers at each position.</p>
 <aside class="margin-note"><span class="mn-label">CBA</span> Fifth-year option salaries depend on playing time and Pro Bowls (two Pro Bowls: the franchise tag; one: the transition tag), and are fully guaranteed once exercised. <a href="/cba/#option_tiers">More</a></aside>
 <section class="panel reveal"><h2>The {w['newer']} class: option calls due May {ny}</h2>
 <p>Three seasons in. Eligible to extend now; first-rounders' option decisions come next.</p>

@@ -1,0 +1,46 @@
+{
+ "made": "2026-12-21",
+ "last_season": 2025,
+ "min_pct": 2.0,
+ "deals": 1630,
+ "typical_games": 0.765,
+ "coef": [
+  0.8893,
+  -0.2582,
+  0.2093,
+  0.0738,
+  0.1071
+ ],
+ "tested": 1122,
+ "test_years": [
+  2020,
+  2025
+ ],
+ "miss_ours": 1.51,
+ "miss_going_rate": 1.687,
+ "miss_price_paid": 1.878,
+ "rank_ours": -0.441,
+ "rank_going_rate": -0.309,
+ "odds": {
+  "good": {
+   "n": 232,
+   "paid_off": 153,
+   "typical_back": 1.19
+  },
+  "worth": {
+   "n": 194,
+   "paid_off": 119,
+   "typical_back": 1.07
+  },
+  "risky": {
+   "n": 147,
+   "paid_off": 73,
+   "typical_back": 0.9
+  },
+  "bad": {
+   "n": 549,
+   "paid_off": 146,
+   "typical_back": 0.67
+  }
+ }
+}

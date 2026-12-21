@@ -1,0 +1,142 @@
+"""Fits and tests our own value (own_value.py) on past deals.
+
+    python3 pipeline/fit_value.py --cache cache --last 2025
+
+--last is the last complete season. Every past deal is priced with only the
+deals signed before it. What it gave back is, for each of its first three
+seasons, the price of a player who played that well, times the share of games
+he played, divided by the share a typical player on a deal this size plays.
+The test fits on deals signed at least two years before the one it judges.
+Writes data/own_value.json.
+"""
+import argparse
+import datetime as dt
+import json
+
+import numpy as np
+import pandas as pd
+
+import build
+import own_value as OV
+import valuation as V
+
+MIN_PCT = 2.0       # smallest going rate judged, as a share of the cap
+FIRST_TEST = 2020
+SEASONS = 3
+PAID_OFF = 0.9      # gave back at least 90% of the price
+RIDGE = 8.0
+
+
+def _rates(t, pool, g):
+    """Going rate for staying and for leaving, before he signed."""
+    first = pd.isna(t.prior_pct)
+    out = []
+    for kind in ("rookie_ext" if first else "re_sign", "free_agent"):
+        u = t.copy()
+        u["deal_type"] = kind
+        got = V.fair_for(u, pool, g, prior_only=True)
+        out.append(got[1]["apy_pct_mid"] if got else np.nan)
+    return first, float(np.nanmean(out)) if not all(np.isnan(out)) else np.nan
+
+
+def _returns(t, pool, g, table, last):
+    """(production value, share of games) for each season of the deal so far."""
+    base = t.copy()
+    base["prior_pct"], base["anchor_pct"], base["released_recent"] = np.nan, np.nan, False
+    out = []
+    length = int(t.years) if pd.notna(t.years) else 1
+    for s in range(int(t.year_signed), int(t.year_signed) + max(1, min(length, SEASONS))):
+        if s > last:
+            break
+        r = table.get((t.gsis_id, s))
+        rate, games, of = (r[0], r[2], r[3]) if r is not None else (np.nan, 0, 17)
+        if not games:
+            out.append((0.0, 0.0))
+            continue
+        if pd.isna(rate):
+            continue
+        base["prod_pct"] = max(float(rate), 1.0)
+        got = V.fair_for(base, pool, g, prior_only=True)
+        if got:
+            out.append((got[1]["apy_pct_mid"], min(1.0, games / of)))
+    return out
+
+
+def _one(i):
+    T, pool, growth, table, last = _JOB
+    t = T.iloc[i]
+    g = growth[int(t.year_signed)]
+    first, rate = _rates(t, pool, g)
+    if not rate >= MIN_PCT:
+        return None
+    seasons = _returns(t, pool, g, table, last)
+    if not seasons:
+        return None
+    return {"player": t.player, "position": t.position, "year": int(t.year_signed), "age": float(t.age),
+            "availability": float(t.availability), "first": bool(first), "rate": rate, "price": float(t.apy_pct),
+            "games": float(np.mean([s[1] for s in seasons])), "gave": float(np.mean([a * b for a, b in seasons]))}
+
+
+def past_deals(c, prod, last):
+    global _JOB  # shared with the worker processes
+    pool = V.comp_pool(c)
+    growth = {y: V.market_growth(c[c.year_signed < y]) for y in range(V.GRADED_FROM, last + 1)}
+    T = pool[pool.year_signed.between(V.GRADED_FROM, last) & (pool.apy_pct >= 1.0)]
+    _JOB = (T, pool, growth, V.season_table(prod), last)
+    return pd.DataFrame([d for d in V.pmap(_one, len(T)) if d])
+
+
+def fit(d):
+    x = np.array([OV.features(*r) for r in d[["age", "availability", "first"]].itertuples(index=False)])
+    y, w = (d.gave / d.rate).clip(upper=1.6).values, np.sqrt(d.rate.values)
+    ridge = np.eye(x.shape[1]) * RIDGE
+    ridge[0, 0] = 0
+    return np.linalg.solve((x.T * w) @ x + ridge, (x.T * w) @ y)
+
+
+def test(d):
+    """Judge each year's deals with a fit that had only older deals to go on."""
+    out = []
+    for y in range(FIRST_TEST, int(d.year.max()) + 1):
+        te = d[d.year == y].copy()
+        coef = list(fit(d[d.year <= y - 2]))
+        te["value"] = [r.rate * OV.share(r.age, r.availability, r.first, coef) for r in te.itertuples()]
+        out.append(te)
+    t = pd.concat(out)
+    t["ratio"], t["back"] = t.price / t.value, t.gave / t.price
+    t["key"] = [OV.verdict(r)[0] for r in t.ratio]
+    return t
+
+
+def main(cache, last):
+    c, prod, *_ = build.analyse(cache)
+    save(past_deals(c, prod, last), last)
+
+
+def save(d, last):
+    typical = float(d.games.mean())
+    d["gave"] /= typical
+    t = test(d)
+    rank = lambda a: float(a.rank().corr(t.back.rank()))
+    out = {"made": dt.date.today().isoformat(), "last_season": last, "min_pct": MIN_PCT,
+           "deals": len(d), "typical_games": round(typical, 3), "coef": [round(float(v), 4) for v in fit(d)],
+           "tested": len(t), "test_years": [FIRST_TEST, int(t.year.max())],
+           "miss_ours": round(float((t.value - t.gave).abs().mean()), 3),
+           "miss_going_rate": round(float((t.rate - t.gave).abs().mean()), 3),
+           "miss_price_paid": round(float((t.price - t.gave).abs().mean()), 3),
+           "rank_ours": round(rank(t.ratio), 3), "rank_going_rate": round(rank(t.price / t.rate), 3),
+           "odds": {k: {"n": int(len(g)), "paid_off": int((g.back >= PAID_OFF).sum()), "typical_back": round(float(g.back.median()), 2)}
+                    for k, g in ((v[1], t[t.key == v[1]]) for v in OV.VERDICTS)}}
+    with open(OV.PATH, "w") as f:
+        json.dump(out, f, indent=1)
+        f.write("\n")
+    print(json.dumps(out, indent=1))
+    return t
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cache", default="cache")
+    ap.add_argument("--last", type=int, required=True)
+    a = ap.parse_args()
+    main(a.cache, a.last)

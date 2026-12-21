@@ -1110,3 +1110,9 @@ a.new-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(-
   .more-cue { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 .calm .more-cue i { animation: none; }
+
+/* our verdict, first on a free agent's page */
+.verdict-qa { margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 14px 28px; }
+.verdict-box h2 .chip { font-size: .62em; padding: 2px 10px; vertical-align: .16em; }
+.verdict-qa dt { font-weight: 700; }
+.verdict-qa dd { margin: 2px 0 0; }
