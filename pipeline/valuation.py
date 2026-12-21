@@ -975,13 +975,16 @@ def grade(target, comps, fr):
     }
 
 
+MAX_PROCS = 4  # a build container can report its host's CPUs; more workers than it really has only costs memory
+
+
 def pmap(fn, n_items):
     """Run fn(i) for i in range(n_items) on every CPU (fork shares memory, so
     workers read the module globals set before the call). Falls back to a
     plain loop where fork isn't available."""
     import multiprocessing as mp
     import os
-    procs = os.cpu_count() or 1
+    procs = min(os.cpu_count() or 1, MAX_PROCS)
     if procs < 2 or "fork" not in mp.get_all_start_methods():
         return [fn(i) for i in range(n_items)]
     with mp.get_context("fork").Pool(procs) as p:
