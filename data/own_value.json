@@ -4,42 +4,49 @@
  "min_pct": 2.0,
  "deals": 1630,
  "typical_games": 0.765,
- "coef": [
-  0.8893,
-  -0.2582,
-  0.2093,
-  0.0738,
-  0.1071
+ "share_coef": [
+  0.9039,
+  -0.2483,
+  0.1968,
+  0.0204,
+  0.1137,
+  0.0633
  ],
+ "coef": [
+  -0.2295,
+  -0.8252,
+  0.5032,
+  0.0627,
+  0.6436,
+  0.3107
+ ],
+ "price_coef": 1.9611,
  "tested": 1122,
  "test_years": [
   2020,
   2025
  ],
- "miss_ours": 1.51,
+ "miss_ours": 1.496,
  "miss_going_rate": 1.687,
- "miss_price_paid": 1.878,
- "rank_ours": -0.441,
- "rank_going_rate": -0.309,
  "odds": {
   "good": {
-   "n": 232,
-   "paid_off": 153,
-   "typical_back": 1.19
+   "n": 129,
+   "paid_off": 104,
+   "typical_back": 1.41
   },
   "worth": {
-   "n": 194,
-   "paid_off": 119,
-   "typical_back": 1.07
+   "n": 257,
+   "paid_off": 154,
+   "typical_back": 1.04
   },
   "risky": {
-   "n": 147,
-   "paid_off": 73,
-   "typical_back": 0.9
+   "n": 192,
+   "paid_off": 85,
+   "typical_back": 0.86
   },
   "bad": {
-   "n": 549,
-   "paid_off": 146,
+   "n": 544,
+   "paid_off": 148,
    "typical_back": 0.67
   }
  }

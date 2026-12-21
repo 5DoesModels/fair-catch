@@ -290,7 +290,6 @@ def _own_reasons(x):
     """What moved our number away from the going rate, in plain words."""
     o, last = x["own"], surname(x["player"])
     age = x["age"]
-    c = OV.FIT["coef"]
     out = [f"<strong>His play:</strong> production {x['prod']:.0f} out of 100. Players like him go for about {money(o['rate'])} a year."]
     if age < 27.5:
         out.append(f"<strong>His age:</strong> he'll be {age:.0f}, and deals signed this young have held up best.")
@@ -300,10 +299,13 @@ def _own_reasons(x):
         out.append(f"<strong>His age:</strong> he'll be {age:.0f}. Players this old have usually given back much less than they were paid, and that's the biggest cut to our number.")
     missed = 1 - o["availability"]
     if missed >= 0.05:
-        cost = c[3] * missed / 0.15 * o["rate"]
-        out.append(f"<strong>His injuries:</strong> he's missed {missed * 100:.0f}% of games hurt over three seasons. If he'd never missed one, we'd pay about {money(cost)} a year more.")
+        cost = o["healthy"] - o["value"]
+        out.append(f"<strong>His injuries:</strong> he's missed {missed * 100:.0f}% of games hurt over three seasons. "
+                   + (f"If he'd never been hurt, we'd pay about {money(cost)} a year more." if cost >= 1 else "That only lowers our number a little."))
     else:
         out.append("<strong>His health:</strong> he's barely missed a game hurt.")
+    if o["played_last"] < 0.75:
+        out.append(f"<strong>Last season:</strong> {'he played ' + format(o['played_last'] * 100, '.0f') + '% of the games' if o['played_last'] else 'he hasn&rsquo;t played'}. Players coming off a short season have paid off less often.")
     return out, last
 
 
@@ -331,16 +333,19 @@ def verdict_box(x, meta):
     reasons, last = _own_reasons(x)
     lk = x.get("likely")
     k, ask, val = o["key"], money(o["market"]), money(o["value"])
-    worth = {"good": f"Yes. We'd pay more than that: about {val}.",
-             "worth": f"Yes. It's close to what we think he'll give back, about {val}.",
-             "risky": f"Not quite. We think he'll give back about {val}.",
+    worth = {"good": f"Yes. We think he'll give back about {val}.",
+             "worth": f"Yes. We think he'll give back about {val}.",
+             "risky": (f"Not quite. We think he'll give back about {val}." if o["market"] > o["value"] else
+                       f"Maybe. He could give back about {val}, but deals like his fail about as often as they work."),
              "bad": f"No. We think he'll give back only about {val}."}[k]
-    who = {"good": "The team. He'd be giving back more than he's paid.",
+    who = {"good": "The team. He should give back more than he's paid.",
            "worth": f"Both sides. {esc(last)} gets paid for what he does, and the team gets what it pays for.",
            "risky": f"{esc(last)}, more than the team.",
            "bad": f"{esc(last)}. The team is likely to regret it."}[k]
     p, n = OV.odds(k)
-    risk = f"Of {n} past deals we'd have rated the same way, {p * 100:.0f}% paid off."
+    risk = (f"We'd have called {n} past deals a bad deal, and {(1 - p) * 100:.0f}% of them didn't pay off." if k == "bad" else
+            f"We'd have called {n} past deals {'a good deal' if k == 'good' else o['label'].lower()}, and {p * 100:.0f}% of them paid off.")
+    risk += ' <a href="/free-agents/#hit-rate">Our hit rate</a>.'
     for note in (NOTES.get(x["gsis"]) or {}).get("risks", []):
         risk += f' {esc(note["text"])} (<a href="{esc(note["source"])}" rel="noopener">{esc(note["source_name"])}</a>)'
     if lk:
@@ -357,8 +362,7 @@ def verdict_box(x, meta):
     return f"""<section class="panel reveal verdict-box" id="verdict">
 <p class="kicker">Our verdict</p>
 <h2>{verdict_chip(o)} at {ask} a year</h2>
-<div class="sum-prices"><div class="sum-price"><h3>What we'd pay</h3><p class="sum-mid"><span class="money">{val}</span> a year</p>
-<p class="small">We'd go no higher than <span class="money">{money(o['limit'])}</span>.</p></div></div>
+<div class="sum-prices"><div class="sum-price"><h3>What we'd pay</h3><p class="sum-mid"><span class="money">{val}</span> a year</p></div></div>
 <dl class="verdict-qa">
 <div><dt>Is he worth {ask}?</dt><dd>{worth}</dd></div>
 <div><dt>Who does it help?</dt><dd>{who}</dd></div>

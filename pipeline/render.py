@@ -41,7 +41,7 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 CHANGES = [
     ("2026-12-21", V.METHOD_VERSION, "Method",
      "Free agent pages now open with our own verdict: Good deal, Worth it, Risky or Bad deal. It compares what he's expected to cost with what we'd pay, "
-     "a new number built from how much of their price past players like him gave back. The market's guess moves to a smaller line. "
+     "a new number built from how much of their price past players like him gave back, and each verdict shows its hit rate on past deals. The market's guess moves to a smaller line. "
      "Grades on signed contracts don't change."),
     ("2026-12-21", V.METHOD_VERSION, "Method",
      "Prices for deals not yet signed now use the salary cap teams expect in 2027 ($320M, the middle of a $315M to $325M range) instead of 2026's $301.2M, so they run about 6% higher. "
@@ -1242,8 +1242,11 @@ def methods_page(meta, growth):
 <p><strong>Free agents</strong> are priced the same way as signed deals, as if he signed next league year: once as a re-signing with his own team (a rookie extension if he's coming off his rookie deal) and once on the open market. The five price zones (bargain, team-friendly, fair, player-friendly, overpaid) use the same cut points as the grades. The <strong>smart deal</strong> for the team sits a little under the fair middle (0.3 spreads); the <strong>strong ask</strong> for the player sits the same distance above it. <strong>Smart length</strong> comes from age curves: for each position, how per-game production changes from one age to the next for every player who played 8+ games in back-to-back seasons. The smart length is the years before he's expected to slip more than 12 points, kept inside what comparable deals ran.</p>
 <p><strong>Dollars</strong> for deals not yet signed use {cap_note(meta)}. <strong>The market's guess:</strong> for the big names with published projections, it's halfway between our fair price and the average of those projections. The fair price in that comparison is the higher of staying and the open market, since a player takes the better offer. Floors, ceilings and asking prices are listed on his page but not averaged. It's a forecast, not a price we endorse, and it doesn't touch any grade.</p>
 <h3 id="own-value">What we'd pay, and the verdict</h3>
-<p>Prices from similar deals only say what teams have been paying. To say whether that's too much, we looked at what players gave back after signing: how well they played and how many games they played over the first three seasons, against what they were paid. A typical player on these deals plays {OV.FIT['typical_games'] * 100:.0f}% of the games, so that much missed time is already allowed for. <strong>What we'd pay</strong> is the going rate for his play (the average of staying and leaving) times the share players like him gave back. That share depends on his age, the games he's missed hurt, and whether he's coming off a rookie deal. The bidding premium for the best free agents is left out. We only do this from {OV.FIT['min_pct']:.0f}% of the cap up.</p>
-<p>The verdict compares the market's guess (or the going rate, if nobody has published a projection) with what we'd pay: up to 90% of our number is a <strong>good deal</strong>, up to 110% is <strong>worth it</strong>, up to 125% is <strong>risky</strong>, and more is a <strong>bad deal</strong>. We tested it on {OV.FIT['tested']:,} deals signed from {OV.FIT['test_years'][0]} to {OV.FIT['test_years'][1]}, judging each year with only older deals to learn from. A deal "paid off" if he gave back at least 90% of his price: {', '.join(f"{OV.odds(k)[0] * 100:.0f}% of {n}" for k, n in (("good", "good deals"), ("worth", "worth it"), ("risky", "risky ones"), ("bad", "bad deals")))} did. Our number missed what players gave back by {(1 - OV.FIT['miss_ours'] / OV.FIT['miss_going_rate']) * 100:.0f}% less than the going rate did. It's still a rough guide: about a third of the deals we'd have liked didn't pay off, single positions have few big deals to learn from (quarterbacks most of all), and the 90%, 110% and 125% lines are our choice.</p>
+<p>Prices from similar deals only say what teams have been paying. To say whether that's too much, we looked at how past deals turned out. A deal <strong>paid off</strong> if the player gave back at least 90% of his price over its first three seasons, counting how well he played and how many games he played. A typical player on these deals plays {OV.FIT['typical_games'] * 100:.0f}% of the games, so that much missed time is already allowed for.</p>
+<p><strong>What we'd pay</strong> is the going rate for his play (the average of staying and leaving) times the share of it that players like him gave back. That share depends on his age, the games he's missed hurt, how much he played last season, and whether he's coming off a rookie deal. On past deals it missed what players gave back by {(1 - OV.FIT['miss_ours'] / OV.FIT['miss_going_rate']) * 100:.0f}% less than the going rate did. The bidding premium for the best free agents is left out, and we only do this from {OV.FIT['min_pct']:.0f}% of the cap up.</p>
+<p>The verdict is the chance the deal pays off, judged on the same things plus the price. The price is the market's guess, or the going rate if nobody has published a projection. A chance of 65% or better is a <strong>good deal</strong>, 50% is <strong>worth it</strong>, 40% is <strong>risky</strong>, and less is a <strong>bad deal</strong>.</p>
+{hit_rates()}
+<p>Each year was judged with only the deals whose three seasons had already been played. Recent deals are scored on the seasons finished so far. It's still a rough guide: single positions have few big deals to learn from (quarterbacks most of all), and we picked the 65%, 50% and 40% lines and the inputs after looking at these same years, so expect new deals to do a little worse. The team-building answer is our opinion, not something we tested.</p>
 <p><strong>Teams</strong> are read from each player's cap hit by season. The blueprint compares the teams that reached the conference championship games since 2016 with everyone else. Where a team stands ("in the window" to "rebuilding") blends this season's record (65%) with last season's (35%). These are rough reads for discussion, not predictions.</p>
 
 <h2>10. Wins above replacement (WAR)</h2>
@@ -1500,12 +1503,26 @@ def verdict_table(rows, meta):
         f"<tr><td><a href='/free-agents/{x['slug']}/'><strong>{esc(x['player'])}</strong></a><br><span class='small'>{esc(x['position'])}, {esc(x['team'])}</span></td>"
         f"<td class='num'><strong>{money(x['own']['value'])}</strong><br>{verdict_chip(x['own'])}</td>"
         f"<td class='num'>{money(x['likely']['price'])}</td></tr>" for x in xs)
-    odds = {k: OV.odds(k) for k in ("good", "worth", "risky", "bad")}
-    line = lambda k: f"{odds[k][0] * 100:.0f}%"
     return f"""<section class="panel reveal" id="verdicts"><h2>The big names: our verdict</h2>
-<p><strong>We'd pay</strong> is our own number, from his play, his age, the games he's missed and how deals like his turned out. The label says whether the market's guess is a good price.</p>
+<p><strong>We'd pay</strong> is our own number for a year, from his play, his age, the games he's missed and how deals like his turned out. The label says whether the market's guess is a good price.</p>
 <div class="table-wrap"><table><thead><tr><th>Player</th><th class="num">We'd pay</th><th class="num">Market</th></tr></thead><tbody>{tr}</tbody></table></div>
-<p class="small">On past deals, {line('good')} of the ones we'd have called a good deal paid off, {line('worth')} of worth it, {line('risky')} of risky and {line('bad')} of bad deals. <a href="/methods/#own-value">How we test it</a>. Prices are per year. The market's guess is halfway between what similar players get and the average published projection. Each player's page links the sources.</p></section>"""
+<p class="small">The market's guess is halfway between what similar players get and the average published projection. Each player's page links the sources.</p>
+{hit_rates()}</section>"""
+
+
+def hit_rates():
+    """How often each verdict was right on past deals, as a small table."""
+    right, n = OV.hit_rate()
+    says = {"good": "paid off", "worth": "paid off", "risky": "paid off: close to a coin flip", "bad": "didn't pay off"}
+    rows = ""
+    for _, k, label, cls in OV.VERDICTS:
+        p, m = OV.odds(k)
+        rows += (f"<tr><td><span class='chip {cls}'>{label}</span></td><td><strong>{(1 - p if k == 'bad' else p) * 100:.0f}%</strong> {says[k]}</td>"
+                 f"<td class='num'>{m}</td></tr>")
+    return f"""<h3 id="hit-rate">Our hit rate: right {right * 100:.0f}% of the time</h3>
+<p>We ran our verdicts on {OV.FIT['tested']:,} deals signed from {OV.FIT['test_years'][0]} to {OV.FIT['test_years'][1]}, using only what was known when each was signed. Then we checked how they turned out.</p>
+<div class="table-wrap"><table><thead><tr><th>We'd have said</th><th>What happened</th><th class="num">Deals</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="small">The {right * 100:.0f}% covers the {n:,} deals where we'd have taken a side, so it leaves out Risky. These are past deals, not a promise. <a href="/methods/#own-value">How we test it</a>.</p>"""
 
 
 def fa_page(rows, meta):
