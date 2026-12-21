@@ -1,4 +1,4 @@
-"""The homepage's "What's new" and "Coming soon": plain-language dev notes.
+"""The homepage's "What's new" tab (with "Also changed" and "Coming soon" inside it): plain-language dev notes.
 
 New features lead; redesigns and fixes follow in a smaller list. Add a line
 here when something ships (newest first). Method changes that move prices or
@@ -10,7 +10,7 @@ from html import escape as esc
 # A link of None means no link. A callable entry is only shown when it returns
 # True for the build's context (used for work that ships in its own PR).
 UPDATES = [
-    ("Dec 17", "new", "Practice arena",
+    ("Dec 17", "new", "Negotiation Game",
      "Negotiate a real contract against an easy, medium or hard opponent, for the player's side or the team's. "
      "Each side gets the shared facts plus its own private ones, and you're scored on the deal and how you got there.", "/arena/"),
     ("Dec 17", "new", "Save deal photo",
@@ -33,7 +33,7 @@ UPDATES = [
 ]
 
 COMING = [
-    ("Replay famous negotiations", "Take a real contract from the past into the practice arena and see if you'd have done better."),
+    ("Replay famous negotiations", "Take a real contract from the past into the Negotiation Game and see if you'd have done better."),
     ("Coaching contracts", "NFL and college head coach deals, graded for the coach and the school or team."),
     ("Fifth-year option calculator", "Pick any first-round pick and see his option price with and without a Pro Bowl."),
     ("College and high school", "Tools for players and families earlier in the process, starting with what a fair deal looks like."),

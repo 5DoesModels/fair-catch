@@ -94,3 +94,21 @@
   show(location.hash.slice(1), false);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { movePill(false); });
 })();
+
+// Small sub-tabs inside a panel (What's new: New, Also changed, Coming soon).
+// Without JavaScript every part shows in order with its label.
+(function () {
+  document.querySelectorAll(".subtabs").forEach(function (bar) {
+    var btns = Array.prototype.slice.call(bar.querySelectorAll("button[data-sub]"));
+    var parts = btns.map(function (b) { return document.getElementById(b.getAttribute("data-sub")); });
+    function pick(i) {
+      btns.forEach(function (b, k) { b.setAttribute("aria-selected", k === i ? "true" : "false"); });
+      parts.forEach(function (p, k) { if (p) p.hidden = k !== i; });
+    }
+    bar.classList.add("js");
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-sub]"); if (b) pick(btns.indexOf(b));
+    });
+    pick(0);
+  });
+})();

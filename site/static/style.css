@@ -648,7 +648,7 @@ details.faq[open] > div { animation: fc-open .35s ease both; }
 .gl-tools { top: 58px; }
 
 /* =====================================================================
-   Practice arena (static/arena.js)
+   Negotiation Game (static/arena.js)
    ===================================================================== */
 .arena { --pl: var(--v-over); --tm: var(--v-tf); margin-top: 12px; }
 .arena button { letter-spacing: 0; font: inherit; color: var(--ink); background: #fffcf4; border: 1.5px solid var(--ink); border-radius: 8px; text-align: left; }
@@ -1057,6 +1057,14 @@ a.new-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(-
 .soon span { font-size: 14px; color: var(--ink-2); }
 @media (max-width: 560px) { .new-list li { grid-template-columns: 1fr; gap: 2px; } .new-list .new-date { margin-left: 0; } }
 .calm .new-badge { animation: none; }
+/* What's new: small sub-tabs for New, Also changed and Coming soon */
+.subtabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0 12px; }
+.subtabs button { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px; border: 1.5px solid var(--line);
+  border-radius: 999px; background: none; color: var(--ink-2); cursor: pointer; }
+.subtabs button:hover { border-color: var(--ink); color: var(--ink); background: none; }
+.subtabs button[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.subtabs:not(.js) { display: none; }
+.subtabs:not(.js) ~ .subpanel::before { content: attr(data-label); display: block; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); margin: 18px 0 6px; }
 /* ---------- homepage v2: tabs on the left, newest deals on the right ---------- */
 .home-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; align-items: start; margin: 26px 0 30px; }
 .home-tabs nav.tabs { position: relative; top: auto; margin-top: 0; }
@@ -1067,7 +1075,12 @@ a.new-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(-
 .home-tabs .kpis { grid-template-columns: repeat(2, 1fr); }
 .home-deals { position: sticky; top: calc(var(--hdr, 64px) + 12px); background: #fffcf4; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 16px 8px; }
 .home-deals h2 { margin: 2px 0 0; border: 0; padding: 0; font-size: 24px; }
-.dr-key { margin: 2px 0 6px; }
+.deal-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main money grades"; gap: 2px 10px; align-items: end;
+  padding: 8px 4px 6px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
+.deal-head .dr-main, .deal-head .dr-money { display: block; font: inherit; }
+.deal-head .dr-grades span { font-size: 12px; font-weight: 700; }
+.deal-head .dr-grades span { color: var(--ink); }
+.dr-grades > span { width: 50px; display: flex; justify-content: center; }
 .deal-list { display: flex; flex-direction: column; }
 .deal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main money grades" "main chip chip"; gap: 2px 10px; align-items: center;
   padding: 9px 4px; border-top: 1px solid var(--line); text-decoration: none; color: var(--ink); border-radius: 6px;

@@ -170,14 +170,14 @@ def data(fa, meta, deals, tinfo, prod=None):
 
 def page(meta, n):
     ny = meta["next_year"]
-    body = f"""<p class="kicker"><a href="/agents/">Agent tools</a> &middot; practice</p>
-<h1>Negotiation practice arena</h1>
+    body = f"""<p class="kicker"><a href="/agents/">Agent tools</a> &middot; game</p>
+<h1>Negotiation Game</h1>
 <p class="lede">Sit at the table for a real {ny} free agent. You get the shared fact pattern and your side's private facts, the other side has its own, and you have eight rounds to make a deal. Then everything is revealed and you're scored.</p>
 <div id="arena" class="arena" data-n="{n}">
-<noscript><p class="note">The practice arena runs in your browser and needs JavaScript.</p></noscript>
+<noscript><p class="note">The Negotiation Game runs in your browser and needs JavaScript.</p></noscript>
 <p class="small arena-loading">Loading {n} cases&hellip;</p>
 </div>
 <p class="opinion">Practice only. Your opponent is scripted, not a person. The private facts are made up for each run; the shared facts are Fair Catch's real numbers.</p>
 <script src="/static/arena.js" defer></script>"""
-    return layout("Practice arena", body, active="/arena/",
+    return layout("Negotiation Game", body, active="/arena/",
                   description=f"Practice negotiating a real {ny} free agent's contract against three levels of opponent, as the player's agent or the team.")
