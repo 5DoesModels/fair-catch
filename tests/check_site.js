@@ -1,12 +1,13 @@
 // Check the built site before it ships: run after a build.
 //
 //     node tests/check_site.js site/public [screenshot-folder]
+//     node tests/check_site.js site/public --files-only      no browser needed
 //
 // Every page: links that go nowhere, and "NaN", "undefined" or "-0.0%" in the text.
 // One of each page type, on a phone and a desktop: sideways scrolling, a page
 // title or summary under a grade stamp or squeezed into a sliver, script errors.
 // The whole site: how close it is to Cloudflare's file limit.
-// Needs Playwright (npm install playwright, already there in Claude's cloud sessions).
+// The browser part needs Playwright: run "npm ci" and "npm run browser" in tests/ once.
 const fs = require("fs"), http = require("http"), path = require("path");
 
 const FILE_LIMIT = 20000, FILE_ALARM = 18000; // Cloudflare's free plan stops at 20,000
@@ -15,7 +16,9 @@ const MIN_TEXT = 150; // px: narrower than this and the summary reads one word a
 const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1366, height: 850 } };
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml" };
 
-const root = path.resolve(process.argv[2] || "site/public"), shots = process.argv[3];
+const args = process.argv.slice(2), filesOnly = args.includes("--files-only");
+const [folder = "site/public", shots] = args.filter((a) => !a.startsWith("--"));
+const root = path.resolve(folder);
 const problems = [];
 const bad = (where, what) => problems.push(where + ": " + what);
 const has = (p) => fs.existsSync(path.join(root, p));
@@ -122,7 +125,7 @@ async function checkLayout() {
 
 (async () => {
   if (!has("index.html")) { console.error("No built site at " + root); process.exit(2); }
-  await checkLayout(); // first, so layout problems top the list
+  if (!filesOnly) await checkLayout(); // first, so layout problems top the list
   checkFiles();
   problems.slice(0, 40).forEach((p) => console.log("PROBLEM  " + p));
   if (problems.length > 40) console.log("...and " + (problems.length - 40) + " more");

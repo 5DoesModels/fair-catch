@@ -4,8 +4,9 @@
   "name": "fair-catch",
   "compatibility_date": "2026-12-01",
   // Wrangler runs this before every deploy, so the site is always rebuilt from fresh data.
+  // It stops at the first failure, and a failed build is never published: the last good site stays up.
   "build": {
-    "command": "pip install -r requirements.txt && python3 pipeline/build.py --fetch --cache cache --out site/public"
+    "command": "pip install -r requirements-dev.txt && python3 -m pytest -q tests && python3 pipeline/build.py --fetch --cache cache --out site/public && python3 tests/check_share_photo.py site/public && node tests/check_site.js site/public --files-only"
   },
   "assets": {
     "directory": "./site/public",

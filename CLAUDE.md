@@ -22,7 +22,8 @@ no database, no accounts and no user data. Keep it that way unless JC approves a
 
 ## Commands
 
-    pip install -r requirements.txt pytest
+    pip install -r requirements-dev.txt                                     # exact versions, keep them pinned
+    (cd tests && npm ci)                                                    # once; also `npm run browser` off the cloud
     python -m pytest tests                                                  # seconds
     python pipeline/build.py --fetch --cache cache --out site/public        # about 8 minutes
     python tests/check_share_photo.py site/public                           # after a build
@@ -54,6 +55,9 @@ styling it. On Dec 17, 2026 a home page rule for `.deal-head` broke the header o
 ## Shipping
 
 - Merging to `main` deploys the live site in 10 to 14 minutes. Merge only when JC says so.
+- Two gates. GitHub runs every check on each pull request (`.github/workflows/checks.yml`). Cloudflare reruns the
+  unit tests, deal photo check and file checks before it publishes, and a failure leaves the old site up.
+  The phone and desktop layout check runs only on GitHub. Never skip or loosen a check to get a release out.
 - Before opening a pull request, use the `check-pages` skill. To merge, use `ship-fair-catch`.
 - Cloudflare also builds a preview of every branch at its own public address. It uses the `previews` block in
   `wrangler.jsonc`; without that block every branch build fails.

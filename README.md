@@ -18,6 +18,13 @@ Grades are opinion and analysis. The method is public on the site's methods page
 ## Run the pipeline
 
 ```
-pip install -r requirements.txt
-python pipeline/build.py --fetch --cache cache --out site/public/data
+pip install -r requirements-dev.txt
+python -m pytest tests
+python pipeline/build.py --fetch --cache cache --out site/public
+python tests/check_share_photo.py site/public
+(cd tests && npm ci && npm run browser)          # once per machine
+node tests/check_site.js site/public
 ```
+
+The same checks run on every pull request (`.github/workflows/checks.yml`). Cloudflare
+repeats the ones that don't need a browser before it publishes (`wrangler.jsonc`).

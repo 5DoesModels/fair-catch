@@ -1,0 +1,12 @@
+{
+  "name": "fair-catch-page-check",
+  "private": true,
+  "description": "The browser that tests/check_site.js drives. Kept here so the site build doesn't install it.",
+  "scripts": {
+    "browser": "playwright install --with-deps chromium",
+    "check": "node check_site.js ../site/public"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

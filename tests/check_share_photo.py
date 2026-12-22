@@ -42,3 +42,4 @@ for f in glob.glob(root + "/deals/*/index.html"):
         bad += 1
         if bad <= 5: print(f, errs)
 print(f"{n} deal photos checked, {bad} with a mismatch")
+sys.exit(1 if bad or not n else 0)  # a mismatch, or no photos at all, stops the release

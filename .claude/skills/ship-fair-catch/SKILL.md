@@ -7,7 +7,8 @@ description: Merge an approved Fair Catch change, confirm it is live, and recove
 
 Only start when JC has said to merge or push this change.
 
-1. Confirm `check-pages` passed on the latest commit, merged with current `main`. If other pull requests are open,
+1. Confirm `check-pages` passed, and that both checks on the pull request are green on its latest commit, merged with
+   current `main`: "Tests and page check" (GitHub) and "Workers Builds: fair-catch" (Cloudflare). Never merge past a red one. If other pull requests are open,
    merge one at a time so a failure points to one change.
 2. Merge. Note the commit id.
 3. Watch the "Workers Builds: fair-catch" check on that `main` commit. It normally takes 10 to 14 minutes and
