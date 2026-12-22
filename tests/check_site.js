@@ -5,7 +5,8 @@
 //
 // Every page: links that go nowhere, and "NaN", "undefined" or "-0.0%" in the text.
 // One of each page type, on a phone and a desktop: sideways scrolling, a page
-// title or summary under a grade stamp or squeezed into a sliver, script errors.
+// title or summary under a grade stamp or squeezed into a sliver, a main table
+// with columns past the edge, script errors.
 // The whole site: a warning from 18,000 files, a failure past Cloudflare's limit of 20,000.
 // The browser part needs Playwright: run "npm ci" and "npm run browser" in tests/ once.
 const fs = require("fs"), http = require("http"), path = require("path");
@@ -80,6 +81,8 @@ function look(minText) {
   const out = [];
   const extra = document.documentElement.scrollWidth - window.innerWidth;
   if (extra > 1) out.push("scrolls sideways by " + extra + "px");
+  const board = document.getElementById("board"), wrap = board && board.closest(".table-wrap");
+  if (wrap && wrap.scrollWidth - wrap.clientWidth > 1) out.push("has a main table cut off by " + (wrap.scrollWidth - wrap.clientWidth) + "px");
   const h1 = document.querySelector("h1");
   if (!h1) return out.concat("has no page title");
   const stamps = [...document.querySelectorAll(".stamp")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);

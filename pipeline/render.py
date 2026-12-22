@@ -125,6 +125,31 @@ VERDICT_LINE = {
     "BARGAIN": "A steal for the team.",
 }
 
+def verdict_line(r):
+    """One sentence for a deal's verdict that names what decided it: the price,
+    or the terms (guarantees, early cash, the team's way out). Wording only:
+    the verdict itself comes from valuation.grade()."""
+    diff = (r.money_ratio - 1) * 100
+    by_price = V.verdict(r.money_score)
+    nudge = 0 if pd.isna(r.p_struct) else 0.5 * (r.p_struct - r.t_struct)
+    if by_price == r.verdict or abs(nudge) < 0.5:
+        if r.verdict == "FAIR" and abs(diff) >= 10:
+            return f"Priced {'above' if diff > 0 else 'below'} the middle, but close enough to call fair."
+        return VERDICT_LINE[r.verdict]
+    # one signing team is safe to name; after a trade the label holds both
+    team = "the team" if "/" in str(r.team) else f"the {r.team}"
+    side = "his side" if nudge > 0 else team
+    if r.verdict == "FAIR":
+        return f"The price favors {team if nudge > 0 else 'his side'}, but the terms even it out."
+    if by_price == "FAIR":
+        if diff * nudge > 0 and abs(diff) >= 10:
+            return f"The price leans toward {side}, and the terms push it further."
+        return f"Close to market price, but the terms favor {side}."
+    if r.verdict in ("OVERPAID", "BARGAIN"):
+        return f"{'A high' if nudge > 0 else 'A low'} price, and the terms favor {side} too."
+    return f"{'A very low' if nudge > 0 else 'A very high'} price, though the terms give some back to {side}."
+
+
 def esc(s):
     if s is None or (isinstance(s, float) and math.isnan(s)):
         return ""
@@ -315,6 +340,17 @@ def clause(title, body, note, good=False):
 </section>"""
 
 
+def chapter(cid, title, take, body, deep=False):
+    """A section that opens in place. `take` is the plain sentence shown while
+    it's closed. static/deal.js opens them all in Analyst view."""
+    return f"""<details class="chapter{' deep-only' if deep else ''}" id="ch-{cid}"><summary><span class="ch-title"><h2>{title}</h2><span class="ch-take">{esc(take)}</span></span><span class="ch-chev" aria-hidden="true"></span></summary>
+<div class="ch-body">{body}</div></details>"""
+
+
+MODE_SWITCH = ('<div class="mode-switch" role="group" aria-label="How much detail"><button type="button" data-mode="fan" aria-pressed="true">Fan view</button>'
+               '<button type="button" data-mode="deep" aria-pressed="false">Analyst view</button></div>')
+
+
 # ------------------------------------------------------------------ deal page
 def grades_take(r):
     """One plain sentence for the grades chapter's closed state."""
@@ -374,7 +410,7 @@ def share_card(r, rec, deals, diff, yrs, type_label):
             break
     cfg = {"player": r.player, "team": r.team,
            "kicker": f"{POS_NAME.get(r.position, r.position)} \u00b7 {type_label} \u00b7 signed {r.year_signed}",
-           "pg": r.player_grade, "tg": r.team_grade, "v": r.verdict, "line": VERDICT_LINE[r.verdict],
+           "pg": r.player_grade, "tg": r.team_grade, "v": r.verdict, "line": verdict_line(r),
            "apy": html.unescape(money(r.apy)), "yrs": yrs,
            "diff": ("+" if diff >= 0 else "\u2212") + f"{abs(diff):.0f}%",
            "value": html.unescape(money(r.value)),
@@ -407,10 +443,10 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     head = f"""<p class="kicker">{esc(POS_NAME.get(r.position, r.position))} &middot; {esc(type_label)} &middot; signed {r.year_signed}</p>
 <section class="tsv reveal">
 <div class="deal-head">
-  <div><h1>{esc(r.player)}</h1><p class="lede">{esc(r.team)}. {esc(VERDICT_LINE[r.verdict])}</p></div>
+  <div><h1>{esc(r.player)}</h1><p class="lede">{esc(r.team)}. {esc(verdict_line(r))}</p></div>
   {stamps(r)}
 </div>
-<div class="tug" role="img" aria-label="Who won the price: {side}. Verdict {esc(r.verdict.lower())}.">
+<div class="tug" role="img" aria-label="Who won the deal: {side}. Verdict {esc(r.verdict.lower())}.">
   <div class="tug-bar"><span class="tug-mid"></span><span class="tug-knot" style="--k:{knot:.1f}%"></span></div>
   <div class="tug-ends" aria-hidden="true"><span>Player's side won</span><span>Even</span><span>Team's side won</span></div>
 </div>
@@ -421,7 +457,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
 </div>
 <div class="tsv-foot">
   <nav class="chap-nav" aria-label="Chapters">CHAPTER_LINKS</nav>
-  <div class="tsv-acts">SHARE_BTN<div class="mode-switch" role="group" aria-label="How much detail"><button type="button" data-mode="fan" aria-pressed="true">Fan view</button><button type="button" data-mode="deep" aria-pressed="false">Analyst view</button></div></div>
+  <div class="tsv-acts">SHARE_BTN{MODE_SWITCH}</div>
 </div>
 </section>
 <p class="opinion">Grades are opinion and analysis, judged at signing. The verdict compares the price with Fair Catch's estimate from comparable deals; it isn't a judgment of how good the player is.</p>
@@ -444,8 +480,10 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
 <p class="legend">Gray band: fair range. Dashed line: the middle. Grey dots: comparable deals, adjusted to his production and age and to the {r.year_signed} market. Red line: what he signed for.</p>"""
     if abs(diff) < 4:
         money_note = f"Right on the market. He signed within {abs(diff):.0f}% of the middle of the fair range."
+        if r.verdict != "FAIR":
+            money_note += " " + verdict_line(r)
     else:
-        money_note = f"He signed for {abs(diff):.0f}% {dir_word} the middle of the fair range. " + VERDICT_LINE[r.verdict]
+        money_note = f"He signed for {abs(diff):.0f}% {dir_word} the middle of the fair range. " + verdict_line(r)
     if r.money_ratio >= 2 or r.money_ratio <= 0.5:
         money_note += (" A gap this big usually means the team saw something the stats can't: tape, medicals, scheme fit, or a young player's upside."
                        " Read this grade as what the numbers say, not what the team knew.")
@@ -563,9 +601,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
               f'&middot; <a href="/cba/">Contract terms from the CBA</a></p>')
     chapters.append(("production", f"Production, before{' and after' if played else ''} he signed",
                      f"Priced on production {r.prod_pct:.0f} of 100 at his position.", prod_html, False))
-    chap_html = "".join(
-        f"""<details class="chapter{' deep-only' if deep else ''}" id="ch-{cid}"><summary><span class="ch-title"><h2>{t}</h2><span class="ch-take">{esc(take)}</span></span><span class="ch-chev" aria-hidden="true"></span></summary>
-<div class="ch-body">{h}</div></details>""" for cid, t, take, h, deep in chapters)
+    chap_html = "".join(chapter(*c) for c in chapters)
     comps_html = comps_html.replace('<details class="panel">', '<details class="panel deep-only" id="ch-comps">', 1)
     calc_html = calc_html.replace('<details class="panel" id="calculation">', '<details class="panel deep-only" id="calculation">', 1)
     chips = "".join(f'<a href="#ch-{cid}">{t.split(",")[0]}</a>' for cid, t, _, _, _ in chapters)
@@ -640,10 +676,10 @@ def board_rows(g, url_of):
     out = []
     for r in g.itertuples():
         out.append(f"""<tr data-year="{r.year_signed}" data-verdict="{esc(r.verdict)}">
-<td data-v="{esc(r.player)}"><a href="{url_of[r.deal_id]}">{esc(r.player)}</a></td>
+<td data-v="{esc(r.player)}"><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><span class="ph-row">{esc(r.team)}, {r.year_signed}</span><span class="ph-row">{chip(r.verdict)}</span></td>
 <td>{esc(r.team)}</td><td class="num">{r.year_signed}</td><td>{esc(V.TYPE_LABEL.get(r.deal_type, ''))}</td>
 <td class="num">{r.age:.1f}</td><td class="num">{int(r.years) if pd.notna(r.years) else ''}</td>
-<td class="num" data-v="{r.apy:.4f}">{money(r.apy)}</td><td class="num" data-v="{r.apy_pct:.4f}">{pct(r.apy_pct)}</td>
+<td class="num" data-v="{r.apy:.4f}">{money(r.apy)}<span class="ph-row">{(r.money_ratio - 1) * 100:+.0f}% vs fair</span></td><td class="num" data-v="{r.apy_pct:.4f}">{pct(r.apy_pct)}</td>
 <td class="num" data-v="{r.fair_apy_pct_mid:.4f}">{pct(r.fair_apy_pct_mid)}</td>
 <td class="num" data-v="{r.money_ratio:.4f}">{(r.money_ratio - 1) * 100:+.0f}%</td>
 <td class="num" data-v="{_wv(r.gsis_id, r.year_signed - 1):.3f}">{W.fmt(W.get(r.gsis_id, r.year_signed - 1))}</td>
@@ -654,8 +690,10 @@ def board_rows(g, url_of):
     return "".join(out)
 
 
+# On phones the boards show the answer first; this brings back the full table.
+COLS_BTN = '<button type="button" class="cols-btn" aria-pressed="false">Show every column</button>'
 BOARD_HEAD = """<thead><tr>
-<th data-sort="text">Player</th><th data-sort="text">Team</th><th class="num" data-sort="num">Signed</th><th data-sort="text">Type</th>
+<th data-sort="text">Deal</th><th data-sort="text">Team</th><th class="num" data-sort="num">Signed</th><th data-sort="text">Type</th>
 <th class="num" data-sort="num">Age</th><th class="num" data-sort="num">Yrs</th><th class="num" data-sort="num">APY</th>
 <th class="num" data-sort="num">% cap</th><th class="num" data-sort="num">Fair</th><th class="num" data-sort="num">vs fair</th>
 <th class="num" data-sort="num" title="Wins above replacement in the season before he signed">WAR</th>
@@ -673,9 +711,9 @@ def board_page(pos, g, url_of):
 <div class="filters">
   <label>Signed <select id="f-year" data-filter="year"><option value="">All years</option>{yopts}</select></label>
   <label>Verdict <select id="f-verdict" data-filter="verdict"><option value="">All verdicts</option>{vopts}</select></label>
-  <span class="small" id="f-count"></span>
+  <span class="small" id="f-count"></span>{COLS_BTN}
 </div>
-<div class="table-wrap"><table class="board" id="board">{BOARD_HEAD}<tbody>{board_rows(g.sort_values("apy", ascending=False), url_of)}</tbody></table></div>
+<div class="table-wrap"><table class="board b-lead b-deals" id="board">{BOARD_HEAD}<tbody>{board_rows(g.sort_values("apy", ascending=False), url_of)}</tbody></table></div>
 <p class="opinion">Grades are opinion and analysis, judged at signing.</p>
 <script src="/static/board.js" defer></script>"""
     return layout(f"{POS_NAME[pos]} contracts", body, active="/positions/",
@@ -697,10 +735,10 @@ def positions_index(graded):
 def mini_table(rows, url_of):
     out = []
     for r in rows.itertuples():
-        out.append(f"""<tr><td><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><br><span class="small">{esc(r.position)} &middot; {esc(r.team)} &middot; {r.year_signed}</span></td>
+        out.append(f"""<tr><td><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><br><span class="small">{esc(r.position)} &middot; {esc(r.team)} &middot; {r.year_signed}</span><span class="ph-row">{chip(r.verdict)}</span></td>
 <td class="num">{money(r.apy)}</td><td class="num">{(r.money_ratio - 1) * 100:+.0f}%</td>
 <td><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span></td><td><span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td></tr>""")
-    return f"""<div class="table-wrap"><table><thead><tr><th>Deal</th><th class="num">APY</th><th class="num">vs fair</th><th>Player</th><th>Team</th><th>Verdict</th></tr></thead><tbody>{''.join(out)}</tbody></table></div>"""
+    return f"""<div class="table-wrap"><table class="b-mini"><thead><tr><th>Deal</th><th class="num">APY</th><th class="num">vs fair</th><th>Player</th><th>Team</th><th>Verdict</th></tr></thead><tbody>{''.join(out)}</tbody></table></div>"""
 
 
 def find_deal(graded, url_of, player, year):
@@ -1013,7 +1051,7 @@ def track_record_page(bt, summary, url_of):
     for r in h.itertuples():
         name = f'<a href="{url_of[r.deal_id]}">{esc(r.player)}</a>' if r.deal_id in url_of else esc(r.player)
         earned = r.percent_earned * 100 if pd.notna(r.percent_earned) else float("nan")
-        prow.append(f"""<tr data-verdict="{esc(r.verdict)}"><td data-v="{esc(r.player)}">{name}<br><span class="small">{esc(r.position)} &middot; {esc(r.team)}</span></td>
+        prow.append(f"""<tr data-verdict="{esc(r.verdict)}"><td data-v="{esc(r.player)}">{name}<br><span class="small">{esc(r.position)} &middot; {esc(r.team)}<span class="ph-row">signed {r.year_signed}, {esc(status_word.get(r.status, r.status or '')).lower()}</span></span><span class="ph-row">{chip(r.verdict)}</span></td>
 <td class="num">{r.year_signed}</td><td class="num" data-v="{r.apy:.3f}">{money(r.apy)}</td>
 <td class="num" data-v="{r.fair_mid:.3f}">{pct(r.fair_mid)}<br><span class="small">signed {pct(r.apy_pct)}</span></td>
 <td data-v="{r.money_z:.2f}">{chip(r.verdict)}</td>
@@ -1048,8 +1086,8 @@ def track_record_page(bt, summary, url_of):
 <section class="panel reveal">
 <h2>The big deals, then and now</h2>
 <p>Every deal of $15M a year or more signed 2019 to 2024: the fair price Fair Catch would have set before he signed, the verdict, and what happened. Click a column to sort.</p>
-<div class="filters"><label>Verdict <select data-filter="verdict"><option value="">All verdicts</option>{vopts}</select></label><span class="small" id="f-count"></span></div>
-<div class="table-wrap"><table class="board" id="board" data-default="2" data-noun="deals"><thead><tr>
+<div class="filters"><label>Verdict <select data-filter="verdict"><option value="">All verdicts</option>{vopts}</select></label><span class="small" id="f-count"></span>{COLS_BTN}</div>
+<div class="table-wrap"><table class="board b-lead b-track" id="board" data-default="2" data-noun="deals"><thead><tr>
 <th data-sort="text">Player</th><th class="num" data-sort="num">Signed</th><th class="num" data-sort="num">APY</th><th class="num" data-sort="num">Fair (% cap)</th><th data-sort="num">Verdict</th>
 <th class="num" data-sort="num">Prod. before</th><th class="num" data-sort="num">Prod. after</th><th data-sort="text">Status</th><th class="num" data-sort="num">Earned</th></tr></thead>
 <tbody>{''.join(prow)}</tbody></table></div>
@@ -1547,15 +1585,18 @@ def fa_page(rows, meta):
         wl = x.get("war_last")
         bl = x.get("by_len") or {}
         one = f'<br><span class="small">1-yr deal: {m(fa[1] * bl[1])}</span>' if 1 in bl else ""
-        own = f"<strong>{money(x['own']['value'])}</strong><br>{verdict_chip(x['own'])}" if x.get("own") else "&ndash;"
+        own = f"<strong>{money(x['own']['value'])}</strong><span class='own-call'>{verdict_chip(x['own'])}</span>" if x.get("own") else "&ndash;"
+        call = f'<span class="ph-row">{verdict_chip(x["own"])}</span>' if x.get("own") else ""
+        market = x["own"]["market"] if x.get("own") else fa[1] * cap / 100
         body_rows.append(f"""<tr data-pos="{x['position']}">
-<td data-v="{esc(x['player'])}"><a href="/free-agents/{x['slug']}/"><strong>{esc(x['player'])}</strong></a></td><td>{esc(x['position'])}</td><td>{esc(x['team'])}</td>
+<td data-v="{esc(x['player'])}"><a href="/free-agents/{x['slug']}/"><strong>{esc(x['player'])}</strong></a><span class="ph-row">{esc(x['position'])}, {esc(x['team'])}, age {x['age']:.1f}</span>{call}</td><td>{esc(x['position'])}</td><td>{esc(x['team'])}</td>
 <td class="num">{x['age']:.1f}</td><td class="num">{x['prod']:.0f}</td><td class="num" data-v="{wl if wl is not None else -1:.3f}">{W.fmt(wl)}</td>
 <td class="num" data-v="{x['apy']:.3f}">{now}</td>
 <td class="num" data-v="{x['own']['value'] if x.get('own') else 0:.3f}">{own}</td>
 <td class="num" data-v="{rs[1] if rs else 0:.3f}">{m(rs[1]) if rs else '&ndash;'}<br><span class="small">{m(rs[0]) + ' &ndash; ' + m(rs[2]) if rs else ''}</span></td>
 <td class="num" data-v="{fa[1]:.3f}"><strong>{m(fa[1])}</strong><br><span class="small">{m(fa[0])} &ndash; {m(fa[2])}</span>{one}{top}</td>
-<td class="num" data-v="{x.get('tag') or 0:.3f}">{tag_cell(x)}</td></tr>""")
+<td class="num" data-v="{x.get('tag') or 0:.3f}">{tag_cell(x)}</td>
+<td class="num ph-only" data-v="{market:.3f}">{money(market)}</td></tr>""")
     popts = "".join(f'<option value="{p}">{esc(n)}</option>' for p, n in POSITIONS)
     cands = [x for x in rows if x.get("tag_label") == "Tag works" and x["prod"] >= 60]
     cands = sorted(cands, key=lambda x: -x["free_agent"][1])[:10]
@@ -1578,12 +1619,12 @@ def fa_page(rows, meta):
 <h2 id="class">The whole class</h2>
 <div class="filters">
   <label>Position <select id="f-pos" data-filter="pos"><option value="">All positions</option>{popts}</select></label>
-  <span class="small" id="f-count"></span>
+  <span class="small" id="f-count"></span>{COLS_BTN}
 </div>
-<div class="table-wrap"><table class="board" id="board" data-default="9" data-noun="players"><thead><tr>
+<div class="table-wrap"><table class="board b-lead b-fa" id="board" data-default="9" data-phone-default="11" data-noun="players"><thead><tr>
 <th data-sort="text">Player</th><th data-sort="text">Pos</th><th data-sort="text">Team</th><th class="num" data-sort="num">Age</th><th class="num" data-sort="num">Prod.</th>
 <th class="num" data-sort="num" title="Wins above replacement in {ly}">WAR {ly}</th>
-<th class="num" data-sort="num">Current APY</th><th class="num" data-sort="num" title="Our own value. Shown from 2% of the cap up">We'd pay</th><th class="num" data-sort="num">Stay (re-sign)</th><th class="num" data-sort="num">Open market</th><th class="num" data-sort="num">Tag</th>
+<th class="num" data-sort="num">Current APY</th><th class="num" data-sort="num" title="Our own value. Shown from 2% of the cap up">We'd pay</th><th class="num" data-sort="num">Stay (re-sign)</th><th class="num" data-sort="num">Open market</th><th class="num" data-sort="num">Tag</th><th class="num ph-only" data-sort="num">Market</th>
 </tr></thead><tbody>{''.join(body_rows)}</tbody></table></div>
 {('<p class="small"><strong>How close are these?</strong> Tested on ' + format(meta['fa_blind_n'], ',') + ' past free agent signings, a price made before the length is known missed by ' + f"{meta['fa_blind_miss'] * 100:.0f}%" + ' in a typical case; once the length is known (each player page lists a price per length) the typical miss was ' + f"{meta['fa_known_miss'] * 100:.0f}%" + '.' + (f" For the top of the market (players priced at 4% of the cap or more before signing, {meta['fa_top_n']} deals) the typical miss was {meta['fa_top_miss'] * 100:.0f}% before the length was known." if meta.get('fa_top_miss') else '') + ' Most of the miss is in the middle of the market, where a player can take a one-year prove-it deal or a multi-year one. Free agency is the hardest market to call: these are a starting point for a negotiation, not a forecast.</p>') if meta.get('fa_blind_miss') else ''}
 <section class="panel reveal" id="scarcity"><h2>Why the best free agents cost more</h2>

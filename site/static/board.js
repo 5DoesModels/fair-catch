@@ -40,6 +40,16 @@
   heads[def].classList.add("sorted-desc");
   heads[def].setAttribute("aria-sort", "descending");
 
+  // Phones show the main columns. Start sorted by one of those, and let the
+  // button bring back the rest.
+  var phoneDef = table.getAttribute("data-phone-default");
+  if (phoneDef && matchMedia("(max-width: 720px)").matches) { state.col = -1; sort(parseInt(phoneDef, 10)); }
+  var btn = document.querySelector(".cols-btn");
+  if (btn) btn.addEventListener("click", function () {
+    var all = table.classList.toggle("all-cols");
+    btn.setAttribute("aria-pressed", all ? "true" : "false");
+  });
+
   // Filters: any <select data-filter="attr"> matches the row's data-attr
   var sels = Array.prototype.slice.call(document.querySelectorAll("select[data-filter]"));
   var fc = document.getElementById("f-count");
@@ -53,4 +63,7 @@
   }
   sels.forEach(function (s) { s.addEventListener("change", filter); });
   filter();
+  // Coming back with the Back button, the browser refills the menus after this
+  // script has run, so apply them again.
+  addEventListener("pageshow", filter);
 })();

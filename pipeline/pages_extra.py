@@ -1,4 +1,5 @@
 """Free agent player pages, team pages, and the search index."""
+import html
 import math
 
 import numpy as np
@@ -13,7 +14,7 @@ import war as W
 import offseason as O
 import smart as SM
 import own_value as OV
-from render import (POS_NAME, POSITIONS, SMART, a_grade, a_pos, cap_note, chip, esc, layout, money, pct, slug, surname, verdict_chip, write)
+from render import (MODE_SWITCH, POS_NAME, POSITIONS, SMART, a_grade, a_pos, cap_note, chapter, chip, esc, layout, money, pct, slug, surname, verdict_chip, write)
 
 Z_FAIR = 0.497   # money score 34-66: FAIR
 Z_FRIENDLY = 1.30  # money score 15-85: TEAM-/PLAYER-FRIENDLY
@@ -87,14 +88,14 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
 {C.zone_bar(cuts, markers, aria="Price zones from bargain to overpaid")}
 <div class="sides">
   <div class="side-card"><h3>For {esc(surname(x['player']))}'s side</h3>
-    <p><strong>Good deal:</strong> more than <span class="money">{money(cuts[2])}</span> a year.</p>
+    <p><strong>Good for {esc(surname(x['player']))}:</strong> more than <span class="money">{money(cuts[2])}</span> a year.</p>
     <p><strong>Fair:</strong> <span class="money">{money(cuts[1])}</span> to <span class="money">{money(cuts[2])}</span>.</p>
-    <p><strong>Bad deal:</strong> less than <span class="money">{money(cuts[1])}</span>; under <span class="money">{money(cuts[0])}</span> is a steal for the team.</p>
+    <p><strong>Bad for {esc(surname(x['player']))}:</strong> less than <span class="money">{money(cuts[1])}</span>; under <span class="money">{money(cuts[0])}</span> is a steal for the team.</p>
     <p class="small">Strong ask: <span class="money">{money(ask)}</span> a year for {ask_years} year{'s' if ask_years != 1 else ''}, with <span class="money">{g75:.0f}%</span> guaranteed.</p></div>
   <div class="side-card"><h3>For the team's side</h3>
-    <p><strong>Good deal:</strong> less than <span class="money">{money(cuts[1])}</span> a year.</p>
+    <p><strong>Good for the team:</strong> less than <span class="money">{money(cuts[1])}</span> a year.</p>
     <p><strong>Fair:</strong> <span class="money">{money(cuts[1])}</span> to <span class="money">{money(cuts[2])}</span>.</p>
-    <p><strong>Bad deal:</strong> more than <span class="money">{money(cuts[2])}</span>; over <span class="money">{money(cuts[3])}</span> is an overpay.</p>
+    <p><strong>Bad for the team:</strong> more than <span class="money">{money(cuts[2])}</span>; over <span class="money">{money(cuts[3])}</span> is an overpay.</p>
     <p class="small">Smart deal: <span class="money">{money(smart)}</span> a year for {yrs} year{'s' if yrs > 1 else ''}, with about <span class="money">{g25:.0f}%</span> guaranteed.</p></div>
 </div>
 <p class="small">Smart deal and strong ask are the model's starting points, 0.3 spreads below and above the fair middle. They aren't advice for a particular team or player, and they can't see medicals, scheme, cap plans or what either side wants most.</p>
@@ -274,14 +275,12 @@ def summary_box(x, meta, curves, table, deals):
                   + (", which happens most with the top names in a class, where the highest bidder wins." if x.get("scarce", 1) > 1 else "."))
 
     return f"""<section class="panel summary reveal">
-<p class="kicker">The market</p>
-<h2>What the market pays players like {esc(last)}</h2>
 <p class="small">These are going rates from similar deals, not what we'd pay.</p>
 <div class="sum-prices">{prices}</div>
 {prod_p}
 {drivers}
 {protect}
-<p class="sum-bottom"><strong>Bottom line:</strong> {' '.join(bottom)}</p>
+<p class="sum-bottom"><strong>What the market will likely pay:</strong> {' '.join(bottom)}</p>
 <p class="small">Opinion and analysis, from comparable deals. The details are below. <a href="/guide/">How it works</a>.</p>
 </section>"""
 
@@ -361,7 +360,7 @@ def verdict_box(x, meta):
         market = f'<p class="small">Going rate, not our number: <span class="money">{ask}</span> a year. It comes from similar deals. Nobody we trust has published a projection for him yet.</p>'
     return f"""<section class="panel reveal verdict-box" id="verdict">
 <p class="kicker">Our verdict</p>
-<h2>{verdict_chip(o)} at {ask} a year</h2>
+<h2>{verdict_chip(o)} at {"the market's guess of" if lk else "the going rate of"} {ask} a year</h2>
 <div class="sum-prices"><div class="sum-price"><h3>What we'd pay</h3><p class="sum-mid"><span class="money">{val}</span> a year</p></div></div>
 <dl class="verdict-qa">
 <div><dt>Is he worth {ask}?</dt><dd>{worth}</dd></div>
@@ -403,7 +402,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
         where = ("before his position's peak" if x["age"] < peak - 0.5 else
                  "right at his position's peak" if x["age"] < peak + 1.5 else "past his position's peak")
         proj_txt = ", ".join(f"{v:.0f} at {a}" for a, v in proj[:4])
-        age_html = f"""<section class="panel reveal"><h2>How long to sign him for</h2>
+        age_html = f"""<section class="panel reveal">
 <p>How production changes with age for {esc(a_pos(pos))}, from every player who played two seasons in a row (0 = the peak, at {peak}). He's {x['age']:.0f}, {where}. If he follows the usual curve his production goes {proj_txt}. The smart length is the years before he's expected to slip more than 12 points, kept within what comparable deals ran.</p>
 {C.age_curve(curve['level'], x['age'], yrs, pos_label=POS_NAME.get(pos, pos), aria='Age curve for the position')}
 <p class="small">Players who get cut after a bad year drop out of the data, so curves like this flatter older players a little. That's why the smart length stays on the short side.</p></section>"""
@@ -412,7 +411,28 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
              f'<a class="button" href="/free-agents/{x["slug"]}/brief/">Printable negotiation brief</a></p>')
     if isinstance(x.get("player_page"), str) and x["player_page"].startswith("http"):
         links += f'<p class="small">Check his contract history at <a href="{esc(x["player_page"])}" rel="noopener">Over The Cap</a>.</p>'
-    body = head + verdict_box(x, meta) + summary_box(x, meta, curves, table, deals) + math_panel(x, meta, table) + scen + similar_section(x, meta, deals, url_of) + wins_html + age_html + prod_html + links
+    # ---- our verdict stays open; everything about the market folds into chapters
+    last = surname(x["player"])
+    lo, hi = (html.unescape(money(v * cap / 100)) for v in zones(x["detail"]["free_agent"]["fr"])[1:3])
+    n_sim = len({did for did, _ in x["detail"]["free_agent"].get("comps", [])[:8]} | set(x.get("similar", [])))
+    market_title, market = f"What the market pays players like {esc(last)}", summary_box(x, meta, curves, table, deals)
+    chapters = [
+        ("market", market_title, f"Similar deals point to {lo} to {hi} a year on the open market.", market),
+        ("ranges", "Good and bad prices for each side", f"Where a price starts to favor {last} or the team, if he stays or leaves.", scen),
+        ("similar", "Players like him, and what they signed", f"{n_sim} past deals, and how they turned out.", similar_section(x, meta, deals, url_of)),
+        ("wins", "Wins and the franchise tag", x.get("tag_text") or "How many wins his play is worth, and what the tag would cost.", wins_html),
+        ("length", "How long to sign him for", f"Our smart length is {yrs} year{'s' if yrs != 1 else ''}." if curve else "", age_html),
+        ("production", "How he's played, and how we built his number", f"Production {x['prod']:.0f} out of 100 at his position.", prod_html + math_panel(x, meta, table)),
+    ]
+    lead = verdict_box(x, meta)
+    if not lead:  # too small a price for a verdict of ours, so the market's answer leads
+        lead, chapters = f"<h2>{market_title}</h2>" + market, chapters[1:]
+    chapters = [c for c in chapters if c[3]]
+    nav = {"market": "The market", "ranges": "Price ranges", "similar": "Similar deals", "wins": "Wins and tag", "length": "Length", "production": "Production"}
+    chips = "".join(f'<a href="#ch-{c[0]}">{nav[c[0]]}</a>' for c in chapters)
+    foot = f"""<div class="tsv-foot fa-foot"><nav class="chap-nav" aria-label="Chapters">{chips}</nav>{MODE_SWITCH}</div>"""
+    body = (head + lead + foot + "".join(chapter(*c) for c in chapters) + links
+            + '<script src="/static/deal.js" defer></script>')
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
                   description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
 
@@ -436,7 +456,7 @@ def similar_section(x, meta, deals, url_of):
             f"<th class='num'>APY</th><th class='num'>% cap</th><th class='num'>In {meta['next_year']} $</th><th>Grade</th><th>What happened</th></tr></thead>")
     if not recent and not hist:
         return ""
-    return f"""<section class="panel reveal"><h2>Players like him, and what they signed</h2>
+    return f"""<section class="panel reveal">
 <p>Same position, similar age and production. "In {meta['next_year']} $" puts each deal's share of the cap in {meta['next_year']} money, so a 2016 deal and a 2026 deal compare fairly.</p>
 {('<h3>Recent: the comps behind his price</h3><div class="table-wrap"><table>' + head + '<tbody>' + recent + '</tbody></table></div>') if recent else ''}
 {('<h3>From past years</h3><p class="small">Older deals don\'t set his price (markets move), but they show how deals like this have worked out.</p><div class="table-wrap"><table>' + head + '<tbody>' + hist + '</tbody></table></div>') if hist else ''}
@@ -514,7 +534,7 @@ def fa_wins_tag(x, meta):
         tag = f"""<h3>The franchise tag</h3>
 <p>Tagging him would cost about <span class="money">{money(x['tag'])}</span> for one year, against an open-market middle of <span class="money">{money(fa_mid * cap / 100)}</span>.{tt}
 <strong>{esc(x.get('tag_label', ''))}.</strong> {esc(x.get('tag_text', ''))} <a href="/free-agents/#franchise-tag">How the tag works</a>.</p>"""
-    return f"""<section class="panel reveal"><h2>Wins, the top of the class, and the tag</h2>
+    return f"""<section class="panel reveal">
 <div class="facts">
   <div><span>WAR {ly}</span><b class="money">{W.fmt(x.get('war_last'))}</b><em>wins above replacement{', season in progress' if meta['in_progress'] else ''}</em></div>
   <div><span>WAR {ly - 1}</span><b class="money">{W.fmt(x.get('war_prev'))}</b><em>the season before</em></div>
@@ -715,12 +735,12 @@ def team_page(t, T, url_of, fa_url, year=None, future=None, player_url=None):
     g = t["deals"].sort_values("team_score", ascending=False)
 
     def deal_rows(df):
-        return "".join(f"<tr><td><a href='{url_of[r.deal_id]}'>{esc(r.player)}</a><br><span class='small'>{esc(r.position)} &middot; {r.year_signed}</span></td>"
+        return "".join(f"<tr><td><a href='{url_of[r.deal_id]}'>{esc(r.player)}</a><br><span class='small'>{esc(r.position)} &middot; {r.year_signed}</span><span class='ph-row'>{chip(r.verdict)}</span><span class='ph-row'>{SM.chip(SMART.get(r.deal_id))}</span></td>"
                        f"<td class='num'>{money(r.apy)}</td><td><span class='stamp sm team'><span class='grade'>{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td><td>{SM.chip(SMART.get(r.deal_id))}</td></tr>"
                        for r in df.itertuples() if r.deal_id in url_of)
     best, worst = deal_rows(g[g.apy >= 3].head(6)), deal_rows(g[g.apy >= 3].tail(6).iloc[::-1])
-    deals_html = f"""<section class="panel reveal"><h2>Their deals, graded</h2><p>The team's side of every veteran deal they've signed since {V.GRADED_FROM}, weighted by dollars, ranks <strong>{t.get('fo_rank', '&ndash;')} of 32</strong>: {a_grade(t['fo_grade']).split()[0]} <strong>{esc(t['fo_grade'])}</strong> on a curve against the other teams. (Averaged straight, almost every team lands at a B, because hundreds of deals even out; this one: {esc(t.get('fo_avg_grade', t['fo_grade']))}.)</p><div class="grid-2"><div><h3>Best deals they signed</h3><div class="table-wrap"><table><tbody>{best}</tbody></table></div></div>
-<div><h3>Worst deals they signed</h3><div class="table-wrap"><table><tbody>{worst}</tbody></table></div></div></div></section>"""
+    deals_html = f"""<section class="panel reveal"><h2>Their deals, graded</h2><p>The team's side of every veteran deal they've signed since {V.GRADED_FROM}, weighted by dollars, ranks <strong>{t.get('fo_rank', '&ndash;')} of 32</strong>: {a_grade(t['fo_grade']).split()[0]} <strong>{esc(t['fo_grade'])}</strong> on a curve against the other teams. (Averaged straight, almost every team lands at a B, because hundreds of deals even out; this one: {esc(t.get('fo_avg_grade', t['fo_grade']))}.)</p><div class="grid-2"><div><h3>Best deals they signed</h3><div class="table-wrap"><table class="b-team"><tbody>{best}</tbody></table></div></div>
+<div><h3>Worst deals they signed</h3><div class="table-wrap"><table class="b-team"><tbody>{worst}</tbody></table></div></div></div></section>"""
     body = head + terms + tabs([
         ("overview", "Overview", advice + fa_strip + war_html),
         ("roster", "Roster & cap", money_html + build_html + gone_section(t, now)),
