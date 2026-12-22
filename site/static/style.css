@@ -1116,4 +1116,3 @@ a.new-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(-
 .verdict-box h2 .chip { font-size: .62em; padding: 2px 10px; vertical-align: .16em; }
 .verdict-qa dt { font-weight: 700; }
 .verdict-qa dd { margin: 2px 0 0; }
-.deal-head { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main money grades"; }
