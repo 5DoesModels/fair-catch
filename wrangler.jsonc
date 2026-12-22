@@ -11,5 +11,7 @@
     "directory": "./site/public",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
-  }
+  },
+  // Lets Cloudflare build a preview of each branch at its own public address. Empty means "same settings as the live site".
+  "previews": {}
 }
