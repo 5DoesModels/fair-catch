@@ -1,0 +1,54 @@
+# Runs on every pull request, and again on main: the unit tests, a full build of
+# the site, then the page check on a phone and a desktop.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Tests and page check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+
+      - name: Unit tests
+        run: python -m pytest -q tests
+
+      # The layout tests below still run when a unit test fails, so one run shows everything that's wrong.
+      - name: Build the site
+        id: build
+        if: ${{ !cancelled() }}
+        run: python pipeline/build.py --fetch --cache cache --out site/public
+
+      - name: Deal photos match their pages
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python tests/check_share_photo.py site/public
+
+      - name: Install the test browser
+        id: browser
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: tests
+        run: npm ci --no-audit --no-fund && npm run browser
+
+      - name: Page check
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        run: node tests/check_site.js site/public

@@ -1075,11 +1075,11 @@ a.new-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(-
 .home-tabs .kpis { grid-template-columns: repeat(2, 1fr); }
 .home-deals { position: sticky; top: calc(var(--hdr, 64px) + 12px); background: #fffcf4; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 16px 8px; }
 .home-deals h2 { margin: 2px 0 0; border: 0; padding: 0; font-size: 24px; }
-.deal-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main money grades"; gap: 2px 10px; align-items: end;
+.newest-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main money grades"; gap: 2px 10px; align-items: end;
   padding: 8px 4px 6px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
-.deal-head .dr-main, .deal-head .dr-money { display: block; font: inherit; }
-.deal-head .dr-grades span { font-size: 12px; font-weight: 700; }
-.deal-head .dr-grades span { color: var(--ink); }
+.newest-cols .dr-main, .newest-cols .dr-money { display: block; font: inherit; }
+.newest-cols .dr-grades span { font-size: 12px; font-weight: 700; }
+.newest-cols .dr-grades span { color: var(--ink); }
 .dr-grades > span { width: 50px; display: flex; justify-content: center; }
 .deal-list { display: flex; flex-direction: column; }
 .deal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main money grades" "main chip chip"; gap: 2px 10px; align-items: center;
