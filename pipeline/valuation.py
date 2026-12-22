@@ -711,12 +711,19 @@ _MARKETS = {}
 
 
 def _market(pool, position):
-    """The pool's deals at one position and its sibling, with only the columns pricing reads.
-    Cut once per position, not once per price."""
+    """The pool's deals at one position and its sibling, with only the columns pricing reads: a table,
+    and the same columns as plain arrays. Cut once per position, because every price needs it."""
     key = (id(pool), position)
     if key not in _MARKETS:
-        sub = pool.loc[pool.position.isin([position, SIBLINGS.get(position, position)]), [c for c in COMP_COLS if c in pool]]
-        _MARKETS[key] = (pool, sub, sub.year_signed.to_numpy(), sub.deal_id.to_numpy(dtype=object))
+        near = pool.position.isin([position, SIBLINGS.get(position, position)])
+        sub = pool.loc[near, [c for c in COMP_COLS if c in pool]]
+        a = {c: sub[c].to_numpy() for c in ("year_signed", "age", "prod_pct")}
+        a.update({c: sub[c].to_numpy(dtype=object) for c in ("deal_id", "position", "deal_type")})
+        a["band"] = np.array([draft_band(r) for r in sub.draft_round]) if "draft_round" in sub else None
+        a["first"] = sub.prior_pct.isna().to_numpy() if "prior_pct" in sub else None
+        a["term"] = sub.term.to_numpy() if "term" in sub else None
+        a["starter"] = sub.starter_last.fillna(0).to_numpy() if "starter_last" in sub else None
+        _MARKETS[key] = (pool, sub, a)  # holding the pool keeps its id from being reused
     return _MARKETS[key][1:]
 
 
@@ -725,54 +732,53 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
     "as if we'd published it before he signed" mode)."""
     y = target.year_signed
     yrs = years or COMP_YEARS
-    pool, year, ids = _market(pool, target.position)
+    market, a = _market(pool, target.position)
+    year = a["year_signed"]
     if prior_only:
-        m = (year < y) & (year >= y - yrs)
+        at = np.flatnonzero((year < y) & (year >= y - yrs))
     else:
-        m = (year <= y) & (year > y - yrs) & (ids != target.deal_id)
-    cand = pool[m].copy()
-    if cand.empty:
-        return cand
-    pos_w = np.where(cand.position == target.position, 1.0, 0.5)
-    age_w = np.exp(-0.5 * ((cand.age - target.age) / age_bw) ** 2)
-    prod_w = np.exp(-0.5 * ((cand.prod_pct - target.prod_pct) / (prod_bw or PROD_BW)) ** 2)
+        at = np.flatnonzero((year <= y) & (year > y - yrs) & (a["deal_id"] != target.deal_id))
+    if not len(at):
+        return market.iloc[at].copy()
+    kind, year = a["deal_type"][at], year[at]
+    pos_w = np.where(a["position"][at] == target.position, 1.0, 0.5)
+    age_w = np.exp(-0.5 * ((a["age"][at] - target.age) / age_bw) ** 2)
+    prod_w = np.exp(-0.5 * ((a["prod_pct"][at] - target.prod_pct) / (prod_bw or PROD_BW)) ** 2)
     # Rookie extensions are their own market; free agent and re-sign deals overlap
-    same = cand.deal_type == target.deal_type
-    rookie_mix = (cand.deal_type == "rookie_ext") != (target.deal_type == "rookie_ext")
-    type_w = np.where(same, 1.0, np.where(rookie_mix, mix, 0.4))
-    rec_w = RECENCY ** (y - cand.year_signed)
+    rookie = kind == "rookie_ext"
+    rookie_mix = rookie != (target.deal_type == "rookie_ext")
+    type_w = np.where(kind == target.deal_type, 1.0, np.where(rookie_mix, mix, 0.4))
+    rec_w = RECENCY ** (y - year)
     # Rookie extensions: draft pedigree matters (a 1st-rounder's extension is
     # a different market from a 6th-rounder's). Bands: round 1, rounds 2-3, 4+/undrafted.
     if target.deal_type == "rookie_ext":
-        tb = draft_band(getattr(target, "draft_round", np.nan))
-        cb = cand.draft_round.map(draft_band)
-        gap = (cb - tb).abs()
-        type_w = type_w * np.where(cand.deal_type == "rookie_ext", np.where(gap == 0, 1.0, np.where(gap == 1, 0.5, 0.25)), 1.0)
+        gap = np.abs(a["band"][at] - draft_band(getattr(target, "draft_round", np.nan)))
+        type_w = type_w * np.where(rookie, np.where(gap == 0, 1.0, np.where(gap == 1, 0.5, 0.25)), 1.0)
     # First market deal (no earlier veteran contract): these players are paid
     # on draft pedigree and tape as much as on stats, so lean on other first
     # deals by players drafted in the same band.
-    if FIRST_DEAL_W < 1 and pd.isna(getattr(target, "prior_pct", np.nan)) and "prior_pct" in cand:
-        first = cand.prior_pct.isna()
-        tb = draft_band(getattr(target, "draft_round", np.nan))
-        gap = (cand.draft_round.map(draft_band) - tb).abs()
+    if FIRST_DEAL_W < 1 and pd.isna(getattr(target, "prior_pct", np.nan)) and a["first"] is not None:
+        gap = np.abs(a["band"][at] - draft_band(getattr(target, "draft_round", np.nan)))
         band_w = np.where(gap == 0, 1.0, np.where(gap == 1, 0.6, 0.35))
-        type_w = type_w * np.where(first, band_w, FIRST_DEAL_W)
+        type_w = type_w * np.where(a["first"][at], band_w, FIRST_DEAL_W)
     # Contract length: a one-year prove-it deal and a five-year commitment are
     # different markets, so lean on comps of a similar length when we know it.
     len_w = 1.0
     ty = getattr(target, "term", np.nan)
-    if LEN_DECAY < 1 and ty == ty and ty and "term" in cand:
-        gap = (cand.term - min(ty, 5)).abs()
-        len_w = np.power(LEN_DECAY, gap.to_numpy())
+    if LEN_DECAY < 1 and ty == ty and ty and a["term"] is not None:
+        len_w = np.power(LEN_DECAY, np.abs(a["term"][at] - min(ty, 5)))
     # Quarterbacks are paid as starters or as backups. A QB who started most
     # of last season is compared mostly with QBs who had (and the reverse).
     role_w = 1.0
-    if STARTER_W < 1 and target.position == "QB" and "starter_last" in cand:
+    if STARTER_W < 1 and target.position == "QB" and a["starter"] is not None:
         ts = getattr(target, "starter_last", np.nan)
         if ts == ts:
-            role_w = np.where((cand.starter_last.fillna(0) >= STARTER_CUT) == (ts >= STARTER_CUT), 1.0, STARTER_W)
-    cand["weight"] = pos_w * age_w * prod_w * type_w * rec_w * len_w * role_w
-    return cand[cand.weight > 0.01].sort_values("weight", ascending=False)
+            role_w = np.where((a["starter"][at] >= STARTER_CUT) == (ts >= STARTER_CUT), 1.0, STARTER_W)
+    weight = pos_w * age_w * prod_w * type_w * rec_w * len_w * role_w
+    real = weight > 0.01
+    comps = market.iloc[at[real]].copy()
+    comps["weight"] = weight[real]
+    return comps.sort_values("weight", ascending=False)
 
 
 STARTER_CUT = 0.75  # started this share of the games he played last season (6+ games)
