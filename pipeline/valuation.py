@@ -705,16 +705,31 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
     return comps, m2_blend(t, pool, fr), widened
 
 
+COMP_COLS = ["deal_id", "position", "year_signed", "age", "prod_pct", "deal_type", "draft_round", "prior_pct", "term",
+             "starter_last", "apy_pct", "gtd_share", "years", "cash3_share", "out_year"]
+_MARKETS = {}
+
+
+def _market(pool, position):
+    """The pool's deals at one position and its sibling, with only the columns pricing reads.
+    Cut once per position, not once per price."""
+    key = (id(pool), position)
+    if key not in _MARKETS:
+        sub = pool.loc[pool.position.isin([position, SIBLINGS.get(position, position)]), [c for c in COMP_COLS if c in pool]]
+        _MARKETS[key] = (pool, sub, sub.year_signed.to_numpy(), sub.deal_id.to_numpy(dtype=object))
+    return _MARKETS[key][1:]
+
+
 def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years=None, mix=0.15):
     """prior_only: use only deals from earlier league years (the backtest's
     "as if we'd published it before he signed" mode)."""
     y = target.year_signed
     yrs = years or COMP_YEARS
+    pool, year, ids = _market(pool, target.position)
     if prior_only:
-        m = (pool.year_signed < y) & (pool.year_signed >= y - yrs)
+        m = (year < y) & (year >= y - yrs)
     else:
-        m = (pool.year_signed <= y) & (pool.year_signed > y - yrs) & (pool.deal_id != target.deal_id)
-    m &= pool.position.isin([target.position, SIBLINGS.get(target.position, target.position)])
+        m = (year <= y) & (year > y - yrs) & (ids != target.deal_id)
     cand = pool[m].copy()
     if cand.empty:
         return cand

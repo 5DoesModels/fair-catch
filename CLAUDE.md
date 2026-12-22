@@ -61,6 +61,8 @@ styling it. On Dec 17, 2026 a home page rule for `.deal-head` broke the header o
 - Before opening a pull request, use the `check-pages` skill. To merge, use `ship-fair-catch`.
 - Cloudflare also builds a preview of every branch at its own public address. It uses the `previews` block in
   `wrangler.jsonc`; without that block every branch build fails.
+- `.python-version` names the exact Python that Cloudflare's build machine already has. Any other version adds about
+  two minutes to every build. If builds slow down, check it against Cloudflare's build image page.
 - Cloudflare's free plan allows 20,000 files. The site was at 15,464 on Dec 22, 2026. The page check warns from 18,000
   without stopping a release, and fails past 20,000. Before adding a section, estimate its files. If it would pass
   18,000, take the bundling proposal (`ideas.md`) back to JC first. Never move to a paid plan without JC's approval.
