@@ -39,6 +39,9 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
+    ("2026-12-21", V.METHOD_VERSION, "Correction",
+     "Drag the price now judges a different price on price alone, and never calls a price fair outside the fair range shown. It used to carry over the real deal's guarantee and early cash, "
+     "which could push FAIR past that range: Riley Moss's slider called $31M a year fair when his range tops out at $28.5M. Published grades don't change."),
     ("2026-12-21", V.METHOD_VERSION, "Method",
      "Free agent pages now open with our own verdict: Good deal, Worth it, Risky or Bad deal. It compares what he's expected to cost with what we'd pay, "
      "a new number built from how much of their price past players like him gave back, and each verdict shows its hit rate on past deals. The market's guess moves to a smaller line. "
@@ -324,8 +327,8 @@ def grades_take(r):
 
 def drag_price(r, rec, cap):
     """'Drag the price': what if he'd signed for a different APY? Runs the
-    same money formula as valuation.grade() in the browser, holding the
-    deal's structure (guarantee, early cash, way out) as signed."""
+    money formula from valuation.grade() in the browser on price alone. The
+    signed price keeps the published grades, which include structure."""
     fair = rec["fair"]
     mid, spread = fair["apy_pct_mid"], fair["spread"]
     if not (mid and spread) or pd.isna(r.p_struct):
@@ -336,13 +339,13 @@ def drag_price(r, rec, cap):
     step = 0.05 if smax < 4 else 0.1 if smax < 40 else 0.25
     smin = max(step, math.floor(min(r.apy * 0.8, mid_m * 0.4) / step) * step)
     smax = math.ceil(smax / step) * step
-    cfg = {"mid": mid, "spread": min(spread, V.GRADE_MAX_SPREAD), "cap": cap, "ps": float(r.p_struct), "ts": float(r.t_struct),
+    cfg = {"mid": mid, "spread": min(spread, V.GRADE_MAX_SPREAD), "cap": cap,
            "apy": float(r.apy), "pg": r.player_grade, "tg": r.team_grade, "v": r.verdict,
            "letters": V.LETTERS, "verdicts": [[c, v] for c, v in V.VERDICTS], "vclass": VCLASS, "mark": VMARK,
            "min": smin, "max": smax, "lo": lo_m, "hi": hi_m, "midm": mid_m}
     pos = lambda v: 100 * (v - smin) / (smax - smin)
     return f"""<div class="drag" data-cfg='{esc(json.dumps(cfg, separators=(",", ":")))}'>
-<div class="drag-head"><div><h3>Drag the price</h3><p class="small">What if he'd signed for a different amount? Slide it and the grades re-stamp. Guarantees, early cash and the team's way out stay as signed.</p></div>
+<div class="drag-head"><div><h3>Drag the price</h3><p class="small">What if he'd signed for a different amount? Slide it and the grades re-stamp. A different price is judged on price alone. The price he signed for shows the published grades, which also count guarantees, early cash and the team's way out.</p></div>
 <div class="stamps drag-stamps" aria-live="polite">{stamps(r).split('<div class="stamps">', 1)[1].rsplit('</div>', 1)[0]}</div></div>
 <div class="drag-out"><output class="drag-apy money" for="drag-{r.deal_id}">{money(r.apy)}</output><span class="drag-vs small"></span></div>
 <input class="drag-range" id="drag-{r.deal_id}" type="range" min="{smin:.2f}" max="{smax:.2f}" step="{step}" value="{r.apy:.2f}" aria-label="Price per year, in millions of dollars">
