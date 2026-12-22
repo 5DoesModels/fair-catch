@@ -6,11 +6,11 @@
 // Every page: links that go nowhere, and "NaN", "undefined" or "-0.0%" in the text.
 // One of each page type, on a phone and a desktop: sideways scrolling, a page
 // title or summary under a grade stamp or squeezed into a sliver, script errors.
-// The whole site: how close it is to Cloudflare's file limit.
+// The whole site: a warning from 18,000 files, a failure past Cloudflare's limit of 20,000.
 // The browser part needs Playwright: run "npm ci" and "npm run browser" in tests/ once.
 const fs = require("fs"), http = require("http"), path = require("path");
 
-const FILE_LIMIT = 20000, FILE_ALARM = 18000; // Cloudflare's free plan stops at 20,000
+const FILE_LIMIT = 20000, FILE_WARNING = 18000; // Cloudflare's free plan stops at 20,000
 const SETTLE = 2500; // ms for opening animations to finish
 const MIN_TEXT = 150; // px: narrower than this and the summary reads one word a line
 const SIZES = { phone: { width: 390, height: 844 }, desktop: { width: 1366, height: 850 } };
@@ -52,7 +52,12 @@ function checkFiles() {
   }
   for (const [u, from] of dead) bad(from, "links to " + u + ", which doesn't exist");
   console.log(pages + " pages and " + files.length + " files (" + Math.round(files.length / FILE_LIMIT * 100) + "% of Cloudflare's limit)");
-  if (files.length > FILE_ALARM) bad("site", files.length + " files, past the " + FILE_ALARM + " alarm. Cloudflare stops at " + FILE_LIMIT);
+  if (files.length > FILE_LIMIT) bad("site", files.length + " files. Cloudflare's free plan stops at " + FILE_LIMIT + " and won't publish more");
+  else if (files.length >= FILE_WARNING) {
+    const note = files.length + " files, past the " + FILE_WARNING + " warning line. Cloudflare's free plan stops at " + FILE_LIMIT + ". See the file limit notes in CLAUDE.md.";
+    console.log("WARNING  " + note);
+    if (process.env.GITHUB_ACTIONS) console.log("::warning title=File limit::" + note); // shows on the run's summary page
+  }
 }
 
 // The folder with the longest name, since long names are what break a layout.
