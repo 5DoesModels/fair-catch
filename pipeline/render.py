@@ -609,7 +609,7 @@ def calc_panel(r, rec, cap):
         w = {"anchor": V.ANCHOR_WEIGHT, "prior": fair.get("prior_w"), "m2": V.MODEL2_W}.get(key)
         p = {"prior": fair.get("prior"), "m2": fair.get("m2")}.get(key)
         label = STEP_LABEL.get(key, key).format(w=int(round((w or 0) * 100)), p=pct(p) if p else "")
-        chg = "" if prev is None else f"{(mid / prev - 1) * 100:+.1f}%"
+        chg = "" if prev is None else f"{VZ._nz((mid / prev - 1) * 100):+.1f}%"
         srows.append(f"<tr><td>{label}</td><td class='num'>{pct(mid)}</td><td class='num'>{money(to_m(mid))}</td><td class='num'>{chg}</td></tr>")
         prev = mid
     g = fair.get("growth") or 0.0
@@ -618,7 +618,7 @@ def calc_panel(r, rec, cap):
 <h3>Inputs</h3>
 <div class="table-wrap"><table><tbody>{irows}</tbody></table></div>
 <h3>Comps</h3>
-<p>{rec.get('n_comps', 0)} comparable deals, worth <strong>{num(fair.get('n_eff'))}</strong> effective comps{' (a thin market, so the search widened)' if rec.get('widened') else ''}. Fitted pay line: {num((fair.get('slope') or 0) * 100, '{:+.2f}')}% per production point and {num((fair.get('age_slope') or 0) * 100, '{:+.1f}')}% per year of age. Older comps moved forward {g * 100:+.1f}% a year for market growth at this position. The 15 closest are listed above.</p>
+<p>{rec.get('n_comps', 0)} comparable deals, worth <strong>{num(fair.get('n_eff'))}</strong> effective comps{' (a thin market, so the search widened)' if rec.get('widened') else ''}. Fitted pay line: {num((fair.get('slope') or 0) * 100, '{:+.2f}')}% per production point and {num(VZ._nz((fair.get('age_slope') or 0) * 100), '{:+.1f}')}% per year of age. Older comps moved forward {g * 100:+.1f}% a year for market growth at this position. The 15 closest are listed above.</p>
 <h3>From comps to the fair middle</h3>
 <div class="table-wrap"><table><thead><tr><th>Step</th><th class="num">Middle, % cap</th><th class="num">In {r.year_signed} dollars</th><th class="num">Change</th></tr></thead><tbody>{''.join(srows)}</tbody></table></div>
 <p>Fair range {pct(fair['apy_pct_lo'])} to {pct(fair['apy_pct_hi'])} of the cap. Spread s = {fair['spread']:.3f}.</p>
@@ -768,7 +768,7 @@ def recent_deals(graded, url_of, n=10):
                     f'<span><span class="stamp sm team" title="Team grade" aria-label="Team grade {esc(r.team_grade)}"><span class="grade">{esc(r.team_grade)}</span></span></span></span>'
                     f'<span class="dr-chip">{chip(r.verdict)}</span></a>')
     return (f'<div class="sec-head"><h2>Newest deals</h2><a href="/positions/">Every contract &rarr;</a></div>'
-            f'<div class="deal-head" aria-hidden="true"><span class="dr-main">Newest first</span><span class="dr-money">Per year</span>'
+            f'<div class="newest-cols" aria-hidden="true"><span class="dr-main">Newest first</span><span class="dr-money">Per year</span>'
             f'<span class="dr-grades"><span class="dh-player">Player</span><span class="dh-team">Team</span></span></div>'
             f'<div class="deal-list">{"".join(rows)}</div>')
 
