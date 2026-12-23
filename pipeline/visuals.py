@@ -31,6 +31,7 @@ def grade_breakdown(r):
     base_t = 100 - base_p
     rows = [("Player", base_p, float(r.p_struct), float(r.player_score), r.player_grade),
             ("Team", base_t, float(r.t_struct), float(r.team_score), r.team_grade)]
+    rank = (lambda x: "&ndash;") if getattr(r, "details_pending", False) else "{:.0f}".format
     svg = C.score_tracks(rows, aria=f"Player score {r.player_score:.0f}, team score {r.team_score:.0f}")
     return f"""<section class="panel reveal">
 <h2>How the grades were built</h2>
@@ -38,9 +39,9 @@ def grade_breakdown(r):
 {svg}
 <div class="facts">
   <div><span>Money score</span><b class="money">{base_p:.0f}</b><em>{round((r.money_ratio - 1) * 100) + 0.0:+.0f}% vs fair middle</em></div>
-  <div><span>Guarantee rank</span><b class="money">{r.gtd_pct_rank:.0f}</b><em>of 100 vs comps</em></div>
-  <div><span>Early cash rank</span><b class="money">{r.cash_pct_rank:.0f}</b><em>of 100 vs comps</em></div>
-  <div><span>Team exit rank</span><b class="money">{r.flex_pct_rank:.0f}</b><em>higher = earlier way out</em></div>
+  <div><span>Guarantee rank</span><b class="money">{rank(r.gtd_pct_rank)}</b><em>of 100 vs comps</em></div>
+  <div><span>Early cash rank</span><b class="money">{rank(r.cash_pct_rank)}</b><em>of 100 vs comps</em></div>
+  <div><span>Team exit rank</span><b class="money">{rank(r.flex_pct_rank)}</b><em>higher = earlier way out</em></div>
 </div>
 </section>"""
 

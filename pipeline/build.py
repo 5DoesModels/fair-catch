@@ -21,6 +21,7 @@ import render  # noqa: E402
 import valuation  # noqa: E402
 
 
+REPORTED = os.path.join(os.path.dirname(__file__), "..", "data", "reported_deals.csv")
 NAME_FIX = {"Matt Stafford": "Matthew Stafford"}
 
 
@@ -33,6 +34,7 @@ def analyse(cache):
     # Two-team codes after a trade: current team last ("IND/KC" for Josh Downs).
     contracts["team"] = contracts.apply(valuation.current_last, axis=1)
     contracts = valuation.drop_superseded(contracts)
+    contracts = valuation.add_reported(contracts, pd.read_csv(REPORTED))
     players = pd.read_parquet(os.path.join(cache, "players.parquet"))
     seasons = range(fetch.FIRST_SEASON, fetch.LAST_SEASON + 1)
     ap = os.path.join(os.path.dirname(__file__), "..", "data", "all_pro.csv")

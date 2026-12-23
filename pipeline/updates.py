@@ -10,6 +10,8 @@ from html import escape as esc
 # A link of None means no link. A callable entry is only shown when it returns
 # True for the build's context (used for work that ships in its own PR).
 UPDATES = [
+    ("Dec 23", "new", "Aidan O'Connell's new Raiders deal",
+     "Three years, $20 million, now on his page. It isn't graded, because too few backup quarterbacks have signed a deal like it. It's the first result for our 2027 free agent calls.", "/players/aidan-o-connell-qb/"),
     ("Dec 23", "redesign", "What our hit rate really means",
      "Our free agent calls now show how often they're right before a player signs, next to the score for always saying no. No grades changed.", "/guide/#hit-rate"),
     ("Dec 23", "new", "Close calls",
