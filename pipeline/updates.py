@@ -13,6 +13,10 @@ UPDATES = [
     ("Dec 23", "redesign", "Closer matches in \"Players like him\"",
      "Free agent and contract pages now list the recent signers closest in age and production, whatever kind of deal they got. "
      "The deals behind each price keep their own list. No prices or grades changed.", "/free-agents/"),
+    ("Dec 23", "redesign", "Our free agent calls, on the home page",
+     "The home page now shows three of our calls: what we'd pay, the market's guess and the verdict. Start here and the FAQ explain them.", "/guide/#our-verdict"),
+    ("Dec 23", "new", "Links that show what they are",
+     "Share any page and the message shows a picture, a title and, for contracts, the verdict.", None),
     ("Dec 22", "redesign", "Our verdict first, on phones too",
      "Lists of deals and free agents now open with the price, the grades and the verdict. Every other column is one tap away.", "/free-agents/"),
     ("Dec 22", "redesign", "Clearer free agent pages",

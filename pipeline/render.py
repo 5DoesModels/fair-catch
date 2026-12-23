@@ -225,7 +225,12 @@ def _svg(name):
     return f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICON[name]}</svg>'
 
 
-def layout(title, body, active="", description=""):
+SITE_URL = "https://fair-catch.5models.workers.dev"
+PAGE_URL = "%%PAGE_URL%%"  # write() swaps in the page's own address
+
+
+def layout(title, body, active="", description="", share=""):
+    """share: the title a shared link shows, when it should say more than the page title."""
     def is_on(h):
         return active == h
     groups, sheet = [], []
@@ -248,6 +253,17 @@ def layout(title, body, active="", description=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{full}</title>
 <meta name="description" content="{desc}">
+<link rel="canonical" href="{PAGE_URL}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{SITE_NAME}">
+<meta property="og:title" content="{esc(share or title)}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{PAGE_URL}">
+<meta property="og:image" content="{SITE_URL}/static/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fair Catch: every contract has two sides, with a grade for the player and a grade for the team">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="view-transition" content="same-origin">
 <script>try{{var d=document.documentElement,s=localStorage;if(s.getItem("fc-calm")==="1")d.classList.add("calm");if(s.getItem("fc-mode")!=="deep")d.classList.add("fan")}}catch(e){{document.documentElement.classList.add("fan")}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -304,11 +320,33 @@ def layout(title, body, active="", description=""):
 """
 
 
+def page_url(path):
+    """The public address of a page file: "guide/index.html" is /guide/."""
+    return f"{SITE_URL}/{path.removesuffix('index.html')}"
+
+
 def write(out, path, text):
+    if path.endswith(".html"):
+        text = text.replace(PAGE_URL, page_url(path))
     full = os.path.join(out, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
     with open(full, "w", encoding="utf-8") as f:
         f.write(text)
+
+
+def sitemap(out):
+    """Every page a search engine should list, and the robots.txt that points to it."""
+    pages = []
+    for folder, _, files in os.walk(out):
+        for f in files:
+            path = os.path.relpath(os.path.join(folder, f), out).replace(os.sep, "/")
+            # a brief is a printout of its free agent page
+            if f == "index.html" and not path.endswith("/brief/index.html"):
+                pages.append(page_url(path))
+    rows = "".join(f"<url><loc>{esc(u)}</loc></url>\n" for u in sorted(pages))
+    write(out, "sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
+          f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}</urlset>\n')
+    write(out, "robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}/sitemap.xml\n")
 
 
 # ------------------------------------------------------------------ pieces
@@ -632,7 +670,8 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     head = head.replace("CHAPTER_LINKS", chips).replace("SHARE_BTN", share_card(r, rec, deals, diff, yrs, type_label, closest))
     body = head + notes + chap_html + calc_html + links + '<script src="/static/deal.js" defer></script><script src="/static/share.js" defer></script>'
     desc = f"{r.player}'s {r.year_signed} deal with the {r.team}: {money(r.apy).replace('&ndash;', '')} a year. Player grade {r.player_grade}, team grade {r.team_grade}, {r.verdict}."
-    return layout(f"{r.player} {r.year_signed}", body, description=html.unescape(desc))
+    return layout(f"{r.player} {r.year_signed}", body, description=html.unescape(desc),
+                  share=f"{r.player}'s {r.year_signed} deal: {r.verdict.capitalize()}")
 
 
 STEP_LABEL = {"comps": "Weighted middle of the adjusted comps",
@@ -834,7 +873,28 @@ def recent_deals(graded, url_of, n=10):
             f'<div class="deal-list">{"".join(rows)}</div>')
 
 
-def home(graded, url_of, summary=None, next_year=None):
+def home_calls(fa, ny):
+    """The most expensive big name under each of three verdicts, on the home page."""
+    picks = []
+    for key in ("good", "risky", "bad"):
+        xs = [x for x in fa or [] if x.get("likely") and x.get("own") and x["own"]["key"] == key]
+        if xs:
+            picks.append(max(xs, key=lambda x: x["own"]["market"]))
+    if not picks:
+        return ""
+    rows = "".join(
+        f'<a class="call-row" href="/free-agents/{x["slug"]}/"><span class="call-who"><b>{esc(x["player"])}</b><span class="small">{esc(x["position"])}, {esc(x["team"])}</span></span>'
+        f'<span class="call-pay money"><b>{money(x["own"]["value"])}</b></span><span class="call-market money">{money(x["own"]["market"])}</span>'
+        f'<span class="call-chip">{verdict_chip(x["own"])}</span></a>'
+        for x in sorted(picks, key=lambda x: -x["own"]["market"]))
+    right, _ = OV.hit_rate()
+    return f"""<section class="home-calls"><div class="sec-head"><h2>Our calls on {ny} free agents</h2><a href="/free-agents/">All {len(fa)} &rarr;</a></div>
+<div class="call-row call-head" aria-hidden="true"><span class="call-who">A year</span><span class="call-pay">We'd pay</span><span class="call-market">Market's guess</span><span class="call-chip">Our call</span></div>
+{rows}
+<p class="small">Tested on {OV.FIT['tested']:,} past deals: when we took a side, we were right {right * 100:.0f}% of the time. <a href="/guide/#our-verdict">How our calls work</a>.</p></section>"""
+
+
+def home(graded, url_of, summary=None, next_year=None, fa=None):
     latest = int(graded.year_signed.max())
     big = graded[graded.apy >= 5]
     cur = big[big.year_signed == latest]
@@ -887,12 +947,12 @@ def home(graded, url_of, summary=None, next_year=None):
     body = f"""<div class="hero">
 <p class="kicker">Football contracts, graded from both sides of the table</p>
 <h1>Every contract has two sides.</h1>
-<p class="lede">A deal that's great for the team is usually a bad one for the player. Fair Catch grades {len(graded):,} veteran contracts signed since {first} twice, once for the player and once for the team, against what comparable players actually signed.</p>
+<p class="lede">We grade every veteran deal twice, for the player and for the team. For free agents, we name our own price before anyone signs.</p>
 <div class="hero-acts"><button type="button" class="hero-find" data-find>{_svg("search")}<span>Look up a player, team or term</span><kbd>/</kbd></button>
 <a class="button" href="/free-agents/">The {ny} free agents, priced</a></div>
 </div>
 <div class="home-split">
-  <div class="home-tabs"><nav class="tabs" role="tablist" aria-label="Fair Catch news and guides">{tnav}</nav><div class="tabpanels" data-default="where-to-start">{tpan}</div></div>
+  <div class="home-tabs"><nav class="tabs" role="tablist" aria-label="Fair Catch news and guides">{tnav}</nav><div class="tabpanels" data-default="where-to-start">{tpan}</div>{home_calls(fa, ny)}</div>
   <aside class="home-deals">{recent_deals(graded, url_of)}</aside>
 </div>
 <script src="/static/tabs.js" defer></script>
@@ -941,6 +1001,9 @@ def guide_page(graded, url_of, meta):
 <li><strong>Production and wins.</strong> How he played before and after he signed, and his WAR against the wins the deal pays for.</li>
 <li><strong>The comps.</strong> The actual deals the price came from, so you can check the work.</li>
 </ol></section>
+<section class="panel" id="our-verdict"><h2>Our verdict on free agents</h2>
+<p>Before a player signs, we name what <strong>we'd pay</strong> him a year. It comes from his play, his age, the games he's missed, and how much of their price past players like him gave back. Then we compare it with the market's guess and say whether that price is a good one.</p>
+{hit_rates()}</section>
 <section class="panel"><h2>Reading a free agent page</h2>
 <p>Each <a href="/free-agents/">free agent</a> gets prices before he signs: what a fair deal looks like to re-sign with his team, on the open market, and on the franchise tag. Each price comes as zones, from a steal for the team to an overpay, with a <strong>smart deal</strong> (the model's target for the team) and a <strong>strong ask</strong> (the model's opening number for his side). Both are starting points from comparable deals, not advice: they can't see medicals, scheme, cap plans or what either side wants most.</p></section>
 <section class="panel"><h2>Reading a team page</h2>
@@ -1630,7 +1693,7 @@ def fa_page(rows, meta):
 <div class="table-wrap"><table><thead><tr><th>Player</th><th>Pos</th><th>Team</th><th class="num">Tag</th><th class="num">Open market</th></tr></thead><tbody>{cand_rows}</tbody></table></div>""" if cand_rows else "")
     body = f"""<p class="kicker">Before they sign</p>
 <h1>The {meta['next_year']} free agent class, priced</h1>
-<p class="note"><strong>Early preview.</strong> These projections are still being checked against past free agent classes and will be final before the new league year in March. Treat them as a first look.</p>
+<p class="note"><strong>What's settled, and what can move.</strong> The way we reach a verdict is tested on past deals: see our <a href="#hit-rate">hit rate</a>. The prices can still move until March, when we lock in every call before free agency and then score it.</p>
 <p class="lede">{len(rows)} veterans whose contracts run out after the {meta['next_year'] - 1} season, with what a fair deal looks like before anyone signs. Three prices for each: re-signing with his own team, going to the open market, and the franchise tag.</p>
 <div class="facts">
   <div><span>Stay</span><b>Re-sign</b><em>priced against re-signings (rookie extensions if he's on his rookie deal)</em></div>
@@ -1795,7 +1858,6 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         if len(g):
             write(out, f"positions/{slug(pos)}/index.html", board_page(pos, g, url_of))
     write(out, "positions/index.html", positions_index(graded))
-    write(out, "index.html", home(graded, url_of, summary, max(V.CAP) + 1))
 
     next_year = max(V.CAP) + 1
     scarce = O.scarcity(bt)
@@ -1897,6 +1959,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
             search.append([f"{t['city']} {t['team']}", "Team", f"/teams/{slug(t['team'])}/"])
+    write(out, "index.html", home(graded, url_of, summary, next_year, fa if contracts is not None else None))
     meta.setdefault("tags", {})
     import tools as TL
     write(out, "methods/index.html", methods_page(meta, growth))
@@ -1942,4 +2005,5 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
                     write(out, f"teams/{slug(t['team'])}/{y}/index.html", PX.team_page(t, T, url_of, fa_url, y))
     write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     write(out, "data/builder.json", json.dumps(bd, separators=(",", ":")))
+    sitemap(out)
     return {"pages": len(graded) + len(POSITIONS) + 5, "url_of": url_of}
