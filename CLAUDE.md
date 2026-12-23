@@ -66,6 +66,8 @@ styling it. On Dec 17, 2026 a home page rule for `.deal-head` broke the header o
 - Cloudflare's free plan allows 20,000 files. The site was at 15,464 on Dec 22, 2026. The page check warns from 18,000
   without stopping a release, and fails past 20,000. Before adding a section, estimate its files. If it would pass
   18,000, take the bundling proposal (`ideas.md`) back to JC first. Never move to a paid plan without JC's approval.
+- `pipeline/forecast.py` saves prices for the 2027 test before deals are listed. This repository is public, so the
+  forecasts go in the project's private shared folder (`fair-catch/forecasts`) and only the receipt is committed.
 - If a change moves prices or grades, use `change-the-method`.
 - Add visitor-facing changes to `pipeline/updates.py`.
 
