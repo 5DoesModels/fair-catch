@@ -1,0 +1,33 @@
+{
+ "name": "Lower-priced contract correction",
+ "locked": "2026-12-23",
+ "method_version": "2026.12.6",
+ "test_year": 2027,
+ "score_after": "2027-09-15",
+ "edges": [
+  0,
+  1,
+  2,
+  4,
+  8,
+  40
+ ],
+ "years_back": 3,
+ "shrink": 50,
+ "shifts": [
+  -0.1079,
+  -0.0744,
+  0.0408,
+  0.019,
+  0.0158
+ ],
+ "deals_used": 1543,
+ "rule": {
+  "measure": "typical miss (median |log(signed / our price)|, as a percent) on every 2027 deal the site's price test covers",
+  "unit": "players resampled with all their deals",
+  "resamples": 4000,
+  "seed": 2027,
+  "min_gain": 0.5,
+  "pass": "The typical miss falls by at least min_gain points and the whole 95% range is below zero. Anything else means the formula stays as it is."
+ }
+}
