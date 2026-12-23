@@ -1075,6 +1075,24 @@ a.new-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(-
 .home-tabs .kpis { grid-template-columns: repeat(2, 1fr); }
 .home-deals { position: sticky; top: calc(var(--hdr, 64px) + 12px); background: #fffcf4; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 16px 8px; }
 .home-deals h2 { margin: 2px 0 0; border: 0; padding: 0; font-size: 24px; }
+.home-calls { margin-top: 26px; background: #fffcf4; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 16px 8px; }
+.home-calls h2 { margin: 2px 0 0; border: 0; padding: 0; font-size: 24px; }
+.call-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 112px 104px; gap: 2px 10px; align-items: center; padding: 10px 0;
+  border-top: 1px solid var(--line); text-decoration: none; }
+.call-row:is(a):hover { background: var(--paper-2); color: var(--ink); }
+.call-who { display: flex; flex-direction: column; min-width: 0; }
+.call-who b { font-family: var(--serif); font-weight: 400; font-size: 18px; line-height: 1.2; }
+.call-who .small { color: var(--ink-2); }
+.call-pay, .call-market, .call-chip { text-align: right; }
+.call-market { color: var(--ink-3); }
+.call-head { border-top: 0; padding: 8px 0 4px; font-size: 13px; color: var(--ink-3); }
+.home-calls > .small { border-top: 1px solid var(--line); margin: 0; padding: 9px 0 4px; }
+@media (max-width: 560px) {
+  .call-row { grid-template-columns: minmax(0, 1fr) 72px 72px; align-items: end; }
+  .call-chip { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .call-head { line-height: 1.25; }
+  .call-head .call-chip { display: none; }
+}
 .newest-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main money grades"; gap: 2px 10px; align-items: end;
   padding: 8px 4px 6px; font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); }
 .newest-cols .dr-main, .newest-cols .dr-money { display: block; font: inherit; }
