@@ -1,4 +1,5 @@
 """The sentence under a contract's name has to agree with its price and verdict."""
+import math
 import os
 import sys
 from types import SimpleNamespace
@@ -47,3 +48,33 @@ def test_price_alone_keeps_the_plain_line(ratio, money):
 
 def test_traded_player_does_not_name_a_team():
     assert "the team" in render.verdict_line(deal(0.98, 48, p=-15, t=15, team="Colts/Chiefs"))
+
+
+def at_price(k, p=0.0, t=0.0, spread=0.3):
+    """A deal at k times the fair middle, scored the way V.grade scores it."""
+    z = math.log(k) / min(spread, V.GRADE_MAX_SPREAD)
+    r = deal(k, 50 + 50 * math.tanh(z / 1.5), p, t)
+    r.fair_spread = spread
+    return r
+
+
+@pytest.mark.parametrize("p,t", [(0, 0), (15, -15), (-10, 20)])
+def test_close_call_agrees_with_regrading_at_the_new_price(p, t):
+    close = 0
+    for i in range(50, 200):
+        k0 = i / 100
+        r = at_price(k0, p, t)
+        near = {at_price(k0 * m, p, t).verdict for m in (1.0499, 1 / 1.0499)}
+        got = V.close_call(r)
+        assert (got is not None) == (near != {r.verdict})
+        if got:
+            close += 1
+            other, k = got
+            assert at_price(k0 * k * (1.0001 if k > 1 else 1 / 1.0001), p, t).verdict == other != r.verdict
+    assert 0 < close < 100
+
+
+def test_close_call_wording():
+    assert render.close_text(None, "we'd say") == ""
+    assert "About 4% more a year and we'd say risky." in render.close_text(("Risky", 1.04), "we'd say")
+    assert "Less than 1% less" in render.close_text(("FAIR", 0.995), "we'd have said")

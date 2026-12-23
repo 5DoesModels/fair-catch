@@ -66,7 +66,7 @@ def is_tender_amount(year, apy):
 
 
 METHOD_VERSION = "2026.12.6"  # bump when a change moves prices or grades; log it in render.CHANGES
-GRADED_FROM = 2017  # snap counts start in 2012, so 2017 is the first year whose comps (2014 on) have two full seasons of production
+GRADED_FROM = 2017  # stats start in 2012 and snap counts in 2013, so comps (2014 on) have at least one season with both
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
 RECENCY = 0.70  # a comp from one league year earlier counts 70%
@@ -959,6 +959,24 @@ def verdict(net):
 
 
 GRADE_MAX_SPREAD = 0.45
+CLOSE_CALL = 0.05  # a verdict that a price this much higher or lower would change is a close call
+
+
+def close_call(r):
+    """(the verdict next door, the price that would earn it as a multiple of
+    what he signed for) when a price within CLOSE_CALL would change the
+    verdict, else None. The deal's guarantee, early cash and exit stay as they are."""
+    spread = min(r.fair_spread, GRADE_MAX_SPREAD)
+    best = None
+    for i, (cut, above) in enumerate(VERDICTS[:-1]):
+        money = cut - 0.5 * (r.p_struct - r.t_struct)
+        if not 0 < money < 100:
+            continue  # no price gets there with these terms
+        k = math.exp(1.5 * math.atanh((money - 50) / 50) * spread) / r.money_ratio
+        other = VERDICTS[i + 1][1] if r.verdict == above else above if r.verdict == VERDICTS[i + 1][1] else None
+        if other and abs(math.log(k)) <= math.log(1 + CLOSE_CALL) and (best is None or abs(math.log(k)) < abs(math.log(best[1]))):
+            best = (other, k)
+    return best
 
 
 def grade(target, comps, fr):

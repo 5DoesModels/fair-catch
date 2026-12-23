@@ -26,6 +26,7 @@ FIRST_TEST = 2020   # the first year with three finished seasons to learn from
 SEASONS = 3
 PAID_OFF = 0.9      # gave back at least 90% of the price
 RIDGE = 8.0
+FLAT_YEARS = 3      # the length every season is priced at in the same-length check
 
 
 def _rates(t, pool, g):
@@ -40,9 +41,25 @@ def _rates(t, pool, g):
     return first, float(np.nanmean(out)) if not all(np.isnan(out)) else np.nan
 
 
-def _returns(t, pool, g, table, last):
-    """(production value, share of games) for each season of the deal so far."""
+def _blind_rates(t, pool, g):
+    """The same two going rates the way an unsigned player gets them: nobody
+    knows the contract length yet. Returns (their average, the higher one)."""
+    u = t.copy()
+    u["term"] = np.nan
+    out = []
+    for kind in ("rookie_ext" if pd.isna(t.prior_pct) else "re_sign", "free_agent"):
+        u["deal_type"] = kind
+        got = V.fair_for(u, pool, g, prior_only=True)
+        out.append(got[1]["apy_pct_mid"] if got else np.nan)
+    return (np.nan, np.nan) if all(np.isnan(out)) else (float(np.nanmean(out)), float(np.nanmax(out)))
+
+
+def _returns(t, pool, g, table, last, term=None):
+    """(production value, share of games) for each season of the deal so far.
+    term prices every season as a deal of that length instead of his own."""
     base = t.copy()
+    if term:
+        base["term"] = term
     base["prior_pct"], base["anchor_pct"], base["released_recent"] = np.nan, np.nan, False
     out = []
     length = int(t.years) if pd.notna(t.years) else 1
@@ -73,11 +90,14 @@ def _one(i):
     seasons = _returns(t, pool, g, table, last)
     if not seasons:
         return None
+    flat = _returns(t, pool, g, table, last, term=FLAT_YEARS)
+    blind, guess = _blind_rates(t, pool, g)
     before = table.get((t.gsis_id, int(t.year_signed) - 1))
     played = min(1.0, before[2] / before[3]) if before is not None else 0.0
     return {"player": t.player, "position": t.position, "year": int(t.year_signed), "age": float(t.age),
             "availability": float(t.availability), "first": bool(first), "played": played, "rate": rate, "price": float(t.apy_pct),
-            "games": float(np.mean([s[1] for s in seasons])), "gave": float(np.mean([a * b for a, b in seasons]))}
+            "games": float(np.mean([s[1] for s in seasons])), "gave": float(np.mean([a * b for a, b in seasons])),
+            "gave_flat": float(np.mean([a * b for a, b in flat])) if flat else np.nan, "blind": blind, "guess": guess}
 
 
 def past_deals(c, prod, last):
@@ -124,6 +144,35 @@ def test(d):
     return t
 
 
+def _score(key, paid):
+    """How often the verdicts were right when they took a side, how often
+    "won't pay off" would have been right on the same deals, and each verdict's record."""
+    side = key != "risky"
+    right = np.where(key == "bad", ~paid, paid)
+    return {"n": int(len(key)), "sided": int(side.sum()), "right": int(right[side].sum()), "always_no": int((~paid[side]).sum()),
+            "odds": {k: {"n": int((key == k).sum()), "paid_off": int(paid[key == k].sum())} for _, k, *_ in OV.VERDICTS}}
+
+
+def test_unsigned(d):
+    """The verdicts as an unsigned player gets them: no contract length, and our
+    own guess at the price. Scored on the price he really signed for."""
+    out = []
+    for y in range(FIRST_TEST, int(d.year.max()) + 1):
+        f = fit(d[d.year <= y - SEASONS])
+        for r in d[(d.year == y) & (d.blind >= MIN_PCT)].itertuples():
+            p = OV.chance(r.guess / r.blind, r.age, r.availability, r.first, r.played, f)
+            out.append((OV.verdict(p)[0], r.gave / r.price >= PAID_OFF))
+    return _score(np.array([k for k, _ in out]), np.array([p for _, p in out]))
+
+
+def test_same_length(t):
+    """The same verdicts, with every season priced as a deal of FLAT_YEARS.
+    Scaled so the typical player gives back as much as in the main test."""
+    t = t[t.gave_flat.notna()]
+    flat = t.gave_flat * t.gave.median() / t.gave_flat.median()
+    return _score(t.key.values, (flat / t.price >= PAID_OFF).values)
+
+
 def main(cache, last):
     c, prod, *_ = build.analyse(cache)
     save(past_deals(c, prod, last), last)
@@ -139,7 +188,8 @@ def save(d, last):
            "miss_ours": round(float((t.value - t.gave).abs().mean()), 3),
            "miss_going_rate": round(float((t.rate - t.gave).abs().mean()), 3),
            "odds": {k: {"n": int(len(g)), "paid_off": int((g.back >= PAID_OFF).sum()), "typical_back": round(float(g.back.median()), 2)}
-                    for k, g in ((v[1], t[t.key == v[1]]) for v in OV.VERDICTS)}}
+                    for k, g in ((v[1], t[t.key == v[1]]) for v in OV.VERDICTS)},
+           "unsigned": test_unsigned(d), "same_length": {"years": FLAT_YEARS, **test_same_length(t)}}
     with open(OV.PATH, "w") as f:
         json.dump(out, f, indent=1)
         f.write("\n")

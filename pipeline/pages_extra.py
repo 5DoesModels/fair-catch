@@ -14,7 +14,7 @@ import war as W
 import offseason as O
 import smart as SM
 import own_value as OV
-from render import (MODE_SWITCH, POS_NAME, POSITIONS, SMART, a_grade, a_pos, cap_note, chapter, chip, esc, layout, money, pct, slug, surname, verdict_chip, write)
+from render import (MODE_SWITCH, POS_NAME, POSITIONS, SMART, a_grade, a_pos, cap_note, chapter, chip, close_text, esc, layout, money, pct, slug, surname, verdict_chip, write)
 
 Z_FAIR = 0.497   # money score 34-66: FAIR
 Z_FRIENDLY = 1.30  # money score 15-85: TEAM-/PLAYER-FRIENDLY
@@ -342,10 +342,10 @@ def verdict_box(x, meta):
            "worth": f"Both sides. {esc(last)} gets paid for what he does, and the team gets what it pays for.",
            "risky": f"{esc(last)}, more than the team.",
            "bad": f"{esc(last)}. The team is likely to regret it."}[k]
-    p, n = OV.odds(k)
+    p, n = OV.odds(k, OV.FIT["unsigned"])
     risk = (f"We'd have called {n} past deals a bad deal, and {(1 - p) * 100:.0f}% of them didn't pay off." if k == "bad" else
             f"We'd have called {n} past deals {'a good deal' if k == 'good' else o['label'].lower()}, and {p * 100:.0f}% of them paid off.")
-    risk += ' <a href="/free-agents/#hit-rate">Our hit rate</a>.'
+    risk += (" That's a small sample." if n < 30 else "") + ' <a href="/free-agents/#hit-rate">How often our verdicts are right</a>.'
     for note in (NOTES.get(x["gsis"]) or {}).get("risks", []):
         risk += f' {esc(note["text"])} (<a href="{esc(note["source"])}" rel="noopener">{esc(note["source_name"])}</a>)'
     if lk:
@@ -362,6 +362,7 @@ def verdict_box(x, meta):
     return f"""<section class="panel reveal verdict-box" id="verdict">
 <p class="kicker">Our verdict</p>
 <h2>{verdict_chip(o)} at {"the market's guess of" if lk else "the going rate of"} {ask} a year</h2>
+{close_text(o["close"], "we'd say")}
 <div class="sum-prices"><div class="sum-price"><h3>What we'd pay</h3><p class="sum-mid"><span class="money">{val}</span> a year</p></div></div>
 <dl class="verdict-qa">
 <div><dt>Is he worth {ask}?</dt><dd>{worth}</dd></div>

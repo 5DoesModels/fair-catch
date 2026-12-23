@@ -39,6 +39,10 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
+    ("2026-12-23", V.METHOD_VERSION, "Correction",
+     f"We used to quote one hit rate for our free agent verdicts, {OV.hit_rate()[0] * 100:.0f}%. It was measured with the price and length each player really signed for, which nobody knows before he signs. "
+     f"Judged without them, the verdicts were right {OV.unsigned()[0] * 100:.0f}% of the time, so that's the number free agent pages use now. Each number sits beside the score for always saying \"won't pay off\", and we explain what it can't settle. "
+     "Verdicts that a small price change would flip are now marked as close calls. No prices, grades or verdicts changed."),
     ("2026-12-22", V.METHOD_VERSION, "Correction",
      "Some grades depended on which computer built the site. When a player signed two contracts in one year at different positions, nothing said which position his season should be ranked at, "
      "so the computer's processor settled it. Now it's the position his team's roster listed him at that season, or the bigger deal's when the roster can't settle it. "
@@ -62,7 +66,7 @@ CHANGES = [
      "Newest deals are now ordered by signing dates checked against news reports."),
     ("2026-12-17", "2026.12.3", "Method",
      "Grading now goes back to deals signed in 2017, up from 2022: about 1,900 more veteran contracts. "
-     "2017 is as far back as the data allows: comparable deals reach back three more league years, and each of those needs two seasons of snap counts, which start in 2012."),
+     "2017 is as far back as the data allows: comparable deals reach back three more league years, and each of those needs earlier seasons to judge the player by. Our stats start in 2012 and our snap counts in 2013."),
     ("2026-12-17", "2026.12.3", "Correction",
      "Traded players' deals are shown under the team that signed them. Over The Cap lists a traded player's deal again under his new team, "
      "and that second listing had been read as its own deal (D.K. Metcalf's 2022 Seahawks deal showed as a Steelers deal, Dexter Lawrence's 2023 Giants deal as a Bengals deal, "
@@ -357,6 +361,26 @@ def sitemap(out):
 
 
 # ------------------------------------------------------------------ pieces
+def close_line(r):
+    """Under the headline of a close call: the price that would change the verdict."""
+    return close_text(V.close_call(r), "we'd have said")
+
+
+def close_text(got, said):
+    """got: (the other verdict, its price as a multiple of this one) or None."""
+    if not got:
+        return ""
+    other, k = got
+    gap = abs(k - 1) * 100
+    size = "Less than 1%" if gap < 1 else f"About {gap:.0f}%"
+    return f'<p class="close-line"><strong>Close call.</strong> {size} {"less" if k < 1 else "more"} a year and {said} {esc(other.lower())}.</p>'
+
+
+def close_tag(r):
+    """The label beside a verdict in a list."""
+    return ' <span class="close-tag">Close call</span>' if V.close_call(r) else ""
+
+
 def stamps(r, size=""):
     good = " " + VCLASS.get(r.verdict, "")
     return f"""<div class="stamps">
@@ -520,7 +544,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     head = f"""<p class="kicker"><a href="/positions/{slug(r.position)}/">{esc(POS_NAME.get(r.position, r.position))}</a> &middot; {esc(type_label)} &middot; signed {r.year_signed}{f' &middot; {his_link}' if his_link else ''}</p>
 <section class="tsv reveal">
 <div class="deal-head">
-  <div><h1>{esc(r.player)}</h1><p class="lede">{team_link(r.team)}. {esc(verdict_line(r))}</p></div>
+  <div><h1>{esc(r.player)}</h1><p class="lede">{team_link(r.team)}. {esc(verdict_line(r))}</p>{close_line(r)}</div>
   {stamps(r)}
 </div>
 <div class="tug" role="img" aria-label="Who won the deal: {side}. Verdict {esc(r.verdict.lower())}.">
@@ -759,7 +783,7 @@ def board_rows(g, url_of):
     out = []
     for r in g.itertuples():
         out.append(f"""<tr data-year="{r.year_signed}" data-verdict="{esc(r.verdict)}">
-<td data-v="{esc(r.player)}"><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><span class="ph-row">{esc(r.team)}, {r.year_signed}</span><span class="ph-row">{chip(r.verdict)}</span></td>
+<td data-v="{esc(r.player)}"><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><span class="ph-row">{esc(r.team)}, {r.year_signed}</span><span class="ph-row">{chip(r.verdict)}{close_tag(r)}</span></td>
 <td>{esc(r.team)}</td><td class="num">{r.year_signed}</td><td>{esc(V.TYPE_LABEL.get(r.deal_type, ''))}</td>
 <td class="num">{r.age:.1f}</td><td class="num">{int(r.years) if pd.notna(r.years) else ''}</td>
 <td class="num" data-v="{r.apy:.4f}">{money(r.apy)}<span class="ph-row">{vs_fair(r)} vs fair</span></td><td class="num" data-v="{r.apy_pct:.4f}">{pct(r.apy_pct)}</td>
@@ -768,7 +792,7 @@ def board_rows(g, url_of):
 <td class="num" data-v="{_wv(r.gsis_id, r.year_signed - 1):.3f}">{W.fmt(W.get(r.gsis_id, r.year_signed - 1))}</td>
 <td data-v="{r.player_score:.2f}"><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span></td>
 <td data-v="{r.team_score:.2f}"><span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span></td>
-<td data-v="{r.player_score - r.team_score:.2f}">{chip(r.verdict)}</td>
+<td data-v="{r.player_score - r.team_score:.2f}">{chip(r.verdict)}{close_tag(r)}</td>
 <td data-v="{(SMART.get(r.deal_id) or {}).get('smart_pts', 0)}">{SM.chip(SMART.get(r.deal_id))}</td></tr>""")
     return "".join(out)
 
@@ -908,11 +932,11 @@ def home_calls(fa, ny):
         f'<span class="call-pay money"><b>{money(x["own"]["value"])}</b></span><span class="call-market money">{money(x["own"]["market"])}</span>'
         f'<span class="call-chip">{verdict_chip(x["own"])}</span></a>'
         for x in sorted(picks, key=lambda x: -x["own"]["market"]))
-    right, _ = OV.hit_rate()
+    right, no, n = OV.unsigned()
     return f"""<section class="home-calls"><div class="sec-head"><h2>Our calls on {ny} free agents</h2><a href="/free-agents/">All {len(fa)} &rarr;</a></div>
 <div class="call-row call-head" aria-hidden="true"><span class="call-who">A year</span><span class="call-pay">We'd pay</span><span class="call-market">Market's guess</span><span class="call-chip">Our call</span></div>
 {rows}
-<p class="small">Tested on {OV.FIT['tested']:,} past deals: when we took a side, we were right {right * 100:.0f}% of the time. <a href="/guide/#our-verdict">How our calls work</a>.</p></section>"""
+<p class="small">Judged this way, before a player signs, we were right on {right * 100:.0f}% of the {n:,} past deals where we took a side. Always saying "won't pay off" would have scored {no * 100:.0f}%. <a href="/guide/#hit-rate">What that means</a>.</p></section>"""
 
 
 def home(graded, url_of, summary=None, next_year=None, fa=None):
@@ -1062,7 +1086,7 @@ def home_kpis(graded, summary):
                   (round(pr["baseline_median_abs_err"] * 100), "pct", f"{pr['baseline_median_abs_err'] * 100:.0f}%",
                    "typical miss using the position average")]
     k = VZ.kpis(items)
-    more = ('<p class="small">Typical miss: half of the deals signed within this much of Fair Catch\'s fair middle (as a share of the cap), and half missed by more. '
+    more = ('<p class="small">Typical miss: half of the deals signed within this much of Fair Catch\'s fair middle (as a share of the cap), and half missed by more. It measures how well we predict what teams pay, not whether they paid the right price. '
             'The test reprices each deal using only contracts from earlier league years; the settings were picked on 2019 to 2022 deals, so 2023 on is a clean test. '
             '<a href="/track-record/#definitions">How it\'s measured</a> and every call against what happened next.</p>') if summary else ""
     return k + more
@@ -1094,11 +1118,22 @@ def _definitions(pr):
 <dl class="glossary">
 <dt>The sample</dt><dd>{pr['n']:,} veteran deals signed from 2019 on that Fair Catch would grade (no rookie-scale deals, tags, tenders or near-minimum deals). Each is priced using only contracts from earlier league years. The grades on contract pages cover a smaller set, deals signed from {V.GRADED_FROM} on, and can use comps from the same league year.</dd>
 <dt>Miss</dt><dd>How far what he signed for (APY as a share of that year's cap) landed from Fair Catch's fair middle, measured as a ratio so that signing for double and for half count as the same size of miss. Example: a fair middle of 5% of the cap and a deal at 6% is a 20% miss; a deal at 4.17% is also a 20% miss.</dd>
-<dt>Typical miss</dt><dd>The median miss: half of the deals landed closer than this, half further away.</dd>
+<dt>Typical miss</dt><dd>The median miss: half of the deals landed closer than this, half further away. A small miss means we predicted the market well. It doesn't prove the contract was fair, because the whole market can pay a position too much or too little.</dd>
 <dt>Called within 20%</dt><dd>The share of deals that signed between the fair middle divided by 1.2 and the fair middle times 1.2.</dd>
 <dt>Position average</dt><dd>The simple alternative Fair Catch is tested against: the median deal at his position over the four previous league years, as a share of the cap. Same sample, same measures.</dd>
 <dt>Earned</dt><dd>What he was paid under the deal as a share of its listed total, from Over The Cap. It can top 100% when incentives paid out, or when the listed total counts only an extension's new money while the pay counts every year he played under it.</dd>
 </dl></details>"""
+
+
+def _price_test(pr, bt):
+    """What the typical miss means in dollars, and what it doesn't prove."""
+    m = pr["median_abs_err"]
+    open_ = np.log(bt.apy_pct / bt.fair_mid_open).abs().dropna() if "fair_mid_open" in bt else []
+    fa = (f" For free agents it's much wider: {np.expm1(open_.median()) * 100:.0f}% on {len(open_):,} signings when we price them before the contract length is known."
+          if len(open_) else "")
+    return f"""<section class="panel" id="price-test"><h2>How far off our prices are</h2>
+<p>Our typical miss is <strong>{m * 100:.0f}%</strong> across {pr['n']:,} deals. If we say <span class="money">$10M</span> a year, about half of players sign between <span class="money">{money(10 / (1 + m))}</span> and <span class="money">{money(10 * (1 + m))}</span>, and half land outside that.{fa}</p>
+<p><strong>What this doesn't show.</strong> It measures how well we predict what teams pay. It doesn't prove a contract was fair, because the whole market can pay a position too much or too little. Whether past deals paid off is a separate test: <a href="/guide/#hit-rate">how often our verdicts are right</a>.</p></section>"""
 
 
 def holdout_section():
@@ -1169,6 +1204,7 @@ def track_record_page(bt, summary, url_of):
 <h1>Does the formula work?</h1>
 <p class="lede">The fairest test: price every deal using only the contracts signed in earlier league years, as if Fair Catch had been around the day he signed. Then compare that call with what he actually got, and with what happened next.</p>
 {kp}
+{_price_test(pr, bt)}
 {_definitions(pr)}
 {_honest_line(pr)}
 {holdout_section()}
@@ -1382,6 +1418,7 @@ def methods_page(meta, growth):
 <li><strong>Team:</strong> a smaller guarantee (50%) and an earlier cheap way out (50%), meaning the season after the full guarantee has been paid out.</li>
 </ul>
 <p>Player grade = money score + player structure. Team grade = (100 &minus; money score) + team structure. Letters: {letters}.</p>
+<p id="close-calls">A verdict is marked a <strong>close call</strong> when a price up to {V.CLOSE_CALL * 100:.0f}% higher or lower, with the same guarantee and terms, would have changed it. Our <a href="/track-record/#price-test">typical miss</a> is several times bigger than that, so read a close call as sitting between two verdicts. A verdict without the label can still be wrong.</p>
 <p>The verdict comes from the gap between the two grades: OVERPAID, PLAYER-FRIENDLY, FAIR, TEAM-FRIENDLY or BARGAIN. Without structure, the cut points sit at 0.5 and 1.3 spreads above or below the middle of the fair range.</p>
 
 <h2>8. Testing it</h2>
@@ -1660,18 +1697,33 @@ def verdict_table(rows, meta):
 
 
 def hit_rates():
-    """How often each verdict was right on past deals, as a small table."""
-    right, n = OV.hit_rate()
-    says = {"good": "paid off", "worth": "paid off", "risky": "paid off: close to a coin flip", "bad": "didn't pay off"}
-    rows = ""
-    for _, k, label, cls in OV.VERDICTS:
-        p, m = OV.odds(k)
-        rows += (f"<tr><td><span class='chip {cls}'>{label}</span></td><td><strong>{(1 - p if k == 'bad' else p) * 100:.0f}%</strong> {says[k]}</td>"
-                 f"<td class='num'>{m}</td></tr>")
-    return f"""<h3 id="hit-rate">Our hit rate: right {right * 100:.0f}% of the time</h3>
-<p>We ran our verdicts on {OV.FIT['tested']:,} deals signed from {OV.FIT['test_years'][0]} to {OV.FIT['test_years'][1]}, using only what was known when each was signed. Then we checked how they turned out.</p>
-<div class="table-wrap"><table><thead><tr><th>We'd have said</th><th>What happened</th><th class="num">Deals</th></tr></thead><tbody>{rows}</tbody></table></div>
-<p class="small">The {right * 100:.0f}% covers the {n:,} deals where we'd have taken a side, so it leaves out Risky. These are past deals, not a promise. <a href="/methods/#own-value">How we test it</a>.</p>"""
+    """What our verdicts' hit rates measure, and each verdict's record before
+    he signs and once the price and length are known."""
+    F, U, L = OV.FIT, OV.FIT["unsigned"], OV.FIT["same_length"]
+    known, n = OV.hit_rate()
+    early, early_no, m = OV.unsigned()
+    p100 = lambda x: f"{x * 100:.0f}%"
+
+    def cell(k, test):
+        p, d = OV.odds(k, test)
+        return (f"<td><strong>{p100(1 - p if k == 'bad' else p)}</strong>"
+                f"<br><span class='small'>{d} deals</span></td>")
+    rows = "".join(f"<tr><td><span class='chip {cls}'>{label}</span><br><span class='small'>{'didn&rsquo;t pay off' if k == 'bad' else 'paid off'}</span></td>{cell(k, U)}{cell(k, F)}</tr>" for _, k, label, cls in OV.VERDICTS)
+    return f"""<h3 id="hit-rate">How often our verdicts are right</h3>
+<p><strong>Before a player signs: {p100(early)}.</strong> This is the number to use for free agents. We judged past deals the way we judge an unsigned player, with our own guess at the price and no contract length, and took a side on {m:,} of {U['n']:,}. Saying "won't pay off" every time would have been right {p100(early_no)} of the time.</p>
+<p><strong>Once the price and length are known: {p100(known)}.</strong> Same verdicts, given what each player really signed for, on {n:,} deals. Saying "won't pay off" every time would have scored {p100(OV.always_no())}.</p>
+<div class="table-wrap"><table><thead><tr><th>We'd have said</th><th>Unsigned</th><th>Price known</th></tr></thead><tbody>{rows}</tbody></table></div>
+<p class="small">Risky means close to a coin flip, so it isn't counted as taking a side.</p>
+<p><strong>Read these as a rough guide.</strong> The edge over always saying "won't pay off" depends on how we value a season. Scored another reasonable way, it disappears.</p>
+<details><summary>What the {p100(known)} measures, and what it doesn't</summary>
+<ul>
+<li><strong>The sample:</strong> {F['tested']:,} veteran deals signed from {F['test_years'][0]} to {F['test_years'][1]}, for players priced at {F['min_pct']:.0f}% of the cap or more. We took a side on {n:,} and called the other {F['tested'] - n:,} Risky.</li>
+<li><strong>Paid off:</strong> over up to three seasons, the player gave back at least 90% of his price, counting how well he played and how many games he played.</li>
+<li><strong>Right:</strong> a Good deal or Worth it that paid off, or a Bad deal that didn't.</li>
+<li><strong>What it can't settle:</strong> how much a season was worth. We price each season at what players on deals of the same length get, which gives more credit to players on long deals. Price every season as a {L['years']}-year deal instead and the same verdicts are right {p100(L['right'] / L['sided'])} of the time, against {p100(L['always_no'] / L['sided'])} for always saying "won't pay off".</li>
+<li><strong>What it doesn't claim:</strong> that a price was fair, or that the next class will turn out the same way.</li>
+</ul>
+<p class="small"><a href="/methods/#own-value">The full method</a>. How close our prices come is a separate test: <a href="/track-record/#price-test">the typical miss</a>.</p></details>"""
 
 
 def fa_page(rows, meta):
