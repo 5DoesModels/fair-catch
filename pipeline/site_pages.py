@@ -8,6 +8,7 @@ and the search box.
 import html
 import re
 
+import own_value as OV
 import valuation as V
 
 POLICY_DATE = "December 17, 2026"  # change when Terms, Privacy or Accessibility change
@@ -198,6 +199,10 @@ def faq_page(layout):
          "Because every contract has two sides. A price that's great for the team is usually a poor one for the player, and the other way around. Seeing both shows who won the negotiation."),
         ("What does \"fair\" mean here?",
          'It means the price sits inside the range that comparable deals support: same position, similar age and production, the same kind of deal, signed in the last four league years. See the <a href="/glossary/#fair-range">fair range</a> and <a href="/glossary/#comps">comps</a>.'),
+        ("Do you make your own calls on free agents?",
+         'Yes. For players priced high enough to test, we name what we\'d pay a year, then call the market\'s guess a Good deal, Worth it, Risky or a Bad deal. Our price and the market\'s are always shown separately, and the market\'s never sets ours. See the <a href="/free-agents/">free agent list</a>.'),
+        ("How often are those calls right?",
+         f'{OV.hit_rate()[0] * 100:.0f}% of the time when we took a side, on {OV.hit_rate()[1]:,} past deals judged with only what was known at signing. Risky is left out, because it means close to a coin flip. <a href="/guide/#our-verdict">The hit rate for each verdict</a>.'),
         ("Which contracts are graded?",
          f'Veteran deals signed since {V.GRADED_FROM}: rookie extensions, free agent signings and re-signings. Rookie-scale deals, franchise and transition tags, restricted free agent tenders and deals near the veteran minimum aren\'t graded, because there\'s nothing negotiated to grade. <a href="/methods/">Full rules</a>.'),
         ("Do grades change after a player signs?",

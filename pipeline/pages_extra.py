@@ -434,7 +434,9 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
     body = (head + lead + foot + "".join(chapter(*c) for c in chapters) + links
             + '<script src="/static/deal.js" defer></script>')
     return layout(f"{x['player']}: {meta['next_year']} free agent", body, active="/free-agents/",
-                  description=f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team.")
+                  description=(f"We'd pay {x['player']} {money(x['own']['value'])} a year. {'The market\'s guess' if x.get('likely') else 'The going rate'} is {money(x['own']['market'])}. Our verdict: {x['own']['label']}." if x.get("own")
+                               else f"What a fair deal looks like for {x['player']} in {meta['next_year']}, for the player and for the team."),
+                  share=f"{x['player']}, {meta['next_year']} free agent" + (f": {x['own']['label']}" if x.get("own") else ""))
 
 
 def similar_section(x, meta, deals, url_of):
