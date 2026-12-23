@@ -1,0 +1,15 @@
+{
+ "made": "2026-12-23",
+ "method_version": "2026.12.6",
+ "commit": "740fec94d614545526bd32b5f9c4ab0ace21bd12",
+ "correction_locked": "2026-12-23",
+ "contracts_sha256": "9d812b345e2bc1ca803f8a193d3b0b545c67b901f4f8f24b670de2139379c065",
+ "players_priced": 2652,
+ "players_saved": 2652,
+ "files": {
+  "prices.csv.gz": "3c0a13a01fdf6f558a1fd7edae22107f7e628fe2b9646bd72a099af5595b2102",
+  "players.csv.gz": "aa10cd6b9c9969d672796603fc3b5378a31ed908d5dfd7adf1db984a4101ec11",
+  "comps.csv.gz": "4be63a94b7e4be9811ba4e86f16d02b226616f31db82945d2e764a02477a229c",
+  "growth.json": "2699c7d4dd245fbd153df26862defdb61465a1c5abf00ebe1824ef6bf4b88345"
+ }
+}
