@@ -26,6 +26,9 @@ UPDATES = [
      "/builder/"),
     ("Dec 17", "redesign", "Tabs, rebuilt", "One bar that stays under the header. Tap anywhere on a tab.", None),
     ("Dec 17", "redesign", "A new homepage", "Tabs on the left for what's new, where to start and the numbers; newest deals on the right; more below.", None),
+    ("Dec 22", "fix", "Grades that never depend on the computer",
+     "A few players signed twice in one year at different positions, and some grades could change with the computer that built the site. "
+     "Now the team's roster settles his position, and the same data always gives the same grades.", "/changes/"),
     ("Dec 22", "fix", "Contract pages on phones", "The summary at the top of each contract reads normally again instead of running under the grades.", None),
     ("Dec 17", "fix", "Newest deals follow trades", "A player who has moved shows both teams, and old deals no longer show up as new.", None),
     ("Dec 17", "fix", "Future free agent prices", "Veterans in the 2028 and later classes now count their current contract.", "/changes/"),
