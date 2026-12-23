@@ -82,34 +82,29 @@
     fetch("/data/search.json").then(function (r) { return r.json(); }).then(function (d) { data = d; run(); })
       .catch(function () { loading = false; });
   }
-  function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/-/g, " ").replace(/[^a-z0-9 ]/g, "").replace(/ +/g, " "); }
   function recent() { try { return JSON.parse(store("fc-recent")) || []; } catch (e) { return []; } }
   function kind(h) { var k = h[1] || ""; return k === "Glossary" ? "Terms" : k === "Team" ? "Teams" : k.indexOf("\u00b7") === -1 ? "Pages" : "Players"; }
   function run() {
-    var raw = q.value.trim(), nq = norm(raw);
+    var typed = FC.norm(q.value).length >= 2;
     list.textContent = "";
-    if (nq.length < 2) {
+    if (!typed) {
       hits = recent();
       if (!hits.length) { li("pal-grp", "Type a player, team or term. Try " + (data ? "\"Mahomes\" or \"dead money\"" : "a last name") + "."); return; }
       li("pal-grp", "Recent");
     } else if (!data) { li("pal-grp", "Loading…"); return; }
     else {
-      var a = [], b = [], c = [];
-      for (var i = 0; i < data.length && a.length + b.length < 40; i++) {
-        var n = norm(data[i][0]);
-        if (n.indexOf(nq) === 0) a.push(data[i]);
-        else if (n.indexOf(" " + nq) !== -1 || n.replace(/ /g, "").indexOf(nq.replace(/ /g, "")) === 0) b.push(data[i]);
-        else if (nq.length >= 3 && n.indexOf(nq) !== -1) c.push(data[i]);
-      }
-      hits = a.concat(b, c).slice(0, 14);
-      var order = { Players: 0, Teams: 1, Pages: 2, Terms: 3 };
-      hits.sort(function (x, y) { return order[kind(x)] - order[kind(y)]; });
+      hits = FC.find(data, q.value, 14);
       if (!hits.length) { li("pal-grp", "No match. Try a last name or a team."); return; }
+      if (hits.close) li("pal-note", "No exact match. These are close spellings.");
+      // the group holding the best match goes first
+      var order = { Players: 0, Teams: 1, Pages: 2, Terms: 3 }, lead = {};
+      hits.forEach(function (h) { var g = kind(h); lead[g] = Math.min(h.score, g in lead ? lead[g] : 99); });
+      hits.sort(function (x, y) { var a = kind(x), b = kind(y); return lead[a] - lead[b] || order[a] - order[b] || x.score - y.score || x.at - y.at; });
     }
     sel = 0;
     var grp = "";
     hits.forEach(function (h, k) {
-      if (nq.length >= 2 && kind(h) !== grp) { grp = kind(h); li("pal-grp", grp); }
+      if (typed && kind(h) !== grp) { grp = kind(h); li("pal-grp", grp); }
       var el = document.createElement("li"), name = document.createElement("span"), sm = document.createElement("small");
       el.setAttribute("role", "option"); el.id = "pal-o" + k; el.dataset.k = k;
       el.style.setProperty("--i", Math.min(k, 10));

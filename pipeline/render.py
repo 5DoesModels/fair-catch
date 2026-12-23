@@ -100,6 +100,12 @@ POS_NAME = dict(POSITIONS)
 POS_PERSON = {"IDL": "interior defensive lineman"}
 
 
+def pos_plural(pos):
+    """'Quarterbacks', 'Safeties', 'Interior defensive linemen'."""
+    noun = POS_PERSON.get(pos, POS_NAME.get(pos, pos)).capitalize()
+    return noun[:-3] + "men" if noun.endswith("man") else noun[:-1] + "ies" if noun.endswith("ty") else noun + "s"
+
+
 def a_pos(pos):
     """'a quarterback', 'an edge rusher', 'an interior defensive lineman'."""
     noun = POS_PERSON.get(pos, POS_NAME.get(pos, pos).lower())
@@ -270,6 +276,7 @@ def layout(title, body, active="", description="", share=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;600;700&family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/style.css">
+<script src="/static/find.js" defer></script>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -470,7 +477,16 @@ def share_card(r, rec, deals, diff, yrs, type_label):
             'Save deal photo</button>')
 
 
+def team_link(name):
+    """The team's name, linked to its page when it has one."""
+    import teams as TM
+    return f'<a href="/teams/{slug(name)}/">{esc(name)}</a>' if name in TM.CITY else esc(name)
+
+
 def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None):
+    import players as PL
+    his_page, his_deals = PL.PAGE_OF.get(r.deal_id, ("", 0))
+    his_link = (f'<a href="{his_page}">{f"All {his_deals} of his contracts" if his_deals > 1 else "His player page"}</a>' if his_page else "")
     cap = r.cap
     fair = rec["fair"]
     lo, mid, hi = fair["apy_pct_lo"], fair["apy_pct_mid"], fair["apy_pct_hi"]
@@ -483,10 +499,10 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     net = float(r.net) if pd.notna(r.net) else 50.0
     knot = min(97, max(3, 100 - net))
     side = ("the player's side" if net >= 66 else "the team's side" if net <= 34 else "neither side by much")
-    head = f"""<p class="kicker">{esc(POS_NAME.get(r.position, r.position))} &middot; {esc(type_label)} &middot; signed {r.year_signed}</p>
+    head = f"""<p class="kicker"><a href="/positions/{slug(r.position)}/">{esc(POS_NAME.get(r.position, r.position))}</a> &middot; {esc(type_label)} &middot; signed {r.year_signed}{f' &middot; {his_link}' if his_link else ''}</p>
 <section class="tsv reveal">
 <div class="deal-head">
-  <div><h1>{esc(r.player)}</h1><p class="lede">{esc(r.team)}. {esc(verdict_line(r))}</p></div>
+  <div><h1>{esc(r.player)}</h1><p class="lede">{team_link(r.team)}. {esc(verdict_line(r))}</p></div>
   {stamps(r)}
 </div>
 <div class="tug" role="img" aria-label="Who won the deal: {side}. Verdict {esc(r.verdict.lower())}.">
@@ -1208,7 +1224,7 @@ def builder_page(meta):
 <p class="small">More tools: <a href="/tools/">rookie scale, tag or long-term, restructure and incentive calculators</a>.</p>
 <p class="small" id="b-help">Role leans the comps toward players in the same kind of role (starters are compared mostly with starters). Contract length leans them toward deals of the same length: a one-year deal pays less per year than a long one. Team direction doesn't change what's fair; it changes the smart deal: a contender should keep it short, a rebuilding team should only go long for a young player. Production percentile: 30 is a fringe starter, 60 a solid starter, 80 a Pro Bowl-level season, 95+ one of the very best at the position. Picking a player fills it in from his last two seasons.</p>
 </div>
-<div id="b-result" aria-live="polite"></div>
+<div id="b-result"></div>
 <p class="small">Caps from {ny} on aren't set yet. {ny} uses {cap_note(meta)}; later years grow {100 * rate:.1f}% a year, the cap's average since {min(V.CAP)}. Type your own if you have a better projection. The price is a share of the cap set by today's market, so a later signing year changes the dollars, not the share. Player production uses seasons through {meta['last_season']}{', which is still in progress' if meta['in_progress'] else ''}.</p>
 <p class="opinion">A fair range is opinion and analysis, not a prediction.</p>
 <script src="/static/builder.js" defer></script>"""
@@ -1824,6 +1840,8 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     table = V.season_table(prod)
     last_season = int(prod.season.max())
     all_pro = {(g, s): int(a) for g, s, a in prod[["gsis_id", "season", "all_pro"]].itertuples(index=False) if a}
+    import players as PL  # one search entry and one page per player (pipeline/players.py)
+    roster = PL.plan(c, url_of, contracts)  # who gets a page and where, so contract pages can link to it
     for r in graded.itertuples():
         write(out, url_of[r.deal_id].strip("/") + "/index.html",
               deal_page(r, res[r.deal_id], deals, prod_lookup, url_of, table, last_season, all_pro))
@@ -1943,7 +1961,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     write(out, "changes/index.html", changes_page())
     write(out, "data/graded-deals.csv", graded_csv(graded, url_of))
     write(out, "cba/index.html", TL.cba_page())
-    write(out, "compare/index.html", TL.compare_page())
+    write(out, "compare/index.html", TL.compare_page(graded, url_of))
     write(out, "agents/index.html", TL.agents_page(graded, url_of, meta))
     search.append(["Agent tools", "Tool", "/agents/"])
     write(out, "data/deals.json", TL.deals_json(graded, url_of))
@@ -1963,16 +1981,19 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     search += [["Glossary", "Learn", "/glossary/"], ["About", "Page", "/about/"], ["Contact", "Page", "/contact/"],
                ["FAQ", "Learn", "/faq/"], ["How it works", "Learn", "/methods/"], ["Track record", "Learn", "/track-record/"],
                ["Build a deal", "Tool", "/builder/"], ["Free agents", "Page", "/free-agents/"], ["Teams", "Page", "/teams/"],
+               ["Every position", "Page", "/positions/"], ["Future free agents", "Page", "/free-agents/future/"],
                ["What's changed", "Page", "/changes/"]]
+    search += [[pos_plural(p), "Every graded deal", f"/positions/{slug(p)}/"] for p, _ in POSITIONS if (graded.position == p).any()]
     search += SP.search_entries()
     search.append(["Start here", "Guide and glossary", "/guide/"])
     bd = builder_data(c, prod, players, growth, next_year, contracts)
     sc_by = {x["gsis"]: x.get("scarce", 1.0) for x in (fa if contracts is not None else [])}
     bd_gsis = bd.pop("players_gsis")
+    bd["example"] = next((x["player"] for x in sorted((x for x in (fa if contracts is not None else []) if x.get("own")),
+                                                      key=lambda x: -x["own"]["market"])), None)
     bd["players"] = [p + [round(sc_by.get(g, 1.0), 4)] for p, g in zip(bd.pop("players_public"), bd_gsis)]
-    import players as PL  # one search entry and one page per player (pipeline/players.py)
     search = PL.build(out, search, c, url_of, fa if contracts is not None else [],
-                      lambda x: f"/free-agents/{x['slug']}/", contracts)
+                      lambda x: f"/free-agents/{x['slug']}/", roster)
     if contracts is not None:
         # team pages last, so they can link each upcoming free agent to his player page
         for t in T["teams"]:
