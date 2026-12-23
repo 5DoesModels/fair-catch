@@ -6,13 +6,17 @@ better on past deals, but not by enough to rule out luck, so it changes nothing 
 site. It gets one test on deals signed in the 2027 league year.
 
 data/candidates/cheap-deals-2027.json holds the locked numbers and the pass rule.
-Never edit or refit it. To score it, on or after its score_after date:
-  1. Check out the commit that added it, so prices come from the same formula.
+Never edit or refit it. pipeline/forecast.py saves both prices for each player before his
+deal is listed, and those saved prices decide the test. Prices worked out afterwards are
+printed beside them as a check. To score it, on or after its score_after date:
+  1. Check out a commit with its method_version, so prices come from the same formula.
   2. Add only the official 2027 cap, minimum salary and tender amounts to valuation.py,
      and 2027 to PRICE_TEST_YEARS in backtest.py.
   3. python pipeline/build.py --fetch --cache cache --out site/public
-  4. python pipeline/candidate.py
+  4. python pipeline/candidate.py PRIVATE_FOLDER   (where forecast.py saved its files)
 """
+import glob
+import hashlib
 import json
 import os
 import sys
@@ -25,6 +29,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import valuation as V  # noqa: E402
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "data", "candidates", "cheap-deals-2027.json")
+RECEIPTS = os.path.join(os.path.dirname(__file__), "..", "data", "forecasts")
 
 
 def band(mid, edges):
@@ -60,15 +65,46 @@ def score(d, f):
             "low": float(lo), "high": float(hi), "passes": bool(change <= -r["min_gain"] and hi < 0)}
 
 
+def saved(folder, year):
+    """Every saved forecast, oldest first, after checking each file against its receipt."""
+    rows = []
+    for path in sorted(glob.glob(os.path.join(RECEIPTS, str(year), "*.json"))):
+        with open(path) as f:
+            receipt = json.load(f)
+        for name, want in receipt["files"].items():
+            file = os.path.join(folder, str(year), receipt["made"], name)
+            with open(file, "rb") as f:
+                if hashlib.sha256(f.read()).hexdigest() != want:
+                    sys.exit(f"{file} has changed since it was saved.")
+        rows.append(pd.read_csv(os.path.join(folder, str(year), receipt["made"], "prices.csv.gz")).assign(made=receipt["made"]))
+    return pd.concat(rows, ignore_index=True) if rows else None
+
+
+def beforehand(d, prices):
+    """Each deal with the newest price saved for its kind and length in place of the later one."""
+    last = prices.drop_duplicates(["gsis_id", "kind", "term"], keep="last").rename(columns={"kind": "deal_type"})
+    d = d.drop(columns="fair_mid").merge(last, on=["gsis_id", "deal_type", "term"])
+    return d.rename(columns={"price": "fair_mid"})
+
+
 if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Say where the saved forecasts are: python pipeline/candidate.py PRIVATE_FOLDER")
     f = json.load(open(PATH))
     if V.METHOD_VERSION != f["method_version"]:
         sys.exit(f"Prices now come from method {V.METHOD_VERSION}, not {f['method_version']}. See the steps at the top of this file.")
     if date.today().isoformat() < f["score_after"]:
         sys.exit(f"Too early: the one test is on or after {f['score_after']}.")
-    ids = pd.read_parquet("deals.parquet", columns=["deal_id", "gsis_id"])
+    ids = pd.read_parquet("deals.parquet", columns=["deal_id", "gsis_id", "term"])
     d = pd.read_parquet("backtest.parquet").merge(ids, on="deal_id", how="left")
     d = d[d.year_signed == f["test_year"]]
     if d.empty:
         sys.exit(f"No {f['test_year']} deals in backtest.parquet. See the steps at the top of this file.")
+    prices = saved(sys.argv[1], f["test_year"])
+    if prices is None:
+        sys.exit("No forecasts were saved before these deals.")
+    before = beforehand(d, prices)
+    print(f"Decides the test: prices saved beforehand, for {len(before)} of {len(d)} deals")
+    print(json.dumps(score(before, f), indent=1))
+    print("Check only: every deal, priced afterwards")
     print(json.dumps(score(d, f), indent=1))
