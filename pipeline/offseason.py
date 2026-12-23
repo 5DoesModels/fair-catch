@@ -234,7 +234,7 @@ def similar_deals(pos, age, prod, pool, before_year, n=8, exclude=()):
     if not len(p):
         return p
     w = np.exp(-0.5 * ((p.age - age) / 2.5) ** 2 - 0.5 * ((p.prod_pct - prod) / 10.0) ** 2)
-    p = p.assign(sim=w).sort_values("sim", ascending=False)
+    p = p.assign(sim=w).sort_values("sim", ascending=False, kind="stable")
     p = p.drop_duplicates("gsis_id")
     return p.head(n)
 
@@ -270,7 +270,7 @@ def option_prices(cap, year):
     out = {}
     for g in TAG_2026:
         pos = [p for p, gg in TAG_GROUP.items() if gg == g]
-        x = cap[(cap.season == cy) & cap.position.isin(pos)].cap.sort_values(ascending=False).values
+        x = cap[(cap.season == cy) & cap.position.isin(pos)].cap.sort_values(ascending=False, kind="stable").values
         if len(x) >= 25 and cy in V.CAP:
             out[g] = (float(x[2:25].mean()) / V.CAP[cy] * 100, float(x[2:20].mean()) / V.CAP[cy] * 100)
     return out
@@ -292,7 +292,7 @@ def future_classes(contracts, bd, pool, growth, next_year, cap_m, end_fn, pos_na
     other rookie extensions from the same draft range), plus the 5th-year
     option for first-round picks who haven't had it picked up yet."""
     a = contracts[contracts.gsis_id.notna()].copy()
-    a = a.sort_values("year_signed").groupby("gsis_id").tail(1)
+    a = a.sort_values("year_signed", kind="stable").groupby("gsis_id").tail(1)
     a["end"] = a.apply(end_fn, axis=1)
     opts = option_prices(cap, next_year - 1) if cap is not None else {}
     shares = {}

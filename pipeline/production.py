@@ -154,21 +154,54 @@ def add_metrics(df):
     return df
 
 
+# A team's weekly roster says where he lined up. OLB isn't here: it can mean
+# an edge rusher or a linebacker, depending on the defense.
+ROSTER_SPOT = {"T": ("LT", "RT"), "G": ("LG", "RG"), "DE": ("ED",), "DT": ("IDL",), "NT": ("IDL",),
+               "ILB": ("LB",), "MLB": ("LB",), "FS": ("S",), "SS": ("S",),
+               **{p: (p,) for p in ("QB", "RB", "FB", "WR", "TE", "C", "CB", "K", "P", "LS")}}
+
+
 def position_on(contracts):
-    """For each player, the position on his most recent contract by season."""
-    c = contracts[contracts.gsis_id.notna()][["gsis_id", "year_signed", "position"]]
-    c = c.sort_values("year_signed")
-    return {g: list(zip(x.year_signed, x.position)) for g, x in c.groupby("gsis_id")}
+    """For each player, the positions on his contracts by year signed, oldest
+    year first. A player can sign two in one year at different positions; the
+    bigger deal's comes first. Every tie has a rule, because a plain sort leaves
+    ties in an order that depends on the computer's processor."""
+    c = contracts[contracts.gsis_id.notna()][["gsis_id", "year_signed", "position", "value", "apy"]]
+    c = c.sort_values(["year_signed", "value", "apy", "position"], ascending=[True, False, False, True])
+    out = {}
+    for g, y, p in zip(c.gsis_id, c.year_signed, c.position):
+        h = out.setdefault(g, [])
+        if not h or h[-1][0] != y:
+            h.append((y, []))
+        if p not in h[-1][1]:
+            h[-1][1].append(p)
+    return out
 
 
-def pos_for(hist, season):
+def roster_spots(cache, season):
+    """Where each player's team listed him that season, most weeks."""
+    path = os.path.join(cache, f"roster_{season}.parquet")
+    if not os.path.exists(path):
+        return {}
+    r = pd.read_parquet(path, columns=["gsis_id", "game_type", "depth_chart_position"])
+    r = r[(r.game_type == "REG") & r.gsis_id.notna() & r.depth_chart_position.notna()]
+    n = r.groupby(["gsis_id", "depth_chart_position"]).size().reset_index(name="weeks")
+    n = n.sort_values(["weeks", "depth_chart_position"], ascending=[False, True]).drop_duplicates("gsis_id")
+    return dict(zip(n.gsis_id, n.depth_chart_position))
+
+
+def pos_for(hist, season, spot=None):
+    """His position that season: the one on his most recent contract. If he
+    signed for two positions that year, the one his team's roster listed him at
+    (`spot`), or the bigger deal's when the roster can't settle it."""
     if not hist:
         return None
-    pos = hist[0][1]
-    for y, p in hist:
+    options = hist[0][1]
+    for y, ps in hist:
         if y <= season:
-            pos = p
-    return pos
+            options = ps
+    listed = [p for p in options if p in ROSTER_SPOT.get(spot, ())]
+    return (listed or options)[0]
 
 
 # Who counts as a regular at each position. Percentiles spread out among
@@ -278,7 +311,8 @@ def build(cache, contracts, seasons, all_pro_path=None):
     out = []
     for season in seasons:
         df = add_metrics(load_season(cache, season, pfr_to_gsis))
-        df["position"] = [pos_for(hist.get(g), season) for g in df.gsis_id]
+        spots = roster_spots(cache, season)
+        df["position"] = [pos_for(hist.get(g), season, spots.get(g)) for g in df.gsis_id]
         df["group"] = df.position.map(GROUP)
         df = df[df.group.notna()].copy()
         df["key"] = df.gsis_id.map(lambda g: norm_name(names.get(g, "")))

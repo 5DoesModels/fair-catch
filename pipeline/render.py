@@ -39,40 +39,45 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
-    ("2026-12-21", V.METHOD_VERSION, "Correction",
+    ("2026-12-22", V.METHOD_VERSION, "Correction",
+     "Some grades depended on which computer built the site. When a player signed two contracts in one year at different positions, nothing said which position his season should be ranked at, "
+     "so the computer's processor settled it. Now it's the position his team's roster listed him at that season, or the bigger deal's when the roster can't settle it. "
+     "Deals that tie in the math now have a fixed order too, so the same data always gives the same grades. "
+     "146 of 4,375 graded contracts changed a grade or a verdict, most by one step, because players are ranked against each other. 27 verdicts changed. Two verdicts on unsigned players changed too: Patrick Queen (Risky to Bad deal) and Ronnie Hickman (Worth it to Risky). Accuracy on past deals is the same as before."),
+    ("2026-12-21", "2026.12.5", "Correction",
      "Drag the price now judges a different price on price alone, and never calls a price fair outside the fair range shown. It used to carry over the real deal's guarantee and early cash, "
      "which could push FAIR past that range: Riley Moss's slider called $31M a year fair when his range tops out at $28.5M. Published grades don't change."),
-    ("2026-12-21", V.METHOD_VERSION, "Method",
+    ("2026-12-21", "2026.12.5", "Method",
      "Free agent pages now open with our own verdict: Good deal, Worth it, Risky or Bad deal. It compares what he's expected to cost with what we'd pay, "
      "a new number built from how much of their price past players like him gave back, and each verdict shows its hit rate on past deals. The market's guess moves to a smaller line. "
      "Grades on signed contracts don't change."),
-    ("2026-12-21", V.METHOD_VERSION, "Method",
+    ("2026-12-21", "2026.12.5", "Method",
      "Prices for deals not yet signed now use the salary cap teams expect in 2027 ($320M, the middle of a $315M to $325M range) instead of 2026's $301.2M, so they run about 6% higher. "
      "For the big names, a likely price now sits beside the fair price: halfway between our fair price and the average published projection, with sources linked. "
      "Grades on signed contracts don't change."),
-    ("2026-12-17", V.METHOD_VERSION, "Correction",
+    ("2026-12-17", "2026.12.4", "Correction",
      "Current teams after trades are right everywhere. Over The Cap's two-team code for a traded player (\"KC/IND\") has no fixed order, and about half the time the site read the old team as his current one: "
      "Josh Downs showed as a Colt after his trade to the Chiefs. Team rosters, free agent pages and player pages now follow the contract to its latest team. "
      "Two traded deals that Over The Cap lists again under the year of the trade are no longer graded as new deals (Amani Hooker's 2025 Titans extension had shown as a 2026 Bills deal; Michael Brockers's 2020 Rams deal as a 2021 Lions deal). "
      "Newest deals are now ordered by signing dates checked against news reports."),
-    ("2026-12-17", V.METHOD_VERSION, "Method",
+    ("2026-12-17", "2026.12.3", "Method",
      "Grading now goes back to deals signed in 2017, up from 2022: about 1,900 more veteran contracts. "
      "2017 is as far back as the data allows: comparable deals reach back three more league years, and each of those needs two seasons of snap counts, which start in 2012."),
-    ("2026-12-17", V.METHOD_VERSION, "Correction",
+    ("2026-12-17", "2026.12.3", "Correction",
      "Traded players' deals are shown under the team that signed them. Over The Cap lists a traded player's deal again under his new team, "
      "and that second listing had been read as its own deal (D.K. Metcalf's 2022 Seahawks deal showed as a Steelers deal, Dexter Lawrence's 2023 Giants deal as a Bengals deal, "
      "and 10 others). Counting each deal once moved about 45 verdicts by one step. "
      "The same relabeling had put old deals (Jeffery Simmons, Sauce Gardner, Jalen Ramsey, DeForest Buckner, Kenny Clark) at the top of Newest deals after a trade; a deal now keeps its date when he's traded."),
-    ("2026-12-17", V.METHOD_VERSION, "Correction",
+    ("2026-12-17", "2026.12.2", "Correction",
      "Future free agent classes (2028 and later) now weigh each veteran's current contract, the same way the free agent pages weigh a player's last deal. "
      "Before, veterans in those classes were priced as if they'd never signed a veteran contract, which pushed some prices too high: "
      "Chase Young's 2028 open-market value was $36.4M. Contract grades and the 2027 free agent prices don't change."),
-    ("2026-12-17", V.METHOD_VERSION, "Correction",
+    ("2026-12-17", "2026.12.2", "Correction",
      "Restricted free agent offer sheets with a new team are now graded as real contracts (Ryan Van Demark's 2026 Vikings deal). "
      "Tender and tag amounts that another contract replaced are no longer treated as deals: this removed a $3.5M Bills deal for Van Demark, "
      "Cam Robinson's 2022 franchise tag, Ryan Neal's and D'Ernest Johnson's tenders and a phantom 2022 Melvin Ingram row. "
      "Taking them out of the comps moved 28 other verdicts by one step."),
-    ("2026-12-17", V.METHOD_VERSION, "Disclosure",
+    ("2026-12-17", "2026.12.2", "Disclosure",
      "Track record numbers are now defined on the page. A held-out test re-picked nine settings using only 2019 to 2022 deals; frozen, they missed less on 2023 to 2026 deals "
      "(26.2% typical miss against 27.8%), so the site now uses them: production closeness 13 points (was 10), length matching 20% a year apart (was 40%), "
      "last contract 50% with no fade (was 35%, fading 20% a year), post-release deal 45% (was 30%), second opinion 40% (was 25%). "
@@ -675,7 +680,7 @@ def board_page(pos, g, url_of):
   <label>Verdict <select id="f-verdict" data-filter="verdict"><option value="">All verdicts</option>{vopts}</select></label>
   <span class="small" id="f-count"></span>
 </div>
-<div class="table-wrap"><table class="board" id="board">{BOARD_HEAD}<tbody>{board_rows(g.sort_values("apy", ascending=False), url_of)}</tbody></table></div>
+<div class="table-wrap"><table class="board" id="board">{BOARD_HEAD}<tbody>{board_rows(g.sort_values("apy", ascending=False, kind="stable"), url_of)}</tbody></table></div>
 <p class="opinion">Grades are opinion and analysis, judged at signing.</p>
 <script src="/static/board.js" defer></script>"""
     return layout(f"{POS_NAME[pos]} contracts", body, active="/positions/",
@@ -777,9 +782,9 @@ def home(graded, url_of, summary=None, next_year=None):
     latest = int(graded.year_signed.max())
     big = graded[graded.apy >= 5]
     cur = big[big.year_signed == latest]
-    steals = cur.sort_values("money_z").head(8)
-    over = cur.sort_values("money_z", ascending=False).head(8)
-    biggest = graded[graded.year_signed == latest].sort_values("apy", ascending=False).head(10)
+    steals = cur.sort_values("money_z", kind="stable").head(8)
+    over = cur.sort_values("money_z", ascending=False, kind="stable").head(8)
+    biggest = graded[graded.year_signed == latest].sort_values("apy", ascending=False, kind="stable").head(10)
     counts = graded.position.value_counts()
     poslinks = "".join(f'<a href="/positions/{slug(p)}/">{esc(n)}<span>{counts.get(p, 0)}</span></a>'
                        for p, n in POSITIONS if counts.get(p, 0))
@@ -1006,7 +1011,7 @@ def track_record_page(bt, summary, url_of):
         f"<td class='num'>{x['prod_after']:.0f}</td><td class='num'>{x['cut_early'] * 100:.0f}%</td>"
         f"<td class='num'>{(x['earned'] or 0) * 100:.0f}%</td></tr>" for x in held)
     # the big deals of the past, and how they went
-    h = bt[bt.year_signed.isin(list(backtest.HELD_UP_YEARS)) & (bt.apy >= 15)].sort_values("apy", ascending=False).head(80)
+    h = bt[bt.year_signed.isin(list(backtest.HELD_UP_YEARS)) & (bt.apy >= 15)].sort_values("apy", ascending=False, kind="stable").head(80)
     status_word = {"Active": "Active", "Terminated": "Released", "June 1 Terminated": "Released",
                    "Expired": "Ran out", "Traded": "Traded"}
     prow = []
@@ -1198,7 +1203,7 @@ def methods_page(meta, growth):
 <p>Every deal is measured as APY (average per year) divided by the league salary cap in the year it was signed. A $30M deal in 2022 (cap $208.2M) is a bigger share than a $30M deal in 2026 (cap $301.2M).</p>
 
 <h2>3. Production</h2>
-<p>Each season, each player gets a production percentile at his position. Each ingredient below is ranked within the position, the ranks are blended with these weights, and the blend is ranked again. Regular starters are ranked among themselves from 30 to 100, and part-timers fill 0 to 30, so the scale separates stars from ordinary starters.</p>
+<p>Each season, each player gets a production percentile at his position. Each ingredient below is ranked within the position, the ranks are blended with these weights, and the blend is ranked again. Regular starters are ranked among themselves from 30 to 100, and part-timers fill 0 to 30, so the scale separates stars from ordinary starters. His position is the one on his most recent contract by that season. If he signed at two positions in one year, it's the one his team's roster listed him at, or the bigger deal's when the roster can't settle it.</p>
 <div class="table-wrap"><table><thead><tr><th>Group</th><th>Ingredients</th></tr></thead><tbody>{''.join(rec_rows)}</tbody></table></div>
 <p>Box scores say little about linemen and specialists, so Associated Press All-Pro selections add a bonus, worth the most for offensive linemen, long snappers, kickers and punters.</p>
 <p>For a contract, production is measured <strong>per game he played</strong>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. Quarterbacks are the exception: their market pays for last season, so it counts 75% and the one before 25%, and a one-year prove-it deal isn't used as a quarterback's last price (Baker Mayfield and Sam Darnold each broke out on one). This costs a little accuracy across all quarterbacks but stops the method from pricing a breakout starter like a backup. One injury doesn't wreck the number. A real injury history does: if he was out hurt (on injured reserve or PUP, or ruled out or doubtful on the injury report) for 30% or more of a season in two of his last three, his production is cut by up to 30%, depending on how much he missed. The exception is a star: a player who was elite per game in at least two of his last three seasons isn't cut. Stars with injury histories have kept getting paid near the top of the market (Chris Godwin, Tee Higgins, Derek Stingley Jr.); teams protect themselves in the deal's structure instead, with smaller guarantees at signing and per-game roster bonuses. Games a healthy backup spent on the bench don't count as missed time. Injuries can't be predicted, so a single bad-luck season never counts against him.</p>
@@ -1352,7 +1357,7 @@ def upcoming_free_agents(contracts, c, prod, players, growth, next_year):
     """Players whose current deal ends after the season before `next_year`,
     with a fair range two ways: re-signing with his team, or on the open market."""
     a = contracts[(contracts.is_active == True) & contracts.gsis_id.notna()].copy()  # noqa: E712
-    a = a.sort_values("year_signed").groupby("gsis_id").tail(1)
+    a = a.sort_values("year_signed", kind="stable").groupby("gsis_id").tail(1)
     a["end"] = a.apply(contract_end, axis=1)
     # A brand-new multi-year deal may not have its later seasons in Over The
     # Cap's year-by-year table yet: trust its length instead.
@@ -1624,7 +1629,7 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
     latest = {}
     if contracts is not None:
         from types import SimpleNamespace
-        cc = contracts[contracts.gsis_id.notna()].sort_values("year_signed").groupby("gsis_id").tail(1)
+        cc = contracts[contracts.gsis_id.notna()].sort_values("year_signed", kind="stable").groupby("gsis_id").tail(1)
         for r in cc.itertuples():
             ns = SimpleNamespace(contract_history=r.contract_history, year_signed=next_year, apy=-1, position=r.position)
             rel, anchor = V.release_signal(ns)
@@ -1639,7 +1644,7 @@ def builder_data(c, prod, players, growth, next_year, contracts=None):
     dob = dict(players.dropna(subset=["gsis_id", "birth_date"])[["gsis_id", "birth_date"]].values)
     rows = []
     for g, grp in recent.groupby("gsis_id"):
-        pos = grp.sort_values("season").position.iloc[-1]
+        pos = grp.sort_values("season", kind="stable").position.iloc[-1]
         info = V.production_for(table, g, next_year, long=(pos == "QB"))
         pr = info["prod_pct"] if info["quality"] is not None else None
         age = V.age_at(dob.get(g), next_year)
@@ -1750,7 +1755,7 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     write(out, "404.html", layout("Not found", '<h1>No such page</h1><p class="lede">That page isn\'t in the file. Try the <a href="/positions/">position boards</a>.</p>'))
 
     search = [[r.player, f"{r.position} · {r.team} · {r.year_signed} deal", url_of[r.deal_id]]
-              for r in graded.sort_values("year_signed", ascending=False).itertuples()]
+              for r in graded.sort_values("year_signed", ascending=False, kind="stable").itertuples()]
     if contracts is not None:
         import aging
         import pages_extra as PX

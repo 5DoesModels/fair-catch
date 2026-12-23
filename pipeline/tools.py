@@ -161,7 +161,7 @@ def calls_page(snap, contracts, meta, fa_urls):
     if not frozen:
         return None
     signed = contracts[(contracts.year_signed == ny) & contracts.gsis_id.notna()]
-    by = {g: grp.sort_values("apy").iloc[-1] for g, grp in signed.groupby("gsis_id")}
+    by = {g: grp.sort_values("apy", kind="stable").iloc[-1] for g, grp in signed.groupby("gsis_id")}
     cap_ny = V.CAP.get(ny)
     rows, hits, miss = [], 0, []
     for c in sorted(snap["calls"], key=lambda r: -r["fa_mid"]):
@@ -290,7 +290,7 @@ def market_watch(graded, url_of, latest):
         g = g[g.is_active.fillna(True).astype(bool)]
     rows = []
     for p, name in POS_NAME.items():
-        s = g[g.position == p].sort_values("apy", ascending=False)
+        s = g[g.position == p].sort_values("apy", ascending=False, kind="stable")
         if len(s) < 5:
             continue
         top, fifth = s.iloc[0], s.iloc[4]
@@ -334,7 +334,7 @@ def rookie_scale(contracts):
     pool sets these). Missing picks are filled from their neighbours."""
     d = contracts[(contracts.draft_year == contracts.year_signed) & contracts.draft_overall.notna()]
     yr = int(d.draft_year.max())
-    d = d[d.draft_year == yr].sort_values("value", ascending=False).drop_duplicates("draft_overall")
+    d = d[d.draft_year == yr].sort_values("value", ascending=False, kind="stable").drop_duplicates("draft_overall")
     s = d.set_index(d.draft_overall.astype(int)).value.sort_index()
     g = d.set_index(d.draft_overall.astype(int)).guaranteed.sort_index()
     last = int(s.index.max())

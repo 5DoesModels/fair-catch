@@ -659,7 +659,7 @@ def team_page(t, T, url_of, fa_url, year=None, future=None, player_url=None):
     ro = S["roster"]
     twar, wrows = team_war(ro, year)
     wmap = {r.otc_id: w for r, w in wrows}
-    grp = ro.groupby("position").cap.sum().sort_values(ascending=False)
+    grp = ro.groupby("position").cap.sum().sort_values(ascending=False, kind="stable")
     bars = [{"label": p, "value": float(v), "part": float(ro[(ro.position == p) & ro.own].cap.sum()),
              "tip": f"{POS_NAME.get(p, p)}|{money(v)} ({100 * v / capy:.1f}% of cap)|Drafted here: {money(float(ro[(ro.position == p) & ro.own].cap.sum()))}"}
             for p, v in grp.items() if p in POS_NAME]
@@ -712,7 +712,7 @@ def team_page(t, T, url_of, fa_url, year=None, future=None, player_url=None):
               for r in hist.itertuples()]
     results = (f'<section class="panel reveal"><h2>Results since {TM.FIRST}</h2>{C.line(series, ylabel="Win %", aria="Win percentage by season")}'
                f'<p class="small">Pick a year at the top to see how that season\'s roster was built.</p></section>')
-    g = t["deals"].sort_values("team_score", ascending=False)
+    g = t["deals"].sort_values("team_score", ascending=False, kind="stable")
 
     def deal_rows(df):
         return "".join(f"<tr><td><a href='{url_of[r.deal_id]}'>{esc(r.player)}</a><br><span class='small'>{esc(r.position)} &middot; {r.year_signed}</span></td>"
