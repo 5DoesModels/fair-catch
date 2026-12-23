@@ -6,7 +6,7 @@
   var still = function () { return root.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches; };
 
   // ---- chapters
-  var chapters = $$("details.chapter, details#ch-comps, details#calculation");
+  var chapters = $$("details.chapter, details#calculation");
   function setAll(open) { chapters.forEach(function (d) { d.open = open; }); }
   function openHash() {
     var id = location.hash.slice(1), el = id && document.getElementById(id);

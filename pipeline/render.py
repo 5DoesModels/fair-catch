@@ -434,7 +434,7 @@ def drag_price(r, rec, cap):
 </div>"""
 
 
-def share_card(r, rec, deals, diff, yrs, type_label):
+def share_card(r, rec, deals, diff, yrs, type_label, closest):
     """'Save deal photo': the numbers for a one-image summary of this deal,
     drawn in the browser by static/share.js. Every figure here is the same
     one the page prints, so the photo can never disagree with the page."""
@@ -443,14 +443,10 @@ def share_card(r, rec, deals, diff, yrs, type_label):
     to_m = lambda p: p * cap / 100
     pending = bool(getattr(r, "details_pending", False))
     comps = []
-    for did, _, _ in rec["comps"]:
-        c = deals.get(did)
-        if c is None:
-            continue
+    for did in closest[:3]:
+        c = deals[did]
         comps.append({"p": c.player, "t": c.team, "y": int(c.year_signed), "apy": html.unescape(money(c.apy)),
                       "pc": html.unescape(pct(c.apy_pct))})
-        if len(comps) == 3:
-            break
     cfg = {"player": r.player, "team": r.team,
            "kicker": f"{POS_NAME.get(r.position, r.position)} \u00b7 {type_label} \u00b7 signed {r.year_signed}",
            "pg": r.player_grade, "tg": r.team_grade, "v": r.verdict, "line": verdict_line(r),
@@ -470,7 +466,24 @@ def share_card(r, rec, deals, diff, yrs, type_label):
             'Save deal photo</button>')
 
 
-def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None):
+def closest_table(r, ids, deals, url_of):
+    """The players most like him when he signed, whatever kind of deal they got."""
+    rows = []
+    for did in ids:
+        c = deals[did]
+        name = f'<a href="{url_of[did]}">{esc(c.player)}</a>' if did in url_of else esc(c.player)
+        grade = chip(c.verdict) if isinstance(c.verdict, str) and c.verdict else '<span class="small">before grades</span>'
+        rows.append(f"""<tr><td>{name}</td><td class="num">{c.age:.1f}</td><td class="num">{c.prod_pct:.0f}</td><td class="num">{money(c.apy)}</td><td class="num">{money(c.apy_pct * r.cap / 100)}</td>
+<td class="num">{pct(c.apy_pct)}</td><td>{esc(c.team)}</td><td class="num">{c.year_signed}</td><td>{esc(V.TYPE_LABEL.get(c.deal_type, ''))}</td><td>{grade}</td></tr>""")
+    return f"""<section class="panel reveal">
+<p>Same position, closest in age ({r.age:.1f}) and production ({r.prod_pct:.0f}) when they signed, from that league year and the three before it. Pay plays no part in who makes this list. "In {r.year_signed} $" puts each deal's share of the cap in {r.year_signed} money.</p>
+<div class="table-wrap"><table><thead><tr><th>Player</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">In {r.year_signed} $</th><th class="num">% cap</th><th>Team</th><th class="num">Signed</th><th>Type</th><th>Grade</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table></div>
+<p class="small">This list is for comparison. The fair price also weighs the kind of deal and its length, so it leans on a different set: <a href="#ch-comps">the deals behind the price</a>.</p>
+</section>"""
+
+
+def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None, closest=()):
     cap = r.cap
     fair = rec["fair"]
     lo, mid, hi = fair["apy_pct_lo"], fair["apy_pct_mid"], fair["apy_pct_hi"]
@@ -596,6 +609,11 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     parts.append(clause("Length", len_body, ln))
     chapters.append(("exit", "Way out and length", (exit_note + " " if exit_note else "") + ln, "".join(parts), False))
 
+    if len(closest):
+        n = len(closest)
+        chapters.append(("similar", "Players like him, and what they signed",
+                         f"The {n} closest in age and production when he signed.", closest_table(r, closest, deals, url_of), False))
+
     # ---- production
     grp = production.GROUP.get(r.position)
     recipe = ", ".join(f"{production.LABELS[c]} ({int(w * 100)}%)" for c, w, _ in production.RECIPES.get(grp, []))
@@ -619,10 +637,11 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
         crow.append(f"""<tr><td>{name}</td><td>{esc(c.team)}</td><td class="num">{c.year_signed}</td><td>{esc(V.TYPE_LABEL.get(c.deal_type, ''))}</td>
 <td class="num">{c.age:.1f}</td><td class="num">{c.prod_pct:.0f}</td><td class="num">{money(c.apy)}</td><td class="num">{pct(c.apy_pct)}</td><td class="num">{pct(adj)}</td>
 <td><span class="weight" style="width:{60 * w / maxw:.0f}px"></span></td></tr>""")
-    comps_html = f"""<details class="panel"><summary><h2>The comps, deal by deal</h2></summary>
-<p>The {len(crow)} closest of {rec['n_comps']} comparable deals. "Adjusted" moves each deal to {esc(r.player)}'s production and age and to the {r.year_signed} market.</p>
+    comps_html = f"""<section class="panel reveal">
+<p>The {len(crow)} closest of {rec['n_comps']} comparable deals. These feed the fair price, so the kind of deal and its length count as well as age and production. "Adjusted" moves each deal to {esc(r.player)}'s production and age and to the {r.year_signed} market.</p>
 <div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th>Type</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">% cap</th><th class="num">Adjusted</th><th>Closeness</th></tr></thead>
-<tbody>{''.join(crow)}</tbody></table></div></details>"""
+<tbody>{''.join(crow)}</tbody></table></div></section>"""
+    chapters.append(("comps", "The deals behind the price", f"The fair range comes from {rec['n_comps']} deals; the closest are here.", comps_html, False))
 
     calc_html = calc_panel(r, rec, cap)
 
@@ -645,12 +664,11 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     chapters.append(("production", f"Production, before{' and after' if played else ''} he signed",
                      f"Priced on production {r.prod_pct:.0f} of 100 at his position.", prod_html, False))
     chap_html = "".join(chapter(*c) for c in chapters)
-    comps_html = comps_html.replace('<details class="panel">', '<details class="panel deep-only" id="ch-comps">', 1)
     calc_html = calc_html.replace('<details class="panel" id="calculation">', '<details class="panel deep-only" id="calculation">', 1)
     chips = "".join(f'<a href="#ch-{cid}">{t.split(",")[0]}</a>' for cid, t, _, _, _ in chapters)
-    chips += '<a class="deep-only" href="#ch-comps">The comps</a><a class="deep-only" href="#calculation">The calculation</a>'
-    head = head.replace("CHAPTER_LINKS", chips).replace("SHARE_BTN", share_card(r, rec, deals, diff, yrs, type_label))
-    body = head + notes + chap_html + comps_html + calc_html + links + '<script src="/static/deal.js" defer></script><script src="/static/share.js" defer></script>'
+    chips += '<a class="deep-only" href="#calculation">The calculation</a>'
+    head = head.replace("CHAPTER_LINKS", chips).replace("SHARE_BTN", share_card(r, rec, deals, diff, yrs, type_label, closest))
+    body = head + notes + chap_html + calc_html + links + '<script src="/static/deal.js" defer></script><script src="/static/share.js" defer></script>'
     desc = f"{r.player}'s {r.year_signed} deal with the {r.team}: {money(r.apy).replace('&ndash;', '')} a year. Player grade {r.player_grade}, team grade {r.team_grade}, {r.verdict}."
     return layout(f"{r.player} {r.year_signed}", body, description=html.unescape(desc),
                   share=f"{r.player}'s {r.year_signed} deal: {r.verdict.capitalize()}")
@@ -1319,6 +1337,7 @@ def methods_page(meta, growth):
 <li><strong>Contract length:</strong> a one-year prove-it deal and a four-year commitment are different markets. One-year deals run about a quarter below the price of a similar player's multi-year deal, and three-year-plus deals well above it. So a comp one year longer or shorter counts {int(V.LEN_DECAY * 100)}%, two years apart {int(V.LEN_DECAY ** 2 * 100)}% (five years and up count as five; an extension counts one year longer than its new years, since he was already under contract). Free agent projections and the deal builder don't know the length yet, so they use every length unless you pick one. Added December 2026: in the backtest, matching length was the single biggest accuracy gain.</li>
 <li><strong>Draft pedigree:</strong> for a player's first market deal (rookie extensions and players with no earlier veteran contract), comps drafted in the same band (round 1, rounds 2 to 3, later or undrafted) count fully, one band away 60%, and veterans' later deals 50%.</li>
 </ul>
+<p>Each page also has a list of <strong>players like him</strong>. It answers a simpler question, so it uses only position, age and production (6 points apart counts about 60%), with a small lean toward newer deals. It never looks at pay, and it doesn't set any price or grade.</p>
 <p>A deal needs at least 5 comps to be graded. If only a few are close (fewer than 4 effective comps), the search looks back two more league years and lets other kinds of deals count more. If that still leaves fewer than 5, it widens once more (age within 5 years, production within 15 points).</p>
 
 <h2>5. The fair range</h2>
@@ -1824,9 +1843,12 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
     table = V.season_table(prod)
     last_season = int(prod.season.max())
     all_pro = {(g, s): int(a) for g, s, a in prod[["gsis_id", "season", "all_pro"]].itertuples(index=False) if a}
+    pool = V.comp_pool(c)
+    by_pos = {p: g for p, g in pool.groupby("position")}
     for r in graded.itertuples():
+        close = O.closest_players(r.position, r.age, r.prod_pct, by_pos.get(r.position, pool), r.year_signed, exclude=[r.gsis_id])
         write(out, url_of[r.deal_id].strip("/") + "/index.html",
-              deal_page(r, res[r.deal_id], deals, prod_lookup, url_of, table, last_season, all_pro))
+              deal_page(r, res[r.deal_id], deals, prod_lookup, url_of, table, last_season, all_pro, list(close.deal_id)))
     summary = backtest.summarize(bt) if bt is not None and len(bt) else None
     if summary:
         write(out, "track-record/index.html", track_record_page(bt, summary, url_of))
@@ -1899,8 +1921,9 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
                         pts.append((pr, v * meta["cap_guess"] / 100))
                 curve_cache[key] = pts
             x["curve"] = curve_cache[key]
-            recent_ids = {deals[d].gsis_id for d, _ in (x["detail"].get("free_agent") or {}).get("comps", []) if d in deals}
-            sim = O.similar_deals(x["position"], x["age"], x["prod"], pool, next_year - V.COMP_YEARS, n=8, exclude=recent_ids | {x["gsis"]})
+            close = O.closest_players(x["position"], x["age"], x["prod"], pool, next_year, exclude=[x["gsis"]])
+            x["closest"] = list(close.deal_id)
+            sim = O.similar_deals(x["position"], x["age"], x["prod"], pool, next_year - V.COMP_YEARS + 1, n=8, exclude=set(close.gsis_id) | {x["gsis"]})
             x["similar"] = list(sim.deal_id) if len(sim) else []
         future = O.future_classes(contracts, bdp, pool, growth, next_year, meta["cap_guess"], contract_end, POS_NAME, prod=prod, cap=T["cap"])
         LK.attach_future(future, next_year)

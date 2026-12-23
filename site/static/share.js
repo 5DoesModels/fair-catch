@@ -136,11 +136,11 @@
       x.fillText(t[1], tx, ty + 42);
     });
 
-    // closest comps
+    // players like him
     var cy = ty + 92;
     x.fillStyle = LINE; x.fillRect(L, cy - 34, CW, 2);
     x.font = "600 24px " + SANS; x.fillStyle = INK3; track(x, 2);
-    x.fillText("CLOSEST COMPARABLE DEALS, AS SIGNED", L, cy); track(x, 0);
+    x.fillText("PLAYERS LIKE HIM, AS SIGNED", L, cy); track(x, 0);
     (c.comps || []).forEach(function (p, i) {
       var y = cy + 46 + i * 44;
       x.font = "700 26px " + MONO; x.fillStyle = INK; x.textAlign = "right";
