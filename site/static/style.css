@@ -133,6 +133,7 @@ h3 { font-size: 19px; margin: 26px 0 6px; }
 .range .actual span {
   position: absolute; top: -14px; left: 6px; font: 700 12px var(--mono); color: var(--red); white-space: nowrap;
 }
+.range .actual.at-end span { left: auto; right: 6px; }  /* the number stays inside the strip */
 .range .tick { position: absolute; top: 56px; font: 11px var(--mono); color: var(--ink-3); transform: translateX(-50%); white-space: nowrap; }
 .legend { font-size: 12px; color: var(--ink-3); }
 

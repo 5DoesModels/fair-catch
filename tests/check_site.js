@@ -3,7 +3,7 @@
 //     node tests/check_site.js site/public [screenshot-folder]
 //     node tests/check_site.js site/public --files-only      no browser needed
 //
-// Every page: links that go nowhere, and "NaN", "undefined" or "-0.0%" in the text.
+// Every page: links that go nowhere, and "NaN", "undefined" or "-0%" in the text.
 // One of each page type, on a phone and a desktop: sideways scrolling, a page
 // title or summary under a grade stamp or squeezed into a sliver, a main table
 // with columns past the edge, a chart wider than the screen, script errors.
@@ -49,7 +49,7 @@ function checkFiles() {
       if (!found(u) && !dead.has(u)) dead.set(u, rel);
     }
     const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]*>/g, " ");
-    const m = text.match(/\bNaN\b|\bundefined\b|[-\u2212]0\.0+%/);
+    const m = text.match(/\bNaN\b|\bundefined\b|(?<![\d.])[-\u2212]0(?:\.0+)?%/);
     if (m) bad(rel, 'shows "' + m[0] + '"');
   }
   for (const [u, from] of dead) bad(from, "links to " + u + ", which doesn't exist");

@@ -366,6 +366,11 @@ def stamps(r, size=""):
 </div>"""
 
 
+def vs_fair(r):
+    """'+12%' or '-3%' against the fair middle, and '+0%' rather than '-0%' for a hair under."""
+    return f"{round((r.money_ratio - 1) * 100) + 0.0:+.0f}%"
+
+
 def range_strip(actual, lo, mid, hi, dots, fmt=lambda v: pct(v)):
     vals = [actual, lo, hi] + list(dots)
     a, b = min(vals), max(vals)
@@ -376,7 +381,7 @@ def range_strip(actual, lo, mid, hi, dots, fmt=lambda v: pct(v)):
              f'<div class="band" style="left:{x(lo):.2f}%;width:{x(hi) - x(lo):.2f}%"></div>',
              f'<div class="mid" style="left:{x(mid):.2f}%"></div>']
     parts += [f'<div class="dot" style="left:{x(d):.2f}%"></div>' for d in dots]
-    parts.append(f'<div class="actual" style="left:{x(actual):.2f}%"><span>{fmt(actual)}</span></div>')
+    parts.append(f'<div class="actual{' at-end' if x(actual) > 82 else ''}" style="left:{x(actual):.2f}%"><span>{fmt(actual)}</span></div>')
     for t in (lo, hi):
         parts.append(f'<div class="tick" style="left:{x(t):.2f}%">{fmt(t)}</div>')
     return f'<div class="range" role="img" aria-label="Fair range {fmt(lo)} to {fmt(hi)}; actual {fmt(actual)}">{"".join(parts)}</div>'
@@ -458,7 +463,7 @@ def share_card(r, rec, deals, diff, yrs, type_label, closest):
            "kicker": f"{POS_NAME.get(r.position, r.position)} \u00b7 {type_label} \u00b7 signed {r.year_signed}",
            "pg": r.player_grade, "tg": r.team_grade, "v": r.verdict, "line": verdict_line(r),
            "apy": html.unescape(money(r.apy)), "yrs": yrs,
-           "diff": ("+" if diff >= 0 else "\u2212") + f"{abs(diff):.0f}%",
+           "diff": ("+" if diff > -0.5 else "\u2212") + f"{abs(diff):.0f}%",
            "value": html.unescape(money(r.value)),
            "gtd": "not reported yet" if pending else html.unescape(money(r.guaranteed)),
            "capPct": html.unescape(pct(r.apy_pct)), "capYear": int(r.year_signed),
@@ -525,7 +530,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
 <div class="tsv-nums">
   <div><b data-count="{r.apy:.1f}" data-fmt="money" data-final="{money(r.apy)}">{money(r.apy)}</b><span>a year</span></div>
   <div><b data-count="{yrs}">{yrs}</b><span>year{'s' if yrs != 1 else ''}</span></div>
-  <div><b>{'+' if diff >= 0 else '&minus;'}{abs(diff):.0f}%</b><span>vs the fair price</span></div>
+  <div><b>{'+' if diff > -0.5 else '&minus;'}{abs(diff):.0f}%</b><span>vs the fair price</span></div>
 </div>
 <div class="tsv-foot">
   <nav class="chap-nav" aria-label="Chapters">CHAPTER_LINKS</nav>
@@ -757,9 +762,9 @@ def board_rows(g, url_of):
 <td data-v="{esc(r.player)}"><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><span class="ph-row">{esc(r.team)}, {r.year_signed}</span><span class="ph-row">{chip(r.verdict)}</span></td>
 <td>{esc(r.team)}</td><td class="num">{r.year_signed}</td><td>{esc(V.TYPE_LABEL.get(r.deal_type, ''))}</td>
 <td class="num">{r.age:.1f}</td><td class="num">{int(r.years) if pd.notna(r.years) else ''}</td>
-<td class="num" data-v="{r.apy:.4f}">{money(r.apy)}<span class="ph-row">{(r.money_ratio - 1) * 100:+.0f}% vs fair</span></td><td class="num" data-v="{r.apy_pct:.4f}">{pct(r.apy_pct)}</td>
+<td class="num" data-v="{r.apy:.4f}">{money(r.apy)}<span class="ph-row">{vs_fair(r)} vs fair</span></td><td class="num" data-v="{r.apy_pct:.4f}">{pct(r.apy_pct)}</td>
 <td class="num" data-v="{r.fair_apy_pct_mid:.4f}">{pct(r.fair_apy_pct_mid)}</td>
-<td class="num" data-v="{r.money_ratio:.4f}">{(r.money_ratio - 1) * 100:+.0f}%</td>
+<td class="num" data-v="{r.money_ratio:.4f}">{vs_fair(r)}</td>
 <td class="num" data-v="{_wv(r.gsis_id, r.year_signed - 1):.3f}">{W.fmt(W.get(r.gsis_id, r.year_signed - 1))}</td>
 <td data-v="{r.player_score:.2f}"><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span></td>
 <td data-v="{r.team_score:.2f}"><span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span></td>
@@ -814,7 +819,7 @@ def mini_table(rows, url_of):
     out = []
     for r in rows.itertuples():
         out.append(f"""<tr><td><a href="{url_of[r.deal_id]}">{esc(r.player)}</a><br><span class="small">{esc(r.position)} &middot; {esc(r.team)} &middot; {r.year_signed}</span><span class="ph-row">{chip(r.verdict)}</span></td>
-<td class="num">{money(r.apy)}</td><td class="num">{(r.money_ratio - 1) * 100:+.0f}%</td>
+<td class="num">{money(r.apy)}</td><td class="num">{vs_fair(r)}</td>
 <td><span class="stamp sm"><span class="grade">{esc(r.player_grade)}</span></span></td><td><span class="stamp sm team"><span class="grade">{esc(r.team_grade)}</span></span></td><td>{chip(r.verdict)}</td></tr>""")
     return f"""<div class="table-wrap"><table class="b-mini"><thead><tr><th>Deal</th><th class="num">APY</th><th class="num">vs fair</th><th>Player</th><th>Team</th><th>Verdict</th></tr></thead><tbody>{''.join(out)}</tbody></table></div>"""
 

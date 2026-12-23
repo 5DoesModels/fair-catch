@@ -55,7 +55,7 @@
       ["Guaranteed", function (r) { return r[7] == null ? "–" : r[7] + "% of total"; }],
       ["Age, production", function (r) { return (+r[15]).toFixed(1) + ", " + Math.round(r[14]); }],
       ["Fair range (cap share)", function (r) { return r[12].toFixed(1) + "–" + r[13].toFixed(1) + "%, middle " + r[11].toFixed(1) + "%"; }],
-      ["vs fair middle", function (r) { var d = (r[5] / r[11] - 1) * 100; return (d >= 0 ? "+" : "") + d.toFixed(0) + "%"; }],
+      ["vs fair middle", function (r) { var d = Math.round((r[5] / r[11] - 1) * 100); return (d >= 0 ? "+" : "") + (d + 0) + "%"; }],
       ["Where it landed", function (r) { return bar(r); }],
       ["Verdict", function (r) { return "<span class='chip " + (VC[r[8]] || "") + "'>" + esc(r[8]) + "</span>"; }],
       ["Grade: player / team", function (r) { return esc(r[9]) + " / " + esc(r[10]); }],

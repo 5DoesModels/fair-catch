@@ -97,7 +97,7 @@ def both_sizes(draw):
     return figure
 
 
-def lines(text, x, y, chars=50, anchor="middle", cls="axis-label"):
+def lines(text, x, y, chars=54, anchor="middle", cls="axis-label"):
     """A label that wraps instead of running off a phone."""
     return "".join(f'<text x="{x:.1f}" y="{y + 15 * i:.1f}" text-anchor="{anchor}" class="{cls}">{esc(t)}</text>'
                    for i, t in enumerate(textwrap.wrap(text, chars)))
@@ -154,7 +154,7 @@ def scatter(points, *, w=720, h=360, xlabel="", ylabel="", xdom=None, ydom=None,
     m = (66, 16, 16, 44)
     if phone:
         w, h = PHONE_W, 300 if h < 400 else 340
-        m = (44, 24, 12, 42 + 15 * (len(textwrap.wrap(xlabel, 50)) - 1))
+        m = (44, 24, 12, 42 + 15 * (len(textwrap.wrap(xlabel, 54)) - 1))
     l, t, r, b = m
     allx = [p["x"] for p in points] + ([highlight["x"]] if highlight else [])
     ally = [p["y"] for p in points] + ([highlight["y"]] if highlight else [])
@@ -409,7 +409,7 @@ def dumbbell(rows, *, w=720, xdom=(0, 100), xlabel="", aria="", phone=False):
     l, r, t, b = 150, 30, 24, 40
     row_h = 40
     if phone:  # the name sits above its line
-        w, l, r, row_h, b = PHONE_W, 10, 10, 50, 28 + 15 * len(textwrap.wrap(xlabel, 50))
+        w, l, r, row_h, b = PHONE_W, 10, 10, 50, 28 + 15 * len(textwrap.wrap(xlabel, 54))
     h = t + row_h * len(rows) + b
     xs = lambda v: l + (v - xdom[0]) / (xdom[1] - xdom[0]) * (w - l - r)
     parts = []

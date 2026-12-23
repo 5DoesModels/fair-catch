@@ -53,3 +53,8 @@ def test_position_names_in_the_plural():
 def test_team_names_link_only_to_real_pages():
     assert R.team_link("Chiefs") == '<a href="/teams/chiefs/">Chiefs</a>'
     assert R.team_link("KC/SF") == "KC/SF"
+
+
+def test_a_hair_under_fair_never_reads_as_minus_zero():
+    from types import SimpleNamespace as N
+    assert R.vs_fair(N(money_ratio=0.998)) == "+0%" and R.vs_fair(N(money_ratio=0.9)) == "-10%"
