@@ -37,7 +37,7 @@ def grade_breakdown(r):
 <p>Money decides most of each grade. The hollow dot is where the money alone put each side: 50 means he signed right at the middle of the fair range. Structure (guarantees, early cash and the team's way out) then moves each grade by up to 15 points. The red stamp is the final score.</p>
 {svg}
 <div class="facts">
-  <div><span>Money score</span><b class="money">{base_p:.0f}</b><em>{(r.money_ratio - 1) * 100:+.0f}% vs fair middle</em></div>
+  <div><span>Money score</span><b class="money">{base_p:.0f}</b><em>{round((r.money_ratio - 1) * 100) + 0.0:+.0f}% vs fair middle</em></div>
   <div><span>Guarantee rank</span><b class="money">{r.gtd_pct_rank:.0f}</b><em>of 100 vs comps</em></div>
   <div><span>Early cash rank</span><b class="money">{r.cash_pct_rank:.0f}</b><em>of 100 vs comps</em></div>
   <div><span>Team exit rank</span><b class="money">{r.flex_pct_rank:.0f}</b><em>higher = earlier way out</em></div>

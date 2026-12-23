@@ -272,16 +272,27 @@ def deals_json(graded, url_of):
     return json.dumps(out, separators=(",", ":"))
 
 
-def compare_page():
+def compare_example(graded, url_of):
+    """The pair the page opens with: the biggest recent deal, and the next biggest at his position by someone else."""
+    g = graded[(graded.year_signed >= graded.year_signed.max() - 2) & graded.deal_id.isin(url_of)]
+    g = g.sort_values("apy", ascending=False, kind="stable")
+    if not len(g):
+        return ""
+    a = g.iloc[0]
+    rest = g[(g.position == a.position) & (g.player != a.player)]
+    return f"{url_of[a.deal_id]}|{url_of[rest.iloc[0].deal_id]}" if len(rest) else ""
+
+
+def compare_page(graded, url_of):
     box = lambda i: f"""<div class="suggest"><label for="cmp-{i}">Deal {i}</label><input type="text" id="cmp-{i}" placeholder="Player name" autocomplete="off"><ul id="cmp-{i}-list" hidden></ul></div>"""
     body = f"""<p class="kicker">Contracts</p>
 <h1>Compare two deals</h1>
 <p class="lede">Put any two graded contracts side by side: the money, its share of the cap, the guarantee, and where each landed against its own fair range.</p>
 <div class="card builder-form">{box(1)}{box(2)}</div>
-<div id="cmp-out" aria-live="polite"></div>
+<div id="cmp-out" data-example="{compare_example(graded, url_of)}"></div>
 <p class="opinion">Comparing shares of the cap puts deals from different years on the same footing.</p>
 <script src="/static/compare.js" defer></script>"""
-    return layout("Compare two deals", body, active="/positions/", description="Compare any two graded NFL contracts side by side.")
+    return layout("Compare two deals", body, active="/compare/", description="Compare any two graded NFL contracts side by side.")
 
 
 # ------------------------------------------------------------------ agents

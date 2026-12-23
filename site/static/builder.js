@@ -1,6 +1,6 @@
 // Fair Catch deal builder. Same comp math as pipeline/valuation.py.
 (function () {
-  var D = null;
+  var D = null, names = null, example = false;
   var form = document.getElementById("builder");
   var out = document.getElementById("b-result");
   var nameIn = document.getElementById("b-player");
@@ -24,13 +24,21 @@
 
   fetch("/data/builder.json").then(function (r) { return r.json(); }).then(function (d) {
     D = d;
+    names = d.players.map(function (p) { return [p[0], p[1] + " \u00b7 ", p]; });
     // /builder/?player=Name fills in that player and runs the builder
     var q = new URLSearchParams(location.search).get("player");
     if (q) {
       var p = D.players.filter(function (x) { return x[0].toLowerCase() === q.toLowerCase(); })[0];
-      if (p) { pick(p); form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit")); }
+      if (p) { pick(p); run(); }
     }
+    // nothing asked for: show a real player, so the page explains itself
+    if (!picked && !nameIn.value) {
+      var eg = D.players.filter(function (x) { return x[0] === D.example; })[0];
+      if (eg) { pick(eg); example = true; run(true); }
+    }
+    out.setAttribute("aria-live", "polite"); // from here on, read out what the visitor's own choices change
   });
+  function run(eg) { example = !!eg; form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit")); }
   var picked = null;
   function pick(p) {
     picked = p;
@@ -286,6 +294,7 @@
       (span > 1 ? ". As the cap grows, the same money takes a smaller share of it." : ".") + (t.signYear > MARKET - 1 ? " Caps not yet set are estimates." : "") + "</p>" +
       "<div class='table-wrap' style='max-width:520px'><table><thead><tr><th>Season</th><th class='num'>Cap</th><th class='num'>APY</th><th class='num'>Share of cap</th></tr></thead><tbody>" + capRows + "</tbody></table></div>";
     out.innerHTML =
+      (example && t.name ? "<p class='cmp-eg'><strong>An example.</strong> Type any player above, or describe one, to price your own.</p>" : "") +
       "<h2>Fair deal" + (t.name ? " for " + esc(t.name) : "") + "</h2>" + cards +
       "<p class='small'>Smart deal and strong ask are the model's starting points, 0.3 spreads below and above the fair middle, not advice for a particular team or player.</p>" +
       "<p class='small'>" + esc(POS[t.pos]) + ", age " + t.age.toFixed(1) + ", production " + t.prod.toFixed(0) + ", " + TYPE[t.type].toLowerCase() + ", " + t.signYear + " league year, " + money(t.cap) + " cap.</p>" +
@@ -300,6 +309,7 @@
       rows + "</tbody></table></div>";
   }
 
+  form.addEventListener("input", function () { example = false; });
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     if (!D) { out.innerHTML = "<p>Loading data, try again in a second.</p>"; return; }
@@ -335,18 +345,12 @@
     render(t, computeFor(t));
   });
 
-  nameIn.addEventListener("input", function () {
-    var q = nameIn.value.trim().toLowerCase();
-    if (!D || q.length < 2) { list.hidden = true; return; }
-    var hits = D.players.filter(function (p) { return p[0].toLowerCase().indexOf(q) !== -1; }).slice(0, 12);
-    list.innerHTML = hits.map(function (p, i) {
-      return "<li data-i='" + D.players.indexOf(p) + "'>" + esc(p[0]) + " <span class='small'>" + esc(p[1]) + ", age " + p[2] + ", production " + p[3].toFixed(0) + "</span></li>";
-    }).join("");
-    list.hidden = hits.length === 0;
+  FC.suggest(nameIn, list, {
+    entries: function () { return names; },
+    row: function (h) { var p = h[2]; return esc(p[0]) + " <span class='small'>" + esc(p[1]) + ", age " + p[2] + ", production " + p[3].toFixed(0) + "</span>"; },
+    pick: function (h) { pick(h[2]); run(); },
+    none: "No player by that name. You can still describe one below."
   });
-  list.addEventListener("click", function (e) {
-    var li = e.target.closest("li"); if (!li) return;
-    pick(D.players[parseInt(li.getAttribute("data-i"), 10)]);
-    list.hidden = true;
-  });
+  // typing over the example replaces it instead of adding to it
+  nameIn.addEventListener("focus", function () { if (example) nameIn.select(); });
 })();

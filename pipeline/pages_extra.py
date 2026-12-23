@@ -825,25 +825,28 @@ def gone_section(t, now):
 <p class="small">Rough estimate: cash he earned under the deal plus unpaid guarantees, minus the cap hits the team already took. The free data has no dead-money table; check Over The Cap for the exact figure.</p></section>"""
 
 
-def blueprint_chart(rows, w=720):
+@C.both_sizes
+def blueprint_chart(rows, w=720, phone=False):
     l, r, t = 260, 40, 10
     rh = 34
+    if phone:  # the name sits above its bar
+        w, l, r, rh = C.PHONE_W, 2, 34, 54
     h = t + rh * len(rows) + 10
     parts = []
     for i, (label, v, lo, hi, med, ok) in enumerate(rows):
-        y = t + i * rh + rh / 2
+        y = t + i * rh + rh / 2 + (8 if phone else 0)
         top = max(v, hi) * 1.25 or 1
         xs = lambda x: l + x / top * (w - l - r)
         mark = "&#10003;" if ok else "&#10007;"
-        parts.append(f'<g class="pt" style="--i:{i}" data-tip="{esc(label)}|This team {v:.1f}|Final four middle half {lo:.1f} to {hi:.1f} (median {med:.1f})" tabindex="0">'
-                     f'<text x="0" y="{y + 4:.1f}" class="row-label">{mark} {esc(label)}</text>'
+        parts.append(f'<g class="pt" style="--i:{i}" data-tip="{esc(label)}|This team {v:.1f}|Final four middle half {lo:.1f} to {hi:.1f} (median {med:.1f})">'
+                     f'<text x="0" y="{y - 14 if phone else y + 4:.1f}" class="row-label">{mark} {esc(label)}</text>'
                      f'<line x1="{l}" x2="{w - r}" y1="{y:.1f}" y2="{y:.1f}" stroke="{C.GRID}"/>'
                      f'<rect class="grow-x" x="{xs(lo):.1f}" y="{y - 8:.1f}" width="{max(xs(hi) - xs(lo), 2):.1f}" height="16" rx="4" fill="{C.V_FAIR}" fill-opacity="0.3"/>'
                      f'<line x1="{xs(med):.1f}" x2="{xs(med):.1f}" y1="{y - 8:.1f}" y2="{y + 8:.1f}" stroke="#5e594f" stroke-width="2"/>'
                      f'<circle cx="{xs(v):.1f}" cy="{y:.1f}" r="7" fill="{C.INK if ok else C.RED}" stroke="{C.SURFACE}" stroke-width="2"/>'
                      f'<text x="{w - r + 6}" y="{y + 4:.1f}" class="val">{v:.0f}</text>'
                      f'<rect x="0" y="{y - rh / 2:.1f}" width="{w}" height="{rh}" fill="transparent"/></g>')
-    return f'<figure class="chart"><svg viewBox="0 0 {w} {h}" role="img" aria-label="Blueprint checks">{"".join(parts)}</svg></figure>'
+    return C.svg(w, h, "Blueprint checks", parts, "y")
 
 
 def offseason_advice(t, bp):

@@ -3,10 +3,11 @@
 //     node tests/check_site.js site/public [screenshot-folder]
 //     node tests/check_site.js site/public --files-only      no browser needed
 //
-// Every page: links that go nowhere, and "NaN", "undefined" or "-0.0%" in the text.
+// Every page: links that go nowhere, and "NaN", "undefined" or "-0%" in the text.
 // One of each page type, on a phone and a desktop: sideways scrolling, a page
 // title or summary under a grade stamp or squeezed into a sliver, a main table
-// with columns past the edge, script errors.
+// with columns past the edge, a chart wider than the screen, script errors.
+// Things to use: the search, arrow keys on charts and in name boxes, and the tools' examples.
 // The whole site: a warning from 18,000 files, a failure past Cloudflare's limit of 20,000.
 // The browser part needs Playwright: run "npm ci" and "npm run browser" in tests/ once.
 const fs = require("fs"), http = require("http"), path = require("path");
@@ -48,7 +49,7 @@ function checkFiles() {
       if (!found(u) && !dead.has(u)) dead.set(u, rel);
     }
     const text = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]*>/g, " ");
-    const m = text.match(/\bNaN\b|\bundefined\b|[-\u2212]0\.0+%/);
+    const m = text.match(/\bNaN\b|\bundefined\b|(?<![\d.])[-\u2212]0(?:\.0+)?%/);
     if (m) bad(rel, 'shows "' + m[0] + '"');
   }
   for (const [u, from] of dead) bad(from, "links to " + u + ", which doesn't exist");
@@ -73,7 +74,7 @@ function pageList() {
   const fixed = ["/", "/free-agents/", "/positions/wr/", "/teams/", "/builder/", "/compare/", "/tools/", "/arena/", "/track-record/", "/methods/"];
   for (const p of fixed) if (!has(p + "index.html")) bad(p, "is missing");
   const agent = (n) => fs.readFileSync(path.join(root, "free-agents", n, "index.html"), "utf8").includes('class="deal-head"');
-  return [...fixed.filter((p) => has(p + "index.html")), longest("deals"), longest("free-agents", agent), longest("teams"), longest("players")].filter(Boolean);
+  return [...fixed.filter((p) => has(p + "index.html")), longest("deals"), longest("free-agents", agent), longest("teams"), longest("players"), "/players/patrick-mahomes-qb/"].filter(Boolean);
 }
 
 // Runs in the page.
@@ -83,6 +84,16 @@ function look(minText) {
   if (extra > 1) out.push("scrolls sideways by " + extra + "px");
   const board = document.getElementById("board"), wrap = board && board.closest(".table-wrap");
   if (wrap && wrap.scrollWidth - wrap.clientWidth > 1) out.push("has a main table cut off by " + (wrap.scrollWidth - wrap.clientWidth) + "px");
+  for (const svg of document.querySelectorAll(".chart.in > svg")) {
+    const r = svg.getBoundingClientRect();
+    if (!r.width) continue;
+    const label = '"' + svg.getAttribute("aria-label").split(".")[0] + '" chart';
+    if (r.right > window.innerWidth + 1) out.push("has a " + label + " cut off by " + Math.round(r.right - window.innerWidth) + "px");
+    for (const t of svg.querySelectorAll("text")) {
+      const b = t.getBoundingClientRect();
+      if (b.width && (b.right > window.innerWidth + 1 || b.left < -1)) { out.push("has words off the edge in the " + label + ': "' + t.textContent + '"'); break; }
+    }
+  }
   const h1 = document.querySelector("h1");
   if (!h1) return out.concat("has no page title");
   const stamps = [...document.querySelectorAll(".stamp")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
@@ -95,6 +106,49 @@ function look(minText) {
     if (lines.some((a) => stamps.some((s) => Math.min(a.right, s.right) - Math.max(a.left, s.left) > 2 && Math.min(a.bottom, s.bottom) - Math.max(a.top, s.top) > 2))) out.push(name + " runs under a stamp");
   }
   return out;
+}
+
+// What a visitor types, and the entry that must come first.
+const SEARCHES = [["jsn", "Jaxon Smith-Njigba"], ["pat mahomes", "Patrick Mahomes"], ["mahommes", "Patrick Mahomes"], ["dead cap", "Dead money"],
+  ["qb", "Quarterbacks"], ["chiefs", "Kansas City Chiefs"], ["kc", "Kansas City Chiefs"], ["josh allen", "Josh Allen"], ["salary cap", "Salary cap"]];
+
+async function checkUse(browser, base) {
+  const page = await browser.newPage({ viewport: SIZES.desktop }), type = (sel, text) => page.fill(sel, "").then(() => page.type(sel, text));
+  page.on("pageerror", (e) => bad("search and tools", "script error: " + e.message));
+  await page.goto(base + "/");
+  await page.keyboard.press("/");
+  for (const [q, want] of SEARCHES) {
+    await type("#pal-q", q);
+    const got = await page.waitForSelector("#pal-r li[role=option]", { timeout: 5000 }).then((el) => el.evaluate((e) => e.firstChild.textContent)).catch(() => "nothing");
+    if (got !== want) bad("search", '"' + q + '" finds ' + got + " first, not " + want);
+  }
+  const lost = await page.evaluate(() => fetch("/data/search.json").then((r) => r.json()).then((d) => {
+    const names = new Set(d.map((x) => x[0]));
+    return Object.entries(FC.nicknames).filter((x) => !names.has(x[1])).map((x) => x.join(" -> "));
+  }));
+  // a retired player can drop out of the data, so this warns and doesn't stop a release
+  if (lost.length) console.log("WARNING  search nicknames (site/static/find.js) that lead nowhere: " + lost.join(", "));
+
+  const boxes = [["/builder/", "#b-player", "#b-suggest", "#b-result"], ["/compare/", "#cmp-1", "#cmp-1-list", "#cmp-out"]];
+  for (const [url, box, list, result] of boxes) {
+    await page.goto(base + url);
+    if (!await page.waitForSelector(result + " table", { timeout: 5000 }).catch(() => null)) { bad(url, "doesn't open with an example"); continue; }
+    await type(box, "allen");
+    await page.waitForSelector(list + " li[role=option]");
+    await page.keyboard.press("ArrowDown");
+    const want = await page.$eval(list + " .active", (e) => e.firstChild.textContent.trim());
+    await page.keyboard.press("Enter");
+    if (!(await page.inputValue(box)).startsWith(want) || !(await page.textContent(result)).includes(want)) bad(url, "arrow keys and Enter don't pick " + want);
+  }
+
+  await page.goto(base + "/positions/wr/");
+  await page.focus(".chart > svg:not(.ph)");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(200);
+  if (!await page.isVisible("#tip")) bad("/positions/wr/", "arrow keys don't read the chart");
+  const stops = await page.$$eval(".chart [tabindex='0'], .chart a:not([tabindex='-1'])", (all) => all.filter((e) => e.getClientRects().length).length);
+  if (stops !== 1) bad("/positions/wr/", "the chart takes " + stops + " presses of Tab to pass");
+  await page.close();
 }
 
 async function checkLayout() {
@@ -127,6 +181,7 @@ async function checkLayout() {
     }));
     await context.close();
   }
+  await checkUse(browser, base).catch((e) => bad("search and tools", e.message.split("\n")[0]));
   await browser.close(); server.close();
   console.log(pages.length + " page types checked on phone and desktop");
 }
