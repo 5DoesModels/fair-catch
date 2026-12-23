@@ -18,7 +18,7 @@ Grades are opinion and analysis. The method is public on the site's methods page
 ## Run the pipeline
 
 ```
-pip install -r requirements-dev.txt
+pip install -r pipeline/requirements-dev.txt
 python -m pytest tests
 python pipeline/build.py --fetch --cache cache --out site/public
 python tests/check_share_photo.py site/public

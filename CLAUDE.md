@@ -22,7 +22,7 @@ no database, no accounts and no user data. Keep it that way unless JC approves a
 
 ## Commands
 
-    pip install -r requirements-dev.txt                                     # exact versions, keep them pinned
+    pip install -r pipeline/requirements-dev.txt                            # exact versions, keep them pinned
     (cd tests && npm ci)                                                    # once; also `npm run browser` off the cloud
     python -m pytest tests                                                  # seconds
     python pipeline/build.py --fetch --cache cache --out site/public        # about 8 minutes
@@ -61,6 +61,8 @@ styling it. On Dec 17, 2026 a home page rule for `.deal-head` broke the header o
 - Before opening a pull request, use the `check-pages` skill. To merge, use `ship-fair-catch`.
 - Cloudflare also builds a preview of every branch at its own public address. It uses the `previews` block in
   `wrangler.jsonc`; without that block every branch build fails.
+- Cloudflare runs `pipeline/cloudflare_build.sh`. Keep `.python-version` and `requirements.txt` in `pipeline/`, never
+  in the main folder: there, Cloudflare compiles Python from source and every build takes over three minutes longer.
 - Cloudflare's free plan allows 20,000 files. The site was at 15,464 on Dec 22, 2026. The page check warns from 18,000
   without stopping a release, and fails past 20,000. Before adding a section, estimate its files. If it would pass
   18,000, take the bundling proposal (`ideas.md`) back to JC first. Never move to a paid plan without JC's approval.
