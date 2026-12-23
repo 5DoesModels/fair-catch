@@ -525,6 +525,16 @@ def closest_table(r, ids, deals, url_of):
 </section>"""
 
 
+def pending_note(r):
+    """Why a new deal is graded on price alone: what's reported, and what isn't yet."""
+    if not getattr(r, "details_pending", False):
+        return ""
+    if pd.notna(getattr(r, "gtd_reported", np.nan)):
+        return (f'<p class="note"><strong>Details still coming.</strong> News reports say {money(r.gtd_reported)} is guaranteed, but not how much of that '
+                'is fully guaranteed at signing or how the pay is spread by year. Until that\'s known, the grades judge the price only.</p>')
+    return '<p class="note"><strong>Details still coming.</strong> This deal is new, and its guarantees aren\'t reported yet. Until they are, the grade judges the money only.</p>'
+
+
 def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None, closest=()):
     import players as PL
     his_page, his_deals = PL.PAGE_OF.get(r.deal_id, ("", 0))
@@ -564,7 +574,7 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
 <p class="opinion">Grades are opinion and analysis, judged at signing. The verdict compares the price with Fair Catch's estimate from comparable deals; it isn't a judgment of how good the player is.</p>
 {'<p class="note"><strong>Read line grades with care.</strong> No public stat separates a good offensive lineman from a great one, so his production number mostly measures how much he played. A record-setting lineman deal will usually grade as pricey here.</p>' if r.position in ("LT", "LG", "C", "RG", "RT") else ''}
 {('<p class="note"><strong>A big gap.</strong> He signed for ' + ('more than double' if r.money_ratio > 1 else 'less than half') + ' the fair middle. Gaps this large usually mean teams saw something the numbers can\'t yet: a breakout season the market believed in, a scheme fit, or a medical worry. The grade says the price was far from comparable deals, not that the team was wrong.</p>') if (r.money_ratio >= 2 or r.money_ratio <= 0.5) else ''}
-{'<p class="note"><strong>Details still coming.</strong> This deal is new, and its guarantees aren\'t reported yet. Until they are, the grade judges the money only.</p>' if getattr(r, "details_pending", False) else ''}"""
+{pending_note(r)}"""
     terms_dl = f"""<dl class="terms">
   <div><dt>Years</dt><dd>{yrs}</dd></div>
   <div><dt>Total value</dt><dd>{money(r.value)}</dd></div>
@@ -601,7 +611,11 @@ def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, 
     g25, g50, g75 = fair["gtd_share"]
     gr = rec["gtd_pct_rank"]
     gtd_body = f"""<p><span class="money">{money(r.guaranteed)}</span> was fully guaranteed at signing, <span class="money">{pct(r.gtd_share, 0)}</span> of the <span class="money">{money(r.value)}</span> total. Comparable deals guaranteed <span class="money">{g25:.0f}%</span> to <span class="money">{g75:.0f}%</span> (middle <span class="money">{g50:.0f}%</span>).</p>"""
-    if gr >= 70:
+    if getattr(r, "details_pending", False):
+        said = f'<span class="money">{money(r.gtd_reported)}</span> is guaranteed, according to news reports. ' if pd.notna(getattr(r, "gtd_reported", np.nan)) else ""
+        gtd_body = f"""<p>{said}The full guarantee at signing isn't reported yet. Comparable deals fully guaranteed <span class="money">{g25:.0f}%</span> to <span class="money">{g75:.0f}%</span> of the total (middle <span class="money">{g50:.0f}%</span>).</p>"""
+        gn = "Not graded yet: the full guarantee isn't reported."
+    elif gr >= 70:
         gn = "More security than most comparable deals. That's a win for the player's side."
     elif gr <= 30:
         gn = "Less guaranteed money than comparable deals. The team kept its options open."
@@ -756,6 +770,10 @@ def calc_panel(r, rec, cap):
         srows.append(f"<tr><td>{label}</td><td class='num'>{pct(mid)}</td><td class='num'>{money(to_m(mid))}</td><td class='num'>{chg}</td></tr>")
         prev = mid
     g = fair.get("growth") or 0.0
+    if getattr(r, "details_pending", False):
+        structure = "<p>Structure counts as zero until the full guarantee and the yearly pay are reported.</p>"
+    else:
+        structure = f"""<p class="money">player structure = 0.3 &times; (0.6 &times; {r.gtd_pct_rank:.0f} + 0.4 &times; {r.cash_pct_rank:.0f} &minus; 50) = {r.p_struct:+.1f} &nbsp;&nbsp; team structure = 0.3 &times; (0.5 &times; {100 - r.gtd_pct_rank:.0f} + 0.5 &times; {r.flex_pct_rank:.0f} &minus; 50) = {r.t_struct:+.1f}</p>"""
     return f"""<details class="panel" id="calculation"><summary><h2>Show the calculation</h2></summary>
 <p>Every number behind this deal's price and grades, in order. The formulas are in the <a href="/methods/#formulas">technical appendix</a>; the settings are the ones the site runs on today ({SITE_VERSION}).</p>
 <h3>Inputs</h3>
@@ -767,7 +785,7 @@ def calc_panel(r, rec, cap):
 <p>Fair range {pct(fair['apy_pct_lo'])} to {pct(fair['apy_pct_hi'])} of the cap. Spread s = {fair['spread']:.3f}.</p>
 <h3>From price to grades</h3>
 <p class="money">z = log({pct(r.apy_pct)} / {pct(fair['apy_pct_mid'])}) / {min(fair['spread'], V.GRADE_MAX_SPREAD):.3f} = {r.money_z:+.2f} &nbsp;&rarr;&nbsp; money = {r.money_score:.1f}</p>
-<p class="money">player structure = 0.3 &times; (0.6 &times; {r.gtd_pct_rank:.0f} + 0.4 &times; {r.cash_pct_rank:.0f} &minus; 50) = {r.p_struct:+.1f} &nbsp;&nbsp; team structure = 0.3 &times; (0.5 &times; {100 - r.gtd_pct_rank:.0f} + 0.5 &times; {r.flex_pct_rank:.0f} &minus; 50) = {r.t_struct:+.1f}</p>
+{structure}
 <p class="money">player {r.player_score:.1f} ({esc(r.player_grade)}) &nbsp; team {r.team_score:.1f} ({esc(r.team_grade)}) &nbsp; verdict score {r.net:.1f} &rarr; {esc(r.verdict)}</p>
 <p class="small">Inputs come from nflverse stats and Over The Cap contract data as of the build date. Spot something wrong? <a href="{REPORT_URL}">Report a data error</a>.</p>
 </details>"""

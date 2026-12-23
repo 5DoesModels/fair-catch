@@ -122,6 +122,8 @@ def _row(r, rows_by_id, url_of):
 
     yrs = int(r.years) if pd.notna(r.years) else 1
     gtd = f", {R.money(r.guaranteed)} fully guaranteed" if pd.notna(r.guaranteed) and r.guaranteed > 0 else ""
+    if pd.notna(getattr(r, "gtd_reported", None)):
+        gtd = f", {R.money(r.gtd_reported)} guaranteed as reported"
     terms = f"{yrs} year{'s' if yrs != 1 else ''}, {R.money(r.value)} total{gtd}"
     money = f'<span class="dr-money"><b>{R.money(r.apy)}</b><span class="small">a year</span></span>'
     anchor = f"c{r.year_signed}-{R.slug(r.team)}"
