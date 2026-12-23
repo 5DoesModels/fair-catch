@@ -43,7 +43,7 @@ CHANGES = [
      "Some grades depended on which computer built the site. When a player signed two contracts in one year at different positions, nothing said which position his season should be ranked at, "
      "so the computer's processor settled it. Now it's the position his team's roster listed him at that season, or the bigger deal's when the roster can't settle it. "
      "Deals that tie in the math now have a fixed order too, so the same data always gives the same grades. "
-     "146 of 4,375 graded contracts changed a grade or a verdict, most by one step, because players are ranked against each other. 27 verdicts changed. Accuracy on past deals is the same as before."),
+     "146 of 4,375 graded contracts changed a grade or a verdict, most by one step, because players are ranked against each other. 27 verdicts changed. Two verdicts on unsigned players changed too: Patrick Queen (Risky to Bad deal) and Ronnie Hickman (Worth it to Risky). Accuracy on past deals is the same as before."),
     ("2026-12-21", "2026.12.5", "Correction",
      "Drag the price now judges a different price on price alone, and never calls a price fair outside the fair range shown. It used to carry over the real deal's guarantee and early cash, "
      "which could push FAIR past that range: Riley Moss's slider called $31M a year fair when his range tops out at $28.5M. Published grades don't change."),

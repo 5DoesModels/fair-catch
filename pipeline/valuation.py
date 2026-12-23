@@ -968,11 +968,12 @@ def grade(target, comps, fr):
     net = money + 0.5 * (p_struct - t_struct)
     return {
         "money_ratio": round(ratio, 3), "money_z": round(z, 2), "money_score": round(money, 1),
-        "gtd_pct_rank": round(gtd, 1), "cash_pct_rank": round(cash, 1),
-        "flex_pct_rank": round(flex, 1),
+        # + 0.0 turns a rounded "-0.0" into "0.0"
+        "gtd_pct_rank": round(gtd, 1) + 0.0, "cash_pct_rank": round(cash, 1) + 0.0,
+        "flex_pct_rank": round(flex, 1) + 0.0,
         "player_score": round(player, 1), "team_score": round(team, 1),
         "player_grade": letter(player), "team_grade": letter(team),
-        "p_struct": round(p_struct, 1) + 0.0, "t_struct": round(t_struct, 1) + 0.0, "net": round(net, 1) + 0.0,
+        "p_struct": round(p_struct, 1), "t_struct": round(t_struct, 1), "net": round(net, 1),
         "verdict": verdict(net),
     }
 
