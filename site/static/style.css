@@ -85,7 +85,7 @@ h3 { font-size: 19px; margin: 26px 0 6px; }
 .stamp.verdict.v-over { --c: var(--v-over); }
 .stamp.verdict.v-pf { --c: var(--v-pf); }
 .stamp.verdict.v-fair { --c: var(--v-fair); }
-.stamp.verdict.v-tf { --c: var(--v-tf); }
+.stamp.verdict.v-tf { --c: var(--v-bar); }  /* the lighter copper is 2.6:1 on paper, too faint for text */
 .stamp.verdict.v-bar { --c: var(--v-bar); }
 .stamp.sm { min-width: 0; padding: 2px 8px; border-width: 2px; transform: rotate(-2deg); box-shadow: none; }
 .stamp.sm .grade { font-size: 18px; }
@@ -365,7 +365,7 @@ th[data-sort]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2
 .player-tabs .stamp.verdict { font-size: 14px; padding: 6px 10px; border-width: 3px; }
 
 /* the stamp "slam" animation starts at 1.9x size; keep it from widening the page on phones for that moment */
-.deal-head { overflow-x: clip; }
+.deal-head { overflow-x: clip; padding-inline: 10px; margin-inline: -10px; }  /* room for the stamps' tilt */
 
 /* ---- round 7: CBA notes, compare, briefs ---- */
 .margin-note { border-left: 3px solid var(--red, #b3261e); background: rgba(179, 38, 30, 0.05); padding: 8px 12px; margin: 14px 0; font-size: 14px; }
@@ -1116,3 +1116,39 @@ a.new-card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(-
 .verdict-box h2 .chip { font-size: .62em; padding: 2px 10px; vertical-align: .16em; }
 .verdict-qa dt { font-weight: 700; }
 .verdict-qa dd { margin: 2px 0 0; }
+
+/* ---------- lists on phones: our price and verdict first ----------
+   Position boards, free agents and the home lists keep every column on a
+   desktop. A phone shows the ones that answer the question, with the rest a
+   tap away (.cols-btn, board.js). */
+.ph-row, .ph-only, .cols-btn { display: none; }
+.own-call { display: block; }
+.b-deals { font-size: 13px; }
+.b-deals th { letter-spacing: .04em; }
+.b-deals :is(th, td) { padding-right: 7px; }
+.b-deals :is(th, td).num { padding-right: 9px; }
+@media (max-width: 1000px) {
+  .cols-btn { display: inline-block; min-height: 40px; background: none; color: var(--ink); }
+  .cols-btn[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+  .b-deals:not(.all-cols) :is(th, td):is(:nth-child(4), :nth-child(5), :nth-child(8), :nth-child(9), :nth-child(11)),
+  .b-fa:not(.all-cols) :is(th, td):is(:nth-child(5), :nth-child(6), :nth-child(7)),
+  .b-track:not(.all-cols) :is(th, td):is(:nth-child(2), :nth-child(5), :nth-child(8)),
+  .b-mini :is(th, td):is(:nth-child(3), :nth-child(6)),
+  .b-team td:is(:nth-child(4), :nth-child(5)) { display: none; }
+  .b-track:not(.all-cols) .ph-row, .b-mini .ph-row, .b-team .ph-row { display: block; font-size: 13px; color: var(--ink-2); }
+}
+@media (max-width: 720px) {
+  .b-lead:not(.all-cols) :is(th, td) { display: none; padding: 9px 8px 8px 0; }
+  .b-deals:not(.all-cols) :is(th, td):is(:nth-child(1), :nth-child(7), :nth-child(12), :nth-child(13)),
+  .b-fa:not(.all-cols) :is(th, td):is(:nth-child(1), :nth-child(8), :nth-child(12)),
+  .b-track:not(.all-cols) :is(th, td):is(:nth-child(1), :nth-child(3), :nth-child(9)) { display: table-cell; }
+  .b-lead:not(.all-cols) { font-size: 15px; }
+  .b-lead:not(.all-cols) .ph-row { display: block; font-size: 13px; color: var(--ink-2); }
+  .b-lead:not(.all-cols) td.num .ph-row { font-family: var(--sans); white-space: nowrap; }
+  .b-deals:not(.all-cols) :is(th, td):is(:nth-child(12), :nth-child(13)) { text-align: center; }
+  .b-lead:not(.all-cols) :is(th, td):last-child, .b-deals:not(.all-cols) :is(th, td):nth-child(13) { padding-right: 0; }
+  .b-fa:not(.all-cols) td.ph-only { color: var(--ink-2); }
+  .b-fa:not(.all-cols) .own-call { display: none; }
+}
+@media (max-width: 380px) { :is(.b-deals, .b-mini) .chip { letter-spacing: 0; } .b-deals:not(.all-cols) td.num .ph-row { display: none; } }
+.fa-foot { margin: 18px 0; }
