@@ -121,7 +121,7 @@ three ways: re-signing with his team, the open market, and the franchise tag.</p
                      for i, l, h in items)
     tabs = (f'<nav class="tabs" role="tablist" aria-label="His contracts">{nav}</nav>'
             f'<div class="tabpanels player-tabs" data-default="{items[0][0]}">{panels}</div><script src="/static/tabs.js" defer></script>')
-    teams = list(dict.fromkeys(g.sort_values("year_signed").team))
+    teams = list(dict.fromkeys(g.sort_values("year_signed", kind="stable").team))
     n = len(g)
     body = f"""<p class="kicker">{R.esc(R.POS_NAME.get(pos, pos))} &middot; player</p>
 <h1>{R.esc(name)}</h1>
