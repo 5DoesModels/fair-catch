@@ -1,5 +1,5 @@
 {
- "made": "2026-12-22",
+ "made": "2026-12-23",
  "last_season": 2025,
  "min_pct": 2.0,
  "deals": 1627,
@@ -48,6 +48,55 @@
    "n": 537,
    "paid_off": 146,
    "typical_back": 0.67
+  }
+ },
+ "unsigned": {
+  "n": 1006,
+  "sided": 836,
+  "right": 550,
+  "always_no": 499,
+  "odds": {
+   "good": {
+    "n": 12,
+    "paid_off": 10
+   },
+   "worth": {
+    "n": 243,
+    "paid_off": 143
+   },
+   "risky": {
+    "n": 170,
+    "paid_off": 75
+   },
+   "bad": {
+    "n": 581,
+    "paid_off": 184
+   }
+  }
+ },
+ "same_length": {
+  "years": 3,
+  "n": 1114,
+  "sided": 921,
+  "right": 565,
+  "always_no": 586,
+  "odds": {
+   "good": {
+    "n": 128,
+    "paid_off": 83
+   },
+   "worth": {
+    "n": 259,
+    "paid_off": 100
+   },
+   "risky": {
+    "n": 193,
+    "paid_off": 68
+   },
+   "bad": {
+    "n": 534,
+    "paid_off": 152
+   }
   }
  }
 }

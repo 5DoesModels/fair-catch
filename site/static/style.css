@@ -115,6 +115,9 @@ h3 { font-size: var(--t4); margin: 26px 0 6px; }
 .chip.v-fair { color: var(--v-fair); border-color: var(--gold); background: rgba(138, 132, 120, .12); }
 .chip.v-tf { color: var(--v-bar); border-color: var(--v-tf); }
 .chip.v-bar { color: #fff; background: var(--v-bar); border-color: var(--v-bar); }
+/* a verdict that a slightly different price would change */
+.close-line { margin: 8px 0 0; padding: 8px 12px; border: 1px dashed var(--ink-3); border-radius: var(--r1); max-width: 720px; font-size: var(--t3); }
+.close-tag { display: block; font-size: var(--t1); color: var(--ink-2); white-space: nowrap; }
 
 /* ---------- contract page ---------- */
 .deal-head { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: end; }

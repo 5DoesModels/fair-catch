@@ -29,6 +29,8 @@ VERDICTS = [
     (0.00, "bad", "Bad deal", "smart-no"),
 ]
 
+CLOSE_CALL = 0.05  # same rule as valuation.CLOSE_CALL
+
 with open(PATH) as _f:
     FIT = json.load(_f)
 
@@ -59,6 +61,18 @@ def verdict(p):
     return next(v[1:] for v in VERDICTS if p >= v[0])
 
 
+def close_call(price_over_rate, *who):
+    """(the verdict next door, the price that would earn it as a multiple of
+    this one) when a price within CLOSE_CALL would change the verdict, else None."""
+    p = chance(price_over_rate, *who)
+    best = None
+    for i, (cut, *_) in enumerate(VERDICTS[:-1]):
+        k = math.exp((math.log(p / (1 - p)) - math.log(cut / (1 - cut))) / FIT["price_coef"])
+        if abs(math.log(k)) <= math.log(1 + CLOSE_CALL) and (best is None or abs(math.log(k)) < abs(math.log(best[1]))):
+            best = (VERDICTS[i + 1 if p >= cut else i][2], k)
+    return best
+
+
 def judge(rate_pct, market_m, cap_m, age, availability, off_rookie_deal, played_last):
     """What we'd pay and our verdict, or None for a player too cheap to
     have been tested.
@@ -71,7 +85,7 @@ def judge(rate_pct, market_m, cap_m, age, availability, off_rookie_deal, played_
     rate = rate_pct * cap_m / 100
     who = (age, availability, off_rookie_deal, played_last)
     key, label, cls = verdict(chance(market_m / rate, *who))
-    return {"value": rate * share(*who), "market": market_m, "key": key, "label": label, "cls": cls, "rate": rate,
+    return {"close": close_call(market_m / rate, *who), "value": rate * share(*who), "market": market_m, "key": key, "label": label, "cls": cls, "rate": rate,
             "healthy": rate * share(age, 1.0, off_rookie_deal, played_last), "availability": availability, "played_last": played_last}
 
 
@@ -108,9 +122,10 @@ def attach_future(future, table, year, cap_m):
     return future
 
 
-def odds(key):
-    """(share of past deals at this verdict that paid off, how many deals)."""
-    o = FIT["odds"][key]
+def odds(key, test=FIT):
+    """(share of past deals at this verdict that paid off, how many deals).
+    test: FIT (price and length known) or FIT["unsigned"] (neither known)."""
+    o = test["odds"][key]
     return o["paid_off"] / o["n"], o["n"]
 
 
@@ -121,3 +136,16 @@ def hit_rate():
     right = o["good"]["paid_off"] + o["worth"]["paid_off"] + o["bad"]["n"] - o["bad"]["paid_off"]
     n = o["good"]["n"] + o["worth"]["n"] + o["bad"]["n"]
     return right / n, n
+
+
+def always_no():
+    """Share of those same deals that didn't pay off: the score for saying so every time."""
+    o = [FIT["odds"][k] for k in ("good", "worth", "bad")]
+    return 1 - sum(x["paid_off"] for x in o) / sum(x["n"] for x in o)
+
+
+def unsigned():
+    """The same two scores and the number of deals, for calls made the way an
+    unsigned player gets them: (share right, share for always saying no, deals)."""
+    u = FIT["unsigned"]
+    return u["right"] / u["sided"], u["always_no"] / u["sided"], u["sided"]

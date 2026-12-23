@@ -54,3 +54,27 @@ def test_the_test_never_looks_ahead():
                            rate=5 + i % 5, price=6.0, gave=5.0 - (i % 9) / 3) for y in range(2017, 2023) for i in range(20)])
     changed = d.assign(gave=d.gave.where(d.year < 2020, 0.0))
     assert list(F.test(d).key) == list(F.test(changed).key)
+
+
+def test_the_unsigned_test_is_reported_on_its_own():
+    right, no, n = OV.unsigned()
+    odds = OV.FIT["unsigned"]["odds"]
+    assert n == sum(odds[k]["n"] for k in ("good", "worth", "bad")) == OV.FIT["unsigned"]["sided"]
+    assert no < right < OV.hit_rate()[0]
+    assert 0.5 < OV.always_no() < OV.hit_rate()[0]
+
+
+def test_close_call_names_the_price_that_changes_the_verdict():
+    who, close = (27, 0.9, True, 0.9), 0
+    for i in range(60, 160):
+        x = i / 100
+        now = OV.verdict(OV.chance(x, *who))[1]
+        near = {OV.verdict(OV.chance(x * m, *who))[1] for m in (1.0499, 1 / 1.0499)}
+        got = OV.close_call(x, *who)
+        assert (got is not None) == (near != {now})
+        if got:
+            close += 1
+            other, k = got
+            step = 1.0001 if k > 1 else 1 / 1.0001
+            assert OV.verdict(OV.chance(x * k * step, *who))[1] == other != now
+    assert 0 < close < 60
