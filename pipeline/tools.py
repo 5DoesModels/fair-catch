@@ -322,7 +322,7 @@ def agents_page(graded, url_of, meta):
     latest = int(graded.year_signed.max())
     ny = meta["next_year"]
     tool = lambda href, t, d: f'<a class="path" href="{href}"><h3>{t}</h3><p>{d}</p></a>'
-    body = f"""<p class="kicker">For agents and anyone at the table</p>
+    body = f"""<p class="kicker as-is">For agents and anyone at the table</p>
 <h1>Agent tools</h1>
 <p class="lede">Everything on Fair Catch an agent would reach for before a negotiation, in one place: the market at each position, a printable brief for every free agent, extension timing, and the contract terms that come up at the table.</p>
 <div class="paths">

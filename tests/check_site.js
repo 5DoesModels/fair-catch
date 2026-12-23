@@ -94,6 +94,9 @@ function look(minText) {
       if (b.width && (b.right > window.innerWidth + 1 || b.left < -1)) { out.push("has words off the edge in the " + label + ': "' + t.textContent + '"'); break; }
     }
   }
+  const tiny = [...document.querySelectorAll("body *")].find((e) => e.getClientRects().length && !e.closest("svg") &&
+    [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 12);
+  if (tiny) out.push('has text under 12px: "' + tiny.textContent.trim().slice(0, 40) + '"');
   const h1 = document.querySelector("h1");
   if (!h1) return out.concat("has no page title");
   const stamps = [...document.querySelectorAll(".stamp")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);

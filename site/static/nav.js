@@ -20,16 +20,16 @@
   addEventListener("resize", onScroll);
   onScroll();
 
-  // ---- "More below" cue on long pages: shows until you're near the end
+  // ---- "More below" cue on long pages: gone for good after the first scroll
   var cue = $("#more-cue");
   if (cue) {
-    var cueTick = false;
+    var scrolled = false;
     var setCue = function () {
-      cueTick = false;
-      var left = root.scrollHeight - (scrollY + innerHeight);
-      cue.classList.toggle("on", left > innerHeight * 0.6);
+      if (scrollY > 8) scrolled = true;
+      cue.classList.toggle("on", !scrolled && root.scrollHeight - innerHeight > innerHeight * 0.6);
+      cue.tabIndex = cue.classList.contains("on") ? 0 : -1;
     };
-    addEventListener("scroll", function () { if (!cueTick) { cueTick = true; requestAnimationFrame(setCue); } }, { passive: true });
+    addEventListener("scroll", setCue, { passive: true });
     addEventListener("resize", setCue);
     cue.addEventListener("click", function () {
       scrollBy({ top: innerHeight * 0.8, behavior: root.classList.contains("calm") ? "auto" : "smooth" });
@@ -89,12 +89,12 @@
     list.textContent = "";
     if (!typed) {
       hits = recent();
-      if (!hits.length) { li("pal-grp", "Type a player, team or term. Try " + (data ? "\"Mahomes\" or \"dead money\"" : "a last name") + "."); return; }
+      if (!hits.length) { li("pal-note", "Type a player, team or term. Try " + (data ? "\"Mahomes\" or \"dead money\"" : "a last name") + "."); return; }
       li("pal-grp", "Recent");
-    } else if (!data) { li("pal-grp", "Loading…"); return; }
+    } else if (!data) { li("pal-note", "Loading…"); return; }
     else {
       hits = FC.find(data, q.value, 14);
-      if (!hits.length) { li("pal-grp", "No match. Try a last name or a team."); return; }
+      if (!hits.length) { li("pal-note", "No match. Try a last name or a team."); return; }
       if (hits.close) li("pal-note", "No exact match. These are close spellings.");
       // the group holding the best match goes first
       var order = { Players: 0, Teams: 1, Pages: 2, Terms: 3 }, lead = {};
