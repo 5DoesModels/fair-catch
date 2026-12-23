@@ -45,7 +45,7 @@
     $("rx-out").innerHTML = "<div class='facts'>" + cell("Converted", m(amt), amt < num("rx-amt") ? "capped to keep the minimum salary" : "paid now as a bonus") +
       cell("Cap saved this year", m(save), "spread over " + yrs + " year" + (yrs > 1 ? "s" : "")) +
       cell("Added each later year", yrs > 1 ? m(per) : "&ndash;", yrs > 1 ? "until the deal ends" : "one year left: no savings") + "</div>" +
-      "<div class='table-wrap'><table><thead><tr><th>Year</th><th class='num'>Cap change</th><th class='num'>Dead money if cut after this year</th></tr></thead><tbody>" +
+      "<div class='table-wrap'><table><thead><tr><th>Year</th><th class='num'>Cap change</th><th class='num as-is'>Dead money if cut after this year</th></tr></thead><tbody>" +
       line.join("") + "</tbody></table></div>";
   });
 

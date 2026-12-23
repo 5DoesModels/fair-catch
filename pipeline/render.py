@@ -504,7 +504,7 @@ def closest_table(r, ids, deals, url_of):
 def deal_page(r, rec, deals, prod_lookup, url_of, table=None, last_season=None, all_pro=None, closest=()):
     import players as PL
     his_page, his_deals = PL.PAGE_OF.get(r.deal_id, ("", 0))
-    his_link = (f'<a href="{his_page}">{f"All {his_deals} of his contracts" if his_deals > 1 else "His player page"}</a>' if his_page else "")
+    his_link = (f'<a class="as-is" href="{his_page}">{f"All {his_deals} of his contracts" if his_deals > 1 else "His player page"}</a>' if his_page else "")
     cap = r.cap
     fair = rec["fair"]
     lo, mid, hi = fair["apy_pct_lo"], fair["apy_pct_mid"], fair["apy_pct_hi"]
@@ -966,7 +966,7 @@ def home(graded, url_of, summary=None, next_year=None, fa=None):
     tnav = "".join(f'<a role="tab" href="#{i}" data-tab="{i}"{" aria-selected=\"true\"" if k == 0 else ""}>{esc(l)}</a>' for k, (i, l, _) in enumerate(tabs_items))
     tpan = "".join(f'<section class="tabpanel" id="{i}" role="tabpanel" data-label="{esc(l)}">{h}</section>' for i, l, h in tabs_items)
     body = f"""<div class="hero">
-<p class="kicker">Football contracts, graded from both sides of the table</p>
+<p class="kicker as-is">Football contracts, graded from both sides of the table</p>
 <h1>Every contract has two sides.</h1>
 <p class="lede">We grade every veteran deal twice, for the player and for the team. For free agents, we name our own price before anyone signs.</p>
 <div class="hero-acts"><button type="button" class="hero-find" data-find>{_svg("search")}<span>Look up a player, team or term</span><kbd>/</kbd></button>
