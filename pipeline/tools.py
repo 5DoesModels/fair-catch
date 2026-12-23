@@ -218,14 +218,15 @@ def brief_page(x, meta, deals):
     bl = x.get("by_len") or {}
     lens = "".join(f"<td class='num'>{money(x['free_agent'][1] * r * cap / 100)}</td>" for n, r in sorted(bl.items()))
     lhead = "".join(f"<th class='num'>{n} yr{'s' if n > 1 else ''}{'+' if n == max(bl) else ''}</th>" for n in sorted(bl))
-    comps = []
-    for did, _ in (fa.get("comps") or [])[:8]:
-        c = deals.get(did)
-        if c is None:
-            continue
-        comps.append(f"<tr><td>{esc(c.player)}</td><td>{esc(str(c.team).split('/')[-1])}</td><td class='num'>{c.year_signed}</td>"
-                     f"<td class='num'>{c.age:.0f}</td><td class='num'>{c.prod_pct:.0f}</td><td class='num'>{money(c.apy)}</td>"
-                     f"<td class='num'>{int(c.years) if c.years == c.years else '-'}</td><td class='num'>{money(c.apy_pct * cap / 100)}</td></tr>")
+    def deal_row(did):
+        c = deals[did]
+        return (f"<tr><td>{esc(c.player)}</td><td>{esc(str(c.team).split('/')[-1])}</td><td class='num'>{c.year_signed}</td>"
+                f"<td class='num'>{c.age:.0f}</td><td class='num'>{c.prod_pct:.0f}</td><td class='num'>{money(c.apy)}</td>"
+                f"<td class='num'>{int(c.years) if c.years == c.years else '-'}</td><td class='num'>{money(c.apy_pct * cap / 100)}</td></tr>")
+    deal_table = lambda ids: (
+        '<table class="brief-table"><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th>'
+        f'<th class="num">APY</th><th class="num">Yrs</th><th class="num">In {meta["next_year"]} $</th></tr></thead><tbody>'
+        + "".join(deal_row(d) for d in ids if d in deals) + "</tbody></table>")
     mid = x["free_agent"][1] * cap / 100
     spread = fa.get("fr", {}).get("spread", 0.3)
     ask, smart = mid * math.exp(0.30 * spread), mid * math.exp(-0.30 * spread)
@@ -246,8 +247,10 @@ def brief_page(x, meta, deals):
 <div class="grid-2"><div><h3>Player's side</h3><p>Open at <strong>{money(ask)}</strong>; anything above {money(x['free_agent'][2] * cap / 100)} is a win.</p></div>
 <div><h3>Team's side</h3><p>Open at <strong>{money(smart)}</strong>; anything under {money(x['free_agent'][0] * cap / 100)} is a win.</p></div></div>
 {tag_line}
-<h2>The comps behind the price</h2>
-<table class="brief-table"><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">Yrs</th><th class="num">In {meta['next_year']} $</th></tr></thead><tbody>{''.join(comps)}</tbody></table>
+<h2>Players most like him</h2>
+{deal_table(x.get("closest", [])[:5])}
+<h2>The deals behind the open-market price</h2>
+{deal_table([d for d, _ in (fa.get("comps") or [])[:5]])}
 <h2>Terms to know</h2><ul>{''.join(f'<li>{esc(n)}</li>' for n in notes)}</ul>
 <p class="small">Opinion and analysis, not advice. Dollars use {cap_note(meta)}. Method: fair-catch on the web, /methods/. Contract data: Over The Cap via nflverse.</p>
 </div>"""

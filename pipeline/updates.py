@@ -18,6 +18,9 @@ UPDATES = [
      "Charts are redrawn for small screens, so nothing is cut off. On a keyboard, arrow keys read each mark.", "/positions/wr/"),
     ("Dec 23", "redesign", "Tools that open with an example",
      "Compare two deals and Build a deal now start with real players. Type a name to swap in your own.", "/compare/"),
+    ("Dec 23", "redesign", "Closer matches in \"Players like him\"",
+     "Free agent and contract pages now list the recent signers closest in age and production, whatever kind of deal they got. "
+     "The deals behind each price keep their own list. No prices or grades changed.", "/free-agents/"),
     ("Dec 23", "redesign", "Our free agent calls, on the home page",
      "The home page now shows three of our calls: what we'd pay, the market's guess and the verdict. Start here and the FAQ explain them.", "/guide/#our-verdict"),
     ("Dec 23", "new", "Links that show what they are",
