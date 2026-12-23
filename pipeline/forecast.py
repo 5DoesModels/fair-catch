@@ -38,7 +38,7 @@ import valuation as V  # noqa: E402
 KINDS = ("free_agent", "re_sign", "rookie_ext")
 TERMS = (1, 2, 3, 4, 5)  # V.prepare's "term": an extension counts one year more than its new years
 KEY = ["gsis_id", "kind", "term"]
-KNOWN = ["gsis_id", "player", "position", "team_now", "age", "prod_pct", "availability", "proven_elite", "starter_last",
+KNOWN = ["gsis_id", "player", "position", "team_code", "age", "prod_pct", "availability", "proven_elite", "starter_last",
          "draft_round", "prior_pct", "prior_ago", "released_recent", "anchor_pct"]
 COMPS = V.COMP_COLS + ["proven_elite", "availability"]
 _RUN = {}
