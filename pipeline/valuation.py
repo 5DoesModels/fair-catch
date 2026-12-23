@@ -65,7 +65,7 @@ def is_tender_amount(year, apy):
     return any(abs((apy or 0) - a) < 0.006 for a in RFA_TENDERS.get(int(year), ()))
 
 
-METHOD_VERSION = "2026.12.5"  # bump when a change moves prices or grades; log it in render.CHANGES
+METHOD_VERSION = "2026.12.6"  # bump when a change moves prices or grades; log it in render.CHANGES
 GRADED_FROM = 2017  # snap counts start in 2012, so 2017 is the first year whose comps (2014 on) have two full seasons of production
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
@@ -84,7 +84,9 @@ TYPE_LABEL = {"rookie_ext": "Rookie extension", "free_agent": "Free agent",
 def wquantile(values, weights, qs):
     v = np.asarray(values, float)
     w = np.asarray(weights, float)
-    o = np.argsort(v)
+    # Rounded, because two equal values can differ in the last digit on another
+    # processor, which would swap them and move the answer.
+    o = np.argsort(np.round(v, 9), kind="stable")
     v, w = v[o], w[o]
     cw = np.cumsum(w) - 0.5 * w
     cw /= w.sum()
@@ -121,7 +123,7 @@ STAR_MIN_GAMES = 6
 
 
 def season_table(prod):
-    t = prod.sort_values("production_pct").drop_duplicates(["gsis_id", "season"], keep="last")
+    t = prod.sort_values("production_pct", kind="stable").drop_duplicates(["gsis_id", "season"], keep="last")
     if "inj_games" not in t:
         t = t.assign(inj_games=0)
     return {(g, s): (rp, pp, gm, sg, ij) for g, s, rp, pp, gm, sg, ij in
@@ -757,7 +759,7 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
         if ts == ts:
             role_w = np.where((cand.starter_last.fillna(0) >= STARTER_CUT) == (ts >= STARTER_CUT), 1.0, STARTER_W)
     cand["weight"] = pos_w * age_w * prod_w * type_w * rec_w * len_w * role_w
-    return cand[cand.weight > 0.01].sort_values("weight", ascending=False)
+    return cand[cand.weight > 0.01].sort_values("weight", ascending=False, kind="stable", key=lambda w: w.round(12))
 
 
 STARTER_CUT = 0.75  # started this share of the games he played last season (6+ games)
@@ -970,7 +972,7 @@ def grade(target, comps, fr):
         "flex_pct_rank": round(flex, 1),
         "player_score": round(player, 1), "team_score": round(team, 1),
         "player_grade": letter(player), "team_grade": letter(team),
-        "p_struct": round(p_struct, 1), "t_struct": round(t_struct, 1), "net": round(net, 1),
+        "p_struct": round(p_struct, 1) + 0.0, "t_struct": round(t_struct, 1) + 0.0, "net": round(net, 1) + 0.0,
         "verdict": verdict(net),
     }
 
@@ -1024,7 +1026,7 @@ def _grade_row(i):
             rec["status"] = "GRADED"
             rec["fair"] = {k: v for k, v in fr.items() if k != "apy_pct_adj"}
             adj = fr["apy_pct_adj"]
-            order = np.argsort(-comps.weight.values)
+            order = np.argsort(-np.round(comps.weight.values, 12), kind="stable")
             rec["comps"] = [[comps.deal_id.values[i], float(comps.weight.values[i]), float(adj[i])]
                             for i in order[:40]]
             rec["dots"] = [round(float(adj[i]), 3) for i in order[:60]]

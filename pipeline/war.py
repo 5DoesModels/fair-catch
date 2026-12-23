@@ -66,7 +66,7 @@ def season_war(prod, c):
     (share of the cap one win costs)."""
     curves = value_curves(c)
     p = prod.copy()
-    p = p.sort_values("production_pct").drop_duplicates(["gsis_id", "season"], keep="last")
+    p = p.sort_values("production_pct", kind="stable").drop_duplicates(["gsis_id", "season"], keep="last")
     share = (p.games / p.season_games.clip(lower=1)).clip(0, 1)
     val = [curve_at(curves, pos, pr) for pos, pr in zip(p.position, p.production_pct.fillna(0))]
     repl = np.array([curve_at(curves, pos, REPLACEMENT_PROD) for pos in p.position])

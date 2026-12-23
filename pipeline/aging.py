@@ -22,7 +22,7 @@ AGES = range(22, 37)
 def curves(prod, players):
     dob = dict(players.dropna(subset=["gsis_id", "birth_date"])[["gsis_id", "birth_date"]].values)
     p = prod[(prod.games >= MIN_GAMES) & prod.rate_pct.notna()][["gsis_id", "season", "position", "rate_pct"]]
-    p = p.sort_values("production_pct" if "production_pct" in p else "rate_pct").drop_duplicates(["gsis_id", "season"])
+    p = p.sort_values("production_pct" if "production_pct" in p else "rate_pct", kind="stable").drop_duplicates(["gsis_id", "season"])
     nxt = p.rename(columns={"rate_pct": "rate_next"}).assign(season=lambda d: d.season - 1)[["gsis_id", "season", "rate_next"]]
     pairs = p.merge(nxt, on=["gsis_id", "season"])
     pairs["age"] = [V.age_at(dob.get(g), s) for g, s in zip(pairs.gsis_id, pairs.season)]

@@ -103,7 +103,7 @@ def cap_rows(contracts, games_played=None):
     the team that season. Each player's season table repeats on every
     contract row, so we keep one row per player."""
     games_played = games_played or {}
-    c = contracts.sort_values("year_signed").groupby("otc_id").tail(1)
+    c = contracts.sort_values("year_signed", kind="stable").groupby("otc_id").tail(1)
     out = []
     for r in c.itertuples():
         if r.season_history is None:
@@ -155,7 +155,7 @@ def cut_math(contracts, season):
     if he's cut before June 1, and what cutting him saves. From Over The Cap's
     year-by-year table: remaining signing-bonus proration plus any salary
     that's guaranteed."""
-    c = contracts.sort_values("year_signed").groupby("otc_id").tail(1)
+    c = contracts.sort_values("year_signed", kind="stable").groupby("otc_id").tail(1)
     nxt = season + 1
     out = {}
     for r in c.itertuples():
@@ -186,7 +186,7 @@ def gone_players(contracts, cap, season):
     """Veteran deals a team ended early (release, retirement) that would still
     be running this season. The free data has no dead-money table, so the
     estimate is the guarantee he hadn't earned yet when the deal ended."""
-    c = contracts.sort_values("year_signed").groupby("otc_id").tail(1)
+    c = contracts.sort_values("year_signed", kind="stable").groupby("otc_id").tail(1)
     on = set(zip(cap[cap.season == season].otc_id, cap[cap.season == season].team))
     out = []
     for r in c.itertuples():
@@ -228,7 +228,7 @@ def team_metrics(cap):
         tot = g.cap.sum()
         if tot <= 0:
             continue
-        qb = g[g.position == "QB"].sort_values("cap", ascending=False)
+        qb = g[g.position == "QB"].sort_values("cap", ascending=False, kind="stable")
         rb = g[g.position == "RB"].cap.max() if (g.position == "RB").any() else 0.0
         top = g.cap.nlargest(5).sum()
         rows.append({
@@ -270,7 +270,7 @@ def blueprint(tm, rec, upto):
     for k in out:
         out[k]["tiers"] = {key: (d[f(d)][k].mean() if k == "qb_rookie" else d[f(d)][k].median()) for key, _, f in TIERS}
         out[k]["tier_n"] = {key: int(f(d).sum()) for key, _, f in TIERS}
-    champs = d[d.champion].sort_values("season")
+    champs = d[d.champion].sort_values("season", kind="stable")
     return out, final4, champs, d
 
 
@@ -342,7 +342,7 @@ def build(contracts, cache, fa_rows, graded, prod=None, cap=None):
             r = rec[(rec.team == t) & (rec.season == y)]
             r = r.iloc[0].to_dict() if len(r) else None
             ck = checks_for(m, bp)
-            rows = cap[(cap.team == t) & (cap.season == y)].sort_values("cap", ascending=False)
+            rows = cap[(cap.team == t) & (cap.season == y)].sort_values("cap", ascending=False, kind="stable")
             if r is None:
                 result = "Season not played yet"
             elif r.get("champion"):
@@ -361,7 +361,7 @@ def build(contracts, cache, fa_rows, graded, prod=None, cap=None):
         g = graded[graded.team == t]
         # dollar-weighted: a $40M deal says more about a front office than a $2M one
         fo = float(np.average(g.team_score, weights=g.apy.clip(lower=1))) if len(g) else float("nan")
-        hist = rec[rec.team == t].sort_values("season")
+        hist = rec[rec.team == t].sort_values("season", kind="stable")
         nxt = cap[(cap.team == t) & (cap.season == season_now + 1) & cap.on_roster].cap.sum()
         team_cuts = sorted([v for (o, tm_), v in cuts.items() if tm_ == t], key=lambda v: -v["cap"])
         fas = [x for x in fa_rows if x["team"].split("/")[-1] == t or x["team"] == t]
@@ -371,7 +371,7 @@ def build(contracts, cache, fa_rows, graded, prod=None, cap=None):
                     "fo_grade": V.letter(fo) if fo == fo else "&ndash;", "deals": g, "history": hist,
                     "roster": cur["roster"], "dead": cur["dead"], "next_committed": nxt, "fas": fas,
                     "cuts": team_cuts, "seasons": seasons,
-                    "gone": gone[gone.team == t].sort_values("unpaid_gtd", ascending=False) if len(gone) else gone})
+                    "gone": gone[gone.team == t].sort_values("unpaid_gtd", ascending=False, kind="stable") if len(gone) else gone})
     # Averages of hundreds of deals all land near the middle (a B), so the
     # Deals grade is graded on a curve: each team against the other 31.
     sc = pd.Series({x["team"]: x["fo_score"] for x in out}).dropna()
