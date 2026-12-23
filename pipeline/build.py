@@ -25,7 +25,8 @@ REPORTED = os.path.join(os.path.dirname(__file__), "..", "data", "reported_deals
 NAME_FIX = {"Matt Stafford": "Matthew Stafford"}
 
 
-def analyse(cache):
+def read(cache):
+    """The downloaded contracts, cleaned, with the player list."""
     contracts = pd.read_parquet(os.path.join(cache, "contracts.parquet"))
     # One spelling per player: "Michael Pittman, Jr." and "Michael Pittman Jr."
     # are the same man, and he is better known by his full first name.
@@ -34,12 +35,22 @@ def analyse(cache):
     # Two-team codes after a trade: current team last ("IND/KC" for Josh Downs).
     contracts["team"] = contracts.apply(valuation.current_last, axis=1)
     contracts = valuation.drop_superseded(contracts)
-    contracts = valuation.add_reported(contracts, pd.read_csv(REPORTED))
-    players = pd.read_parquet(os.path.join(cache, "players.parquet"))
+    return contracts, pd.read_parquet(os.path.join(cache, "players.parquet"))
+
+
+def measure(cache, contracts, players):
+    """Every contract with what he brought into it, and the production table."""
     seasons = range(fetch.FIRST_SEASON, fetch.LAST_SEASON + 1)
     ap = os.path.join(os.path.dirname(__file__), "..", "data", "all_pro.csv")
     prod = production.build(cache, contracts, seasons, ap)
-    c = valuation.prepare(contracts, players, prod)
+    return valuation.prepare(contracts, players, prod), prod
+
+
+def analyse(cache):
+    contracts, players = read(cache)
+    # Only here, not in read(): the locked 2027 forecasts use read() and stay as they were.
+    contracts = valuation.add_reported(contracts, pd.read_csv(REPORTED))
+    c, prod = measure(cache, contracts, players)
     growth = valuation.market_growth(c)
     res = valuation.run(c, growth=growth)
     for col in ["status", "money_z", "money_ratio", "money_score", "player_score", "team_score", "player_grade",
