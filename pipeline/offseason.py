@@ -227,6 +227,32 @@ def _m(v):
 
 
 # ------------------------------------------------------------------ similar deals
+CLOSE_AGE = 2.5      # ages this far apart count about 60%
+CLOSE_PROD = 6       # production this far apart counts about 60%
+CLOSE_RECENCY = 0.85  # a deal one league year older counts 85%
+CLOSE_MIN = 0.02     # past this (about 17 production points) nobody would call them similar
+CLOSE_KEEP = 3       # ...but always show this many
+
+
+def closest_players(pos, age, prod, pool, year, n=8, exclude=()):
+    """The players most like him who signed in `year` or the three league years
+    before it: same position, closest in age and production, each player once
+    (his closest deal). For showing only; prices come from V.comp_weights.
+
+    Pay plays no part, because picking players for their pay and then showing
+    them beside a price would prove nothing. The kind of deal doesn't either:
+    most stars sign extensions, so sorting by it hid the closest players."""
+    p = pool[(pool.position == pos) & (pool.year_signed <= year) & (pool.year_signed > year - V.COMP_YEARS)
+             & ~pool.gsis_id.isin(list(exclude))]
+    if not len(p):
+        return p
+    w = (np.exp(-0.5 * ((p.age - age) / CLOSE_AGE) ** 2 - 0.5 * ((p.prod_pct - prod) / CLOSE_PROD) ** 2)
+         * CLOSE_RECENCY ** (year - p.year_signed))
+    # Rounded, so a tie falls in the same order on every computer.
+    p = p.assign(sim=w.round(12)).sort_values("sim", ascending=False, kind="stable").drop_duplicates("gsis_id").head(n)
+    return p[(p.sim >= CLOSE_MIN) | (np.arange(len(p)) < CLOSE_KEEP)]
+
+
 def similar_deals(pos, age, prod, pool, before_year, n=8, exclude=()):
     """The closest past deals at his position by age and production, signed
     before `before_year` (older than the comps the price uses)."""

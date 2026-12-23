@@ -82,6 +82,7 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
         checks.append(f"His last veteran deal ({fr['prior']:.1f}% of the cap) counts {fr['prior_w'] * 100:.0f}% toward the price.")
     if fr.get("floor"):
         checks.append("Proven star: the top-of-market rule sets a floor under the fair middle.")
+    floor_note = ("<p class='small'>The proven-star rule did more to set his price than these deals did.</p>" if fr.get("floor") else "")
     checks_html = "".join(f"<li>{esc(c)}</li>" for c in checks)
     return f"""<section class="panel reveal">
 <h2>{title}</h2>
@@ -108,7 +109,7 @@ def _scenario(x, key, cap, curve, team_info, deals, url_of):
 </div>
 {length_table(x, mid, fr, yrs) if key == "free_agent" else ''}
 {'<ul class="checks">' + checks_html + '</ul>' if checks_html else ''}
-<details><summary>The closest comps</summary><div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">% cap</th></tr></thead><tbody>{''.join(comps)}</tbody></table></div></details>
+<details><summary>The deals behind this price</summary>{floor_note}<div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th class="num">Signed</th><th class="num">Age</th><th class="num">Prod.</th><th class="num">APY</th><th class="num">% cap</th></tr></thead><tbody>{''.join(comps)}</tbody></table></div></details>
 </section>"""
 
 
@@ -414,7 +415,7 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
     # ---- our verdict stays open; everything about the market folds into chapters
     last = surname(x["player"])
     lo, hi = (html.unescape(money(v * cap / 100)) for v in zones(x["detail"]["free_agent"]["fr"])[1:3])
-    n_sim = len({did for did, _ in x["detail"]["free_agent"].get("comps", [])[:8]} | set(x.get("similar", [])))
+    n_sim = len(x.get("closest", [])) + len(x.get("similar", []))
     market_title, market = f"What the market pays players like {esc(last)}", summary_box(x, meta, curves, table, deals)
     chapters = [
         ("market", market_title, f"Similar deals point to {lo} to {hi} a year on the open market.", market),
@@ -439,26 +440,24 @@ def fa_player_page(x, meta, curves, team_info, deals, url_of, table, all_pro):
 
 def similar_section(x, meta, deals, url_of):
     cap = meta["cap_guess"]
-    def row(did, hist=False):
+    def row(did):
         c = deals.get(did)
         if c is None:
             return ""
         name = f'<a href="{url_of[did]}">{esc(c.player)}</a>' if did in url_of else esc(c.player)
         verdict = chip(c.verdict) if isinstance(c.verdict, str) and c.verdict else '<span class="small">before grades</span>'
         sm = SM.chip(SMART.get(did)) if did in SMART else ""
-        return (f"<tr><td>{name}</td><td>{esc(str(c.team).split('/')[-1])}</td><td class='num'>{c.year_signed}</td><td class='num'>{c.age:.1f}</td>"
-                f"<td class='num'>{c.prod_pct:.0f}</td><td class='num'>{money(c.apy)}</td><td class='num'>{pct(c.apy_pct)}</td>"
-                f"<td class='num'>{money(c.apy_pct * cap / 100)}</td><td>{verdict}{(' ' + sm) if sm else ''}</td><td class='small'>{esc(O.outcome(c))}</td></tr>")
-    d = x["detail"].get("free_agent") or {}
-    recent = "".join(row(did) for did, _ in d.get("comps", [])[:8])
-    hist = "".join(row(did, True) for did in x.get("similar", []))
-    head = ("<thead><tr><th>Player</th><th>Team</th><th class='num'>Signed</th><th class='num'>Age</th><th class='num'>Prod.</th>"
-            f"<th class='num'>APY</th><th class='num'>% cap</th><th class='num'>In {meta['next_year']} $</th><th>Grade</th><th>What happened</th></tr></thead>")
+        return (f"<tr><td>{name}</td><td class='num'>{c.age:.1f}</td><td class='num'>{c.prod_pct:.0f}</td><td class='num'>{money(c.apy)}</td>"
+                f"<td class='num'>{money(c.apy_pct * cap / 100)}</td><td>{esc(str(c.team).split('/')[-1])}</td><td class='num'>{c.year_signed}</td><td>{esc(V.TYPE_LABEL.get(c.deal_type, ''))}</td><td>{verdict}{(' ' + sm) if sm else ''}</td><td class='small'>{esc(O.outcome(c))}</td></tr>")
+    recent = "".join(row(did) for did in x.get("closest", []))
+    hist = "".join(row(did) for did in x.get("similar", []))
+    head = ("<thead><tr><th>Player</th><th class='num'>Age</th><th class='num'>Prod.</th>"
+            f"<th class='num'>APY</th><th class='num'>In {meta['next_year']} $</th><th>Team</th><th class='num'>Signed</th><th>Type</th><th>Grade</th><th>What happened</th></tr></thead>")
     if not recent and not hist:
         return ""
     return f"""<section class="panel reveal">
-<p>Same position, similar age and production. "In {meta['next_year']} $" puts each deal's share of the cap in {meta['next_year']} money, so a 2016 deal and a 2026 deal compare fairly.</p>
-{('<h3>Recent: the comps behind his price</h3><div class="table-wrap"><table>' + head + '<tbody>' + recent + '</tbody></table></div>') if recent else ''}
+<p>Same position, closest in age and production. Pay plays no part in who makes these lists. "In {meta['next_year']} $" puts each deal's share of the cap in {meta['next_year']} money, so a 2016 deal and a 2026 deal compare fairly.</p>
+{('<h3>Most like him, last few years</h3><p class="small">For comparison. The price weighs the kind of deal too, so it leans on a different set, listed under each price in <a href="#ch-ranges">Good and bad prices for each side</a>.</p><div class="table-wrap"><table>' + head + '<tbody>' + recent + '</tbody></table></div>') if recent else ''}
 {('<h3>From past years</h3><p class="small">Older deals don\'t set his price (markets move), but they show how deals like this have worked out.</p><div class="table-wrap"><table>' + head + '<tbody>' + hist + '</tbody></table></div>') if hist else ''}
 </section>"""
 

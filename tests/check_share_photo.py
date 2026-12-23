@@ -5,7 +5,7 @@
 Each contract page carries the numbers for its "Save deal photo" image in a
 data-share payload. This makes sure each one matches what the page prints:
 grades, verdict, APY, years, the gap to fair, total value, guarantee, % of cap,
-age, fair range, comp count and the three closest comps.
+age, fair range, comp count and the three players most like him.
 """
 import glob, html, json, re, sys
 root = sys.argv[1]
@@ -32,10 +32,11 @@ for f in glob.glob(root + "/deals/*/index.html"):
     if (U(st.group(1)), U(st.group(2)), st.group(3)) != (c["pg"], c["tg"], c["v"]): errs.append(("stamps", st.groups()))
     nc = re.search(r"closest of (\d+) comparable deals", t)
     if int(nc.group(1)) != c["nComps"]: errs.append(("ncomps", nc.group(1), c["nComps"]))
-    rows = re.findall(r'<tr><td>(?:<a [^>]*>)?([^<]*)(?:</a>)?</td><td>([^<]*)</td><td class="num">(\d+)</td><td>[^<]*</td>\s*<td class="num">[^<]*</td><td class="num">[^<]*</td><td class="num">([^<]*)</td><td class="num">([^<]*)</td>', t.split('id="ch-comps"')[1])[:3]
-    want = [(U(a), U(b), int(y), U(p), U(q)) for a, b, y, p, q in rows]
+    num, cell = r'<td class="num">([^<]*)</td>', r"<td>([^<]*)</td>"
+    rows = re.findall(r"<tr><td>(?:<a [^>]*>)?([^<]*)(?:</a>)?</td>" + num * 4 + r"\s*" + num + cell + num, t.split('id="ch-similar"')[1].split("</table>")[0])[:3]
+    want = [(U(p), U(team), int(y), U(apy), U(share)) for p, _, _, apy, _, share, team, y in rows]
     got = [(x["p"], x["t"], x["y"], x["apy"], x["pc"]) for x in c["comps"]]
-    if want != got: errs.append(("comps", want, got))
+    if not want or want != got: errs.append(("players like him", want, got))
     lo, mid, hi, act = c["r"]
     if not (lo <= mid <= hi): errs.append(("range order", c["r"]))
     if errs:
