@@ -452,6 +452,29 @@ def drop_superseded(contracts):
     return contracts[~sup].copy()
 
 
+def add_reported(contracts, reported):
+    """Add deals entered by hand from news reports (data/reported_deals.csv).
+    Each one steps aside once the contract data lists a deal he signed that
+    year or later. gtd_reported marks these rows: the reports give a guarantee
+    but not how much of it is full at signing, and no yearly cash."""
+    new = []
+    for d in reported.itertuples():
+        his = contracts[contracts.gsis_id == d.gsis_id].sort_values("year_signed", kind="stable")
+        if not len(his):
+            raise ValueError(f"reported_deals.csv: no player with id {d.gsis_id} ({d.player})")
+        if his.year_signed.max() >= d.year:
+            continue
+        apy = d.value / d.years
+        new.append({**his.iloc[-1].to_dict(), "team": d.team, "is_active": True, "year_signed": d.year, "years": float(d.years),
+                    "value": d.value, "apy": apy, "apy_cap_pct": round(apy / CAP[d.year], 3), "guaranteed": np.nan,
+                    "inflated_value": np.nan, "inflated_apy": np.nan, "inflated_guaranteed": np.nan,
+                    "gtd_reported": d.guaranteed_reported})
+    out = contracts.assign(gtd_reported=np.nan)
+    if new:
+        out = pd.concat([out, pd.DataFrame(new)], ignore_index=True).astype({"year_signed": contracts.year_signed.dtype})
+    return out
+
+
 def prepare(contracts, players, prod):
     c = contracts.copy()
     c = c[c.year_signed >= min(BACKTEST_FROM, GRADED_FROM) - COMP_YEARS].copy()
@@ -468,7 +491,8 @@ def prepare(contracts, players, prod):
     # Newest deals: not in his Over The Cap history yet, so guarantee details
     # may not be reported. Grade the money only until they are.
     c["is_new"] = c.apply(lambda r: r.contract_history is not None and len(r.contract_history) > 0 and signing_team(r) is None, axis=1) & (c.year_signed == c.year_signed.max())
-    c["details_pending"] = c.is_new & (c.guaranteed.fillna(0) <= 0)
+    by_hand = c.gtd_reported.notna() if "gtd_reported" in c else pd.Series(False, index=c.index)
+    c["details_pending"] = by_hand | (c.is_new & (c.guaranteed.fillna(0) <= 0))
 
     dob = dict(players.dropna(subset=["gsis_id", "birth_date"])[["gsis_id", "birth_date"]].values)
     c["dob"] = [dob.get(g) or d for g, d in zip(c.gsis_id, c.date_of_birth)]
@@ -479,7 +503,7 @@ def prepare(contracts, players, prod):
     c["gtd_pct_cap"] = c.guaranteed / c.cap * 100
     c["gtd_share"] = (c.guaranteed / c.value).clip(0, 1) * 100
     st = c.apply(structure, axis=1, result_type="expand")
-    c["cash3"], c["out_year"] = st[0], st[1]
+    c["cash3"], c["out_year"] = st[0].mask(by_hand), st[1].mask(by_hand)  # his cash by year is still the old deal's
     n3 = c.years.clip(upper=3).fillna(1)
     c["cash3_share"] = c.cash3 / (n3 * c.apy) * 100  # >100 means front-loaded
     c["is_minimum"] = c.apy < 1.10 * c.year_signed.map(VET_MIN_7)
@@ -551,6 +575,8 @@ def draft_band(r):
 
 
 def comp_pool(c):
+    if "gtd_reported" in c:  # a deal known only from news reports doesn't set anyone else's price
+        c = c[c.gtd_reported.isna()]
     return c[c.deal_type.isin(["rookie_ext", "free_agent", "re_sign"])
              & ~c.is_minimum & c.age.notna() & c.prod_pct.notna() & (c.prod_pct > 0)]
 

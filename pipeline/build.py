@@ -21,6 +21,7 @@ import render  # noqa: E402
 import valuation  # noqa: E402
 
 
+REPORTED = os.path.join(os.path.dirname(__file__), "..", "data", "reported_deals.csv")
 NAME_FIX = {"Matt Stafford": "Matthew Stafford"}
 
 
@@ -47,6 +48,8 @@ def measure(cache, contracts, players):
 
 def analyse(cache):
     contracts, players = read(cache)
+    # Only here, not in read(): the locked 2027 forecasts use read() and stay as they were.
+    contracts = valuation.add_reported(contracts, pd.read_csv(REPORTED))
     c, prod = measure(cache, contracts, players)
     growth = valuation.market_growth(c)
     res = valuation.run(c, growth=growth)

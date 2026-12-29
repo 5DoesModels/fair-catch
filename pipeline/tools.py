@@ -11,7 +11,7 @@ import pandas as pd
 import cba as CBA
 import offseason as O
 import valuation as V
-from render import POS_NAME, cap_note, chip, esc, likely_note, layout, money, pct, slug
+from render import POS_NAME, SIGNING_DATES, cap_note, chip, esc, likely_note, layout, money, pct, slug
 
 CALLS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "calls")
 
@@ -160,9 +160,12 @@ def calls_page(snap, contracts, meta, fa_urls):
     frozen = snap is not None
     if not frozen:
         return None
-    signed = contracts[(contracts.year_signed == ny) & contracts.gsis_id.notna()]
+    # He can also re-sign before the new league year, any time after the calls were made.
+    dates = pd.read_csv(SIGNING_DATES)
+    early = {(d.player, d.team, d.year) for d in dates.itertuples() if d.date > snap["made"]}
+    is_early = np.array([k in early for k in zip(contracts.player, contracts.team, contracts.year_signed)])
+    signed = contracts[((contracts.year_signed == ny) | is_early) & contracts.gsis_id.notna()]
     by = {g: grp.sort_values("apy", kind="stable").iloc[-1] for g, grp in signed.groupby("gsis_id")}
-    cap_ny = V.CAP.get(ny)
     rows, hits, miss = [], 0, []
     for c in sorted(snap["calls"], key=lambda r: -r["fa_mid"]):
         s = by.get(c["gsis"])
@@ -173,7 +176,7 @@ def calls_page(snap, contracts, meta, fa_urls):
             got = "&ndash;"
         else:
             # compare as a share of the cap, so a cap that rises doesn't count as a miss
-            got_pct = s.apy / cap_ny * 100 if cap_ny else s.apy / snap["cap_used"] * 100
+            got_pct = s.apy / V.CAP.get(int(s.year_signed), snap["cap_used"]) * 100
             length = int(min(s.years, 4)) if s.years == s.years else None
             ref = c["by_len"].get(str(length)) if length else None
             ref_pct = (ref or c["fa_mid"]) / snap["cap_used"] * 100
