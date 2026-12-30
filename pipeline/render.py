@@ -20,6 +20,7 @@ import pandas as pd
 
 import backtest
 import charts
+import position_audit
 import production
 import valuation as V
 import visuals as VZ
@@ -39,11 +40,18 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # Method changes and data corrections, newest first. Add a line whenever a
 # change moves published prices or grades.
 CHANGES = [
-    ("2026-12-23", V.METHOD_VERSION, "Correction",
+    ("2026-12-30", V.METHOD_VERSION, "Correction",
+     "Elijah Higgins was graded as a wide receiver. He's a tight end, and has been since the Cardinals signed him. The contract data had his college position. "
+     "So we checked every contract since 2012 against team depth charts, rosters and snap counts, and corrected 355 of them (273 players) where all three disagreed with the listed position. "
+     "Most are minimum or rookie deals we don't grade. 31 have a grade. Higgins's Cardinals deal goes from C- to B for the player and B+ to B- for the team, and from Team-friendly to Fair. "
+     "Because players are ranked against others at their position, 360 graded contracts changed a grade or a verdict in all, most by one step. 82 verdicts changed, "
+     "and so did two on unsigned players: Patrick Queen (Bad deal to Risky) and Andrei Iosivas (Bad deal to no verdict). John Michael Schmitz now has one (Bad deal). "
+     "Accuracy on past deals is the same as before, so this fixes the facts, not the misses. Our 2027 free agent calls stay as we froze them."),
+    ("2026-12-23", "2026.12.6", "Correction",
      f"We used to quote one hit rate for our free agent verdicts, {OV.hit_rate()[0] * 100:.0f}%. It was measured with the price and length each player really signed for, which nobody knows before he signs. "
      f"Judged without them, the verdicts were right {OV.unsigned()[0] * 100:.0f}% of the time, so that's the number free agent pages use now. Each number sits beside the score for always saying \"won't pay off\", and we explain what it can't settle. "
      "Verdicts that a small price change would flip are now marked as close calls. No prices, grades or verdicts changed."),
-    ("2026-12-22", V.METHOD_VERSION, "Correction",
+    ("2026-12-22", "2026.12.6", "Correction",
      "Some grades depended on which computer built the site. When a player signed two contracts in one year at different positions, nothing said which position his season should be ranked at, "
      "so the computer's processor settled it. Now it's the position his team's roster listed him at that season, or the bigger deal's when the roster can't settle it. "
      "Deals that tie in the math now have a fixed order too, so the same data always gives the same grades. "
@@ -334,6 +342,19 @@ def layout(title, body, active="", description="", share=""):
 def page_url(path):
     """The public address of a page file: "guide/index.html" is /guide/."""
     return f"{SITE_URL}/{path.removesuffix('index.html')}"
+
+
+def old_addresses(out, fixes, roster):
+    """Cloudflare redirects for pages that moved when a player's position was corrected."""
+    names = {g: (sl, rows.player.iloc[0]) for _, sl, rows in roster for g in rows.gsis_id.dropna().unique()}
+    lines = set()
+    for f in fixes[fixes.moved_to_listed.isna() & fixes.gsis_id.isin(list(names))].itertuples():
+        sl, name = names[f.gsis_id]
+        old, new = slug(f"{name} {f.listed}"), slug(f"{name} {f.position}")
+        for a, b in ((f"/players/{old}/", f"/players/{sl}/"), (f"/free-agents/{old}/", f"/free-agents/{new}/")):
+            if not os.path.exists(out + a) and os.path.exists(out + b):
+                lines.add(f"{a} {b} 301")
+    return "\n".join(sorted(lines)) + "\n"
 
 
 def write(out, path, text):
@@ -1409,7 +1430,7 @@ def methods_page(meta, growth):
 <p>Every deal is measured as APY (average per year) divided by the league salary cap in the year it was signed. A $30M deal in 2022 (cap $208.2M) is a bigger share than a $30M deal in 2026 (cap $301.2M).</p>
 
 <h2>3. Production</h2>
-<p>Each season, each player gets a production percentile at his position. Each ingredient below is ranked within the position, the ranks are blended with these weights, and the blend is ranked again. Regular starters are ranked among themselves from 30 to 100, and part-timers fill 0 to 30, so the scale separates stars from ordinary starters. His position is the one on his most recent contract by that season. If he signed at two positions in one year, it's the one his team's roster listed him at, or the bigger deal's when the roster can't settle it.</p>
+<p>Each season, each player gets a production percentile at his position. Each ingredient below is ranked within the position, the ranks are blended with these weights, and the blend is ranked again. Regular starters are ranked among themselves from 30 to 100, and part-timers fill 0 to 30, so the scale separates stars from ordinary starters. His position is the one on his most recent contract by that season, corrected when his team's depth charts, roster and snap counts all say it's wrong. If he signed at two positions in one year, it's the one his team's roster listed him at, or the bigger deal's when the roster can't settle it.</p>
 <div class="table-wrap"><table><thead><tr><th>Group</th><th>Ingredients</th></tr></thead><tbody>{''.join(rec_rows)}</tbody></table></div>
 <p>Box scores say little about linemen and specialists, so Associated Press All-Pro selections add a bonus, worth the most for offensive linemen, long snappers, kickers and punters.</p>
 <p>For a contract, production is measured <strong>per game he played</strong>: the last season before signing counts 60% and the one before 40%, each weighted by the share of games he played. Quarterbacks are the exception: their market pays for last season, so it counts 75% and the one before 25%, and a one-year prove-it deal isn't used as a quarterback's last price (Baker Mayfield and Sam Darnold each broke out on one). This costs a little accuracy across all quarterbacks but stops the method from pricing a breakout starter like a backup. One injury doesn't wreck the number. A real injury history does: if he was out hurt (on injured reserve or PUP, or ruled out or doubtful on the injury report) for 30% or more of a season in two of his last three, his production is cut by up to 30%, depending on how much he missed. The exception is a star: a player who was elite per game in at least two of his last three seasons isn't cut. Stars with injury histories have kept getting paid near the top of the market (Chris Godwin, Tee Higgins, Derek Stingley Jr.); teams protect themselves in the deal's structure instead, with smaller guarantees at signing and per-game roster bonuses. Games a healthy backup spent on the bench don't count as missed time. Injuries can't be predicted, so a single bad-luck season never counts against him.</p>
@@ -2114,5 +2135,6 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
                     write(out, f"teams/{slug(t['team'])}/{y}/index.html", PX.team_page(t, T, url_of, fa_url, y))
     write(out, "data/search.json", json.dumps(search, separators=(",", ":")))
     write(out, "data/builder.json", json.dumps(bd, separators=(",", ":")))
+    write(out, "_redirects", old_addresses(out, pd.read_csv(position_audit.FIXES), roster or []))
     sitemap(out)
     return {"pages": len(graded) + len(POSITIONS) + 5, "url_of": url_of}

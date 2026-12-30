@@ -1,0 +1,356 @@
+gsis_id,player,year,listed,position,moved_to_listed,season_before,season_signed
+00-0034594,A.J. Moore,2021,CB,S,,depth chart S 11; roster FS; snaps S,depth chart S 13; roster FS; snaps FS
+00-0036171,Aaron Brewer,2020,LG,C,2021,,"depth chart C 13, RG 6; roster C; snaps C"
+00-0032459,Aaron Neary,2017,LG,C,,,depth chart C 1; roster C; snaps C
+00-0032459,Aaron Neary,2018,LG,C,,depth chart C 1; roster C; snaps C,roster C
+00-0029139,Adam Gettis,2016,C,LT,,depth chart RG 3; snaps G,"depth chart LT 3, LG 1; roster OT; snaps G"
+00-0029139,Adam Gettis,2017,C,RG,,"depth chart LT 3, LG 1; roster OT; snaps G",depth chart RG 1; roster OG
+00-0029139,Adam Gettis,2018,C,RG,,depth chart RG 1; roster OG,roster OG
+00-0033447,Ahmad Thomas,2018,S,LB,,,"depth chart LB 2, LB/ED 1; roster ILB; snaps LB"
+00-0033447,Ahmad Thomas,2019,S,LB,,"depth chart LB 2, LB/ED 1; roster ILB; snaps LB",depth chart LB 3; roster ILB; snaps LB
+00-0031630,Akeem King,2019,S,CB,,depth chart CB 18; roster CB; snaps CB,depth chart CB 18; roster CB; snaps CB
+00-0031630,Akeem King,2020,S,CB,,depth chart CB 18; roster CB; snaps CB,roster CB
+00-0035061,Alex Bars,2019,LG,RT,2020,,depth chart RT 7; roster T; snaps T
+00-0036892,Alex Leatherwood,2023,RG,LT,,"depth chart LT 10, RT 2; roster T; snaps T",roster T
+00-0032243,Ali Marpet,2015,C,RG,2017,,depth chart RG 17; snaps G
+00-0025506,Allen Barbre,2013,RT,RG,2014,,"depth chart LG 18, RG 18; snaps G"
+00-0038617,Amari Burney,2023,S,LB,,,"depth chart LB/ED 11, LB 8; roster OLB; snaps LB"
+00-0034623,Andre Chachere,2024,CB,S,,depth chart S 18; roster SS; snaps SS,roster SS; snaps SS
+00-0031087,Andre Hal,2014,S,CB,2015,,depth chart CB 16; snaps CB
+00-0034959,Andrew Beck,2024,TE,FB,2026,depth chart FB 19; roster FB; snaps FB,depth chart FB 1; roster FB; snaps FB
+00-0034959,Andrew Beck,2025,TE,FB,2026,depth chart FB 1; roster FB; snaps FB,depth chart FB 133; roster FB; snaps FB
+00-0032246,Andrew Donnal,2019,RG,LT,,depth chart LT 16; roster T; snaps T,depth chart LT 7; roster T; snaps T
+00-0032246,Andrew Donnal,2020,RG,LT,,depth chart LT 7; roster T; snaps T,roster T
+00-0033831,Andrew Wylie,2018,LG,RT,2019,roster OT,"depth chart RT 15, RG 10, LT 5, LG 3; roster OT; snaps T"
+00-0032203,Andrus Peat,2015,LG,RT,2016,,"depth chart LT 17, RT 17, LG 3; snaps T"
+00-0038601,Asim Richards,2023,LT,LG,2024,,depth chart LG 19; roster G; snaps G
+00-0033452,Austin Calitro,2021,LT,LB,,depth chart LB 13; roster ILB; snaps ILB,depth chart LB 2; roster ILB; snaps LB
+00-0036950,Avery Williams,2021,RB,CB,2022,,depth chart CB 17; roster CB; snaps CB
+00-0033326,Aviante Collins,2017,LG,RT,,,depth chart RT 15; roster T; snaps T
+00-0033326,Aviante Collins,2019,LG,LT,,depth chart LT 2; roster T,depth chart LT 6; roster T; snaps T
+00-0033326,Aviante Collins,2020,LG,LT,,depth chart LT 6; roster T; snaps T,roster T
+00-0033326,Aviante Collins,2023,LG,RT,,roster T; snaps T,"depth chart LT 5, RT 5; roster T; snaps T"
+00-0033326,Aviante Collins,2024,LG,RT,,"depth chart LT 5, RT 5; roster T; snaps T",roster T
+00-0031779,B.J. Finney,2020,LG,C,,depth chart C 18; roster C; snaps C,"depth chart C 13, RG 2; roster C; snaps C/G"
+00-0033490,Ben Braden,2018,LT,RG,,roster OG,"depth chart LG 2, RG 2; roster OG; snaps G"
+00-0038489,Ben VanSumeren,2026,LB,FB,,depth chart FB 133; roster FB; snaps FB,depth chart FB 105; roster FB; snaps FB
+00-0036347,Blake Brandel,2024,C,LG,2025,depth chart RG 19; roster G; snaps G,depth chart LG 19; roster G; snaps G
+00-0032793,Blake Countess,2016,S,CB,2017,,depth chart CB 5; roster CB; snaps CB
+00-0035859,Blake Gillikin,2024,K,P,,depth chart P 14; roster P; snaps P,depth chart P 15; roster P; snaps P
+00-0035355,Blake Hance,2024,RT,LG,,"depth chart LT 12, LG 7; roster G; snaps G",depth chart LG 1; roster G; snaps G
+00-0035666,Bobby Evans,2019,RG,RT,2021,,depth chart RT 16; roster T; snaps T
+00-0031587,Bobby McCain,2018,S,CB,2019,depth chart CB 17; roster CB; snaps CB,depth chart CB 18; roster CB; snaps CB
+00-0029091,Bradley Sowell,2017,TE,LT,2019,"depth chart LS 18, LT 14, RT 7; roster OT; snaps T","depth chart LT 18, RT 1; roster T; snaps T"
+00-0029091,Bradley Sowell,2018,TE,LT,2019,"depth chart LT 18, RT 1; roster T; snaps T","depth chart LT 17, QB 1; roster T; snaps T"
+00-0036968,Brady Christensen,2021,LG,RT,2022,,"depth chart RT 18, LT 6; roster T; snaps T"
+00-0038488,Brady Russell,2026,TE,FB,,depth chart FB 133; roster FB; snaps FB,"depth chart FB 120, LS 4; roster FB; snaps FB"
+00-0039010,Braeden Daniels,2025,LT,RG,,depth chart C 1; roster G,depth chart RG 3; roster G
+00-0039010,Braeden Daniels,2026,LT,RG,,depth chart RG 3; roster G,roster G
+00-0031369,Brandon Linder,2014,C,RG,2016,,depth chart RG 15; snaps G
+00-0036987,Brandon Stephens,2021,CB,S,2022,,depth chart S 19; roster FS; snaps FS
+00-0029426,Brandon Washington,2013,LB,RG,,,"depth chart RG 10, LG 3; snaps G"
+00-0035833,Brandon Wright,2020,P,K,,,depth chart K 1; roster K; snaps K
+00-0040212,Branson Taylor,2025,LT,LG,2026,,depth chart LG 4; roster G; snaps G
+00-0036636,Brenden Jaimes,2021,C,LG,2023,,"depth chart LG 19, RG 6; roster G; snaps G"
+00-0031646,Brett Boyko,2018,RT,RG,,"depth chart LG 1, RG 1; roster OG; snaps G",roster OG
+00-0030486,Brian Schwenke,2017,RG,C,,"depth chart C 17, LG 1; roster C; snaps C",depth chart C 18; roster C; snaps C
+00-0032517,Briean Boddy-Calhoun,2016,S,CB,2018,,depth chart CB 18; roster CB; snaps CB
+00-0029336,Brittan Golden,2016,CB,WR,,depth chart WR 18; snaps WR,depth chart WR 12; roster WR; snaps WR
+00-0037336,Brock Hoffman,2023,RG,C,2026,roster C; snaps C,depth chart C 3; roster C; snaps C
+00-0037336,Brock Hoffman,2025,RG,C,2026,depth chart C 19; roster C; snaps C,"depth chart C 133, LG 7; roster C; snaps C"
+00-0040567,Brock Lampe,2025,TE,FB,,,depth chart FB 133; roster RB
+00-0040567,Brock Lampe,2026,TE,FB,,depth chart FB 133; roster RB,depth chart FB 1; roster FB
+00-0031152,Bryan Witzmann,2016,LG,LT,2017,,depth chart LT 18; roster OT; snaps T
+00-0040650,Bryce Cabeldue,2025,RT,LG,,,depth chart LG 133; roster G; snaps G
+00-0032145,Cameron Erving,2015,C,RG,2016,,"depth chart RG 12, LG 6; snaps G"
+00-0031938,Carl Davis,2015,ED,IDL,2017,,depth chart IDL 18; snaps NT
+00-0035623,Chandler Brewer,2019,LG,LT,,,depth chart LT 6; roster T; snaps T
+00-0029963,Chris Hubbard,2014,RT,LG,2016,,depth chart LG 16; snaps G
+00-0029963,Chris Hubbard,2015,RT,RG,2016,depth chart LG 16; snaps G,"depth chart C 17, LG 17, RG 17; snaps G"
+00-0038136,Coby Bryant,2022,S,CB,2023,,depth chart CB 19; roster CB; snaps CB
+00-0035238,Cody Ford,2019,RG,RT,2020,,depth chart RT 18; roster T; snaps T
+00-0035238,Cody Ford,2026,RG,LT,,"depth chart LT 130, RG 3; roster T; snaps T",roster T
+00-0033383,Cole Croston,2017,LT,LG,,,"depth chart LG 17, RG 2; roster G; snaps G"
+00-0032787,Cole Toner,2019,RG,C,2020,depth chart C 14; roster C; snaps C,roster C
+00-0034114,Coleman Shelton,2019,RG,C,2020,roster C,depth chart C 13; roster C; snaps C
+00-0037304,Connor Heyward,2022,FB,TE,2023,,depth chart TE 19; roster TE; snaps TE
+00-0033011,Connor McGovern,2016,C,LG,2017,,depth chart LG 16; roster OG
+00-0035679,Connor McGovern,2023,C,LG,2024,"depth chart LG 18, C 1; roster G; snaps G",depth chart LG 19; roster G; snaps G
+00-0033300,Conor McDermott,2017,RG,RT,2019,,"depth chart RT 17, LT 6; roster T; snaps T"
+00-0033300,Conor McDermott,2022,RG,RT,,"depth chart LT 9, RT 5; roster T; snaps T","depth chart RT 14, LT 10, LG 3; roster T; snaps T"
+00-0033300,Conor McDermott,2023,RG,LT,,"depth chart RT 14, LT 10, LG 3; roster T; snaps T","depth chart LT 4, RT 1; roster T; snaps T"
+00-0033300,Conor McDermott,2024,RG,LT,,"depth chart LT 4, RT 1; roster T; snaps T",roster T
+00-0030578,Cordarrelle Patterson,2024,WR,RB,,roster RB; snaps RB,depth chart RB 19; roster RB; snaps RB
+00-0025555,Corey Graham,2014,S,CB,2015,depth chart CB 18; snaps CB,depth chart CB 16; snaps CB
+00-0033793,Corey Levin,2017,C,RG,2018,,"depth chart LG 18, RG 18; roster G"
+00-0036852,D'Ante Smith,2021,RT,LG,,,depth chart LG 9; roster G; snaps G
+00-0034229,Dakoda Shepley,2022,RG,C,,"depth chart C 19, LG 2, RG 2; roster C; snaps C",roster C; snaps C
+00-0032251,Damarious Randall,2015,S,CB,2018,,depth chart CB 18; snaps CB
+00-0030148,Damion Square,2021,ED,IDL,,depth chart IDL 18; roster NT; snaps NT,depth chart IDL 10; roster NT; snaps NT
+00-0034011,Dan Arnold,2019,WR,TE,,depth chart TE 17; roster TE; snaps TE,depth chart TE 8; roster TE; snaps TE
+00-0033910,Dan Feeney,2024,LG,C,2025,depth chart C 19; roster C; snaps C,depth chart C 19; roster C; snaps C
+00-0034389,Dane Cruikshank,2023,CB,S,,depth chart S 13; roster SS; snaps SS,roster SS; snaps SS
+00-0038118,Daniel Faalele,2022,RG,RT,2024,,"depth chart RT 19, LT 14; roster T; snaps T"
+00-0036215,Danny Pinter,2025,RG,C,,"depth chart C 19, LG 19; roster C; snaps C",depth chart C 133; roster C; snaps C
+00-0027017,Darius Butler,2015,S,CB,2017,depth chart CB 16; snaps CB,depth chart CB 18; snaps CB
+00-0031536,Darrian Miller,2016,LG,LT,,depth chart LT 6; snaps T,roster T
+00-0037743,Daxton Hill,2022,CB,S,2024,,depth chart S 19; roster FS; snaps FS
+00-0022923,DeAngelo Hall,2014,S,CB,2015,depth chart CB 18; snaps CB,depth chart CB 3; snaps CB
+00-0032776,Deiondre' Hall,2016,S,CB,2017,,depth chart CB 17; roster CB; snaps CB
+00-0028479,Demarcus Dobbs,2015,TE,IDL,,"depth chart ED/IDL 8, IDL 8; snaps DE",depth chart ED/IDL 18; snaps DE
+00-0035020,Demetrius Flannigan-Fowles,2024,S,LB,,depth chart LB 19; roster OLB; snaps LB,depth chart LB/ED 18; roster OLB; snaps LB
+00-0035020,Demetrius Flannigan-Fowles,2025,S,LB,,depth chart LB/ED 18; roster OLB; snaps LB,depth chart LB 133; roster ILB; snaps LB
+00-0035020,Demetrius Flannigan-Fowles,2026,S,LB,,depth chart LB 133; roster ILB; snaps LB,depth chart LB 4; roster ILB
+00-0031399,Demetrius Rhaney,2019,LG,C,,depth chart C 1; roster C,roster C
+00-0035300,Dennis Daley,2024,RG,LT,,"depth chart LT 6, LG 5, RT 1; roster T; snaps T",roster T
+00-0031632,Denzelle Good,2022,RT,RG,,depth chart RG 2; roster G; snaps G,roster G
+00-0031366,Deone Bucannon,2014,LB,S,2016,,depth chart S 16; snaps SS
+00-0031844,Deshazor Everett,2015,S,CB,2016,,depth chart CB 13; snaps CB
+00-0031383,Dezmen Southward,2016,S,CB,,depth chart CB 5; snaps CB,roster CB
+00-0036678,Dicaprio Bootle,2022,LB,CB,,depth chart CB 1; roster CB; snaps CB,depth chart CB 1; roster CB; snaps CB
+00-0032909,Dillon Gordon,2016,TE,LT,,,depth chart LT 18; roster OG; snaps T
+00-0032909,Dillon Gordon,2017,TE,LT,,depth chart LT 18; roster OG; snaps T,roster OG
+00-0040341,Doneiko Slaughter,2026,C,CB,,roster DB,depth chart CB 92; roster CB; snaps DB
+00-0039272,Donovan Jennings,2025,RT,LG,,roster G,depth chart LG 133; roster G; snaps G
+00-0029058,Drew Nowak,2016,LG,C,,depth chart C 13; snaps C,roster C
+00-0029058,Drew Nowak,2016,RG,C,,depth chart C 13; snaps C,roster C
+00-0035526,Elgton Jenkins,2019,RT,LG,2022,,"depth chart LG 18, RG 3; roster G; snaps G"
+00-0039041,Elijah Higgins,2023,WR,TE,,,depth chart TE 11; roster TE; snaps TE
+00-0039041,Elijah Higgins,2026,WR,TE,,depth chart TE 132; roster TE; snaps TE,depth chart TE 120; roster TE; snaps TE
+00-0036992,Elijah Molden,2021,S,CB,2023,,depth chart CB 18; roster CB; snaps CB
+00-0038620,Erick Hallett,2025,CB,S,,roster SS,depth chart S 71; roster SS; snaps S
+00-0033317,Erik Magnuson,2017,C,RG,2018,,depth chart RG 13; roster G; snaps G
+00-0032777,Evan Boehm,2016,RG,C,2017,,"depth chart C 18, RG 1; roster C; snaps C"
+00-0034495,Evan Brown,2018,RG,C,2020,,"depth chart C 13, LG 5; roster C"
+00-0037612,Evan Neal,2026,RT,RG,,depth chart RG 133; roster G,roster G
+00-0026784,Evan Smith,2014,LG,C,2016,depth chart C 18; snaps C,depth chart C 16; snaps C
+00-0036825,Feleipe Franks,2024,QB,TE,,roster TE,depth chart TE 14; roster TE; snaps TE
+00-0034951,Fred Johnson,2022,RG,RT,2026,"depth chart RT 17, LG 5, LT 4, RG 2; roster T; snaps T",depth chart RT 9; roster T; snaps T
+00-0034951,Fred Johnson,2023,RG,LT,2026,depth chart RT 9; roster T; snaps T,depth chart LT 19; roster T; snaps T
+00-0034951,Fred Johnson,2025,RG,LT,2026,depth chart LT 18; roster T; snaps T,"depth chart LT 133, RT 55; roster T; snaps T"
+00-0035908,Gabe Nabers,2020,TE,FB,,,depth chart FB 15; roster RB; snaps FB
+00-0040079,Garrett Dellinger,2025,LT,RG,,,"depth chart RG 29, C 28; roster G; snaps G"
+00-0040419,Garrett Greene,2025,QB,WR,,,depth chart WR 6; roster WR
+00-0040419,Garrett Greene,2026,QB,WR,,depth chart WR 6; roster WR,roster WR
+00-0027110,Garrett Reynolds,2016,RT,LG,,"depth chart LG 15, RG 8, RT 1; snaps G",snaps G
+00-0032384,Germain Ifedi,2016,RT,RG,2017,,depth chart RG 18; roster OG; snaps G
+00-0035956,Giovanni Ricci,2023,FB,TE,,depth chart TE 11; roster TE; snaps TE,depth chart TE 7; roster TE; snaps TE
+00-0035956,Giovanni Ricci,2024,FB,TE,,depth chart TE 7; roster TE; snaps TE,roster TE
+00-0035956,Giovanni Ricci,2025,FB,TE,,roster TE,depth chart TE 6; roster TE; snaps TE
+00-0034614,Godwin Igwebuike,2022,S,RB,,depth chart RB 8; roster RB; snaps RB,depth chart RB 1; roster RB; snaps RB
+00-0034614,Godwin Igwebuike,2023,S,RB,,depth chart RB 1; roster RB; snaps RB,depth chart RB 15; roster RB; snaps RB
+00-0031923,Greg Mancz,2020,RG,C,,depth chart C 15; roster C; snaps C,roster C; snaps C
+00-0040639,Grey Zabel,2025,LT,LG,,,depth chart LG 133; roster G; snaps G
+00-0031561,Hroniss Grasu,2023,RG,C,,depth chart C 3; roster C; snaps C,roster C; snaps C
+00-0032067,Ian Silberman,2015,RT,LG,2018,,depth chart LG 18; snaps G
+00-0036993,Ifeatu Melifonwu,2026,CB,S,,depth chart S 133; roster SS; snaps S,depth chart S 99; roster FS; snaps S
+00-0038880,Ilm Manning,2023,LT,LG,,,depth chart LG 5; roster G
+00-0038880,Ilm Manning,2024,LT,LG,,depth chart LG 5; roster G,roster G
+00-0034780,Isaac Yiadom,2021,S,CB,,depth chart CB 18; roster CB; snaps CB,depth chart CB 17; roster CB; snaps CB
+00-0039622,Isaiah Stalbird,2024,S,LB,,,depth chart LB 1; roster ILB; snaps LB
+00-0039622,Isaiah Stalbird,2026,S,LB,,depth chart LB 133; roster ILB; snaps LB,depth chart LB 120; roster ILB; snaps LB
+00-0033161,Isaiah Williams,2021,LT,RG,,roster G,"depth chart LG 10, RG 10, LT 2, RT 1; roster G; snaps G"
+00-0034833,Isaiah Wynn,2024,RT,RG,,depth chart LG 8; roster G; snaps G,"depth chart LG 6, RG 6; roster G; snaps G"
+00-0034142,J.C. Hassenauer,2019,LG,C,2021,roster C,depth chart C 1; roster C
+00-0036865,Jackson Carman,2021,LT,RG,,,"depth chart RG 18, LG 4; roster G; snaps G"
+00-0040390,Jackson Meeks,2025,TE,WR,2026,,depth chart WR 11; roster WR; snaps WR
+00-0039735,Jackson Powers-Johnson,2024,C,LG,2026,,depth chart LG 19; roster G; snaps G
+00-0027729,Jacques McClendon,2016,LG,C,,depth chart C 5; snaps C,roster C
+00-0035609,Jake Gervase,2023,S,LB,,depth chart LB 16; roster ILB; snaps LB,roster ILB
+00-0033819,Jamal Carter,2017,LB,S,,,depth chart S 18; roster SS; snaps SS
+00-0033819,Jamal Carter,2019,LB,S,,roster SS,depth chart S 13; roster SS; snaps SS
+00-0033819,Jamal Carter,2020,LB,S,,depth chart S 13; roster SS; snaps SS,depth chart S 1; roster SS; snaps S
+00-0035449,Jamal Davis,2019,IDL,LB,,,depth chart LB 3; roster LB; snaps LB
+00-0027109,James Casey,2013,RB,TE,,"depth chart LS 18, FB 17",depth chart TE 18; snaps TE
+00-0027112,Jamon Meredith,2014,RG,RT,2015,"depth chart LG 9, LT 9; snaps T","depth chart RT 11, LT 2; snaps T"
+00-0040110,Jared Penning,2025,LT,LG,,,depth chart LG 7; roster G
+00-0039285,Jarius Monroe,2024,CB,S,,,depth chart S 4; roster FS; snaps FS
+00-0039285,Jarius Monroe,2025,CB,S,,depth chart S 4; roster FS; snaps FS,"depth chart S 27, CB 1; roster FS; snaps S"
+00-0039832,Jarrett Kingston,2025,LG,LT,2026,depth chart RG 19; roster T; snaps T,"depth chart LT 34, RG 4; roster T; snaps T"
+00-0034171,Jason Cabinda,2019,FB,LB,2021,depth chart LB 11; roster LB; snaps LB,"depth chart LB 2, LB/ED 2; roster LB; snaps LB"
+00-0034331,Jaylen Samuels,2018,TE,RB,,,depth chart RB 18; roster RB; snaps RB
+00-0034331,Jaylen Samuels,2021,TE,RB,,depth chart RB 4; roster RB; snaps RB,depth chart RB 2; roster RB; snaps RB
+00-0031173,Jaylen Watkins,2015,S,CB,2016,depth chart CB 16; snaps CB,depth chart CB 5; snaps CB
+00-0039377,Jaylon Carlies,2024,S,LB,,,depth chart LB/ED 10; roster MLB; snaps LB
+00-0030629,Jeremy Vujnovich,2016,LG,RT,2017,,"depth chart RT 2, LT 1; roster OT; snaps T"
+00-0035562,Jesper Horsted,2022,WR,TE,,roster TE; snaps TE,depth chart TE 17; roster TE; snaps TE
+00-0031298,Jimmie Ward,2014,CB,S,2016,,depth chart S 9; snaps FS
+00-0028173,Jimmy Wilson,2015,CB,S,,depth chart S 15; snaps SS,depth chart S 15; snaps SS
+00-0028173,Jimmy Wilson,2016,CB,S,,depth chart S 15; snaps SS,roster SS
+00-0041214,Jimto Obidegwu,2026,RG,RT,,,depth chart RT 8; roster T
+00-0023639,Joe Berger,2016,RG,C,2017,depth chart C 18; snaps C,"depth chart C 17, LG 1, RG 1; roster C; snaps C"
+00-0035363,Joe Giles-Harris,2021,LT,LB,,"depth chart LB/ED 5, LB 3; roster LB; snaps LB",depth chart LB/ED 2; roster OLB; snaps LB
+00-0032419,Joe Haeg,2021,RG,LT,,depth chart RT 18; roster T; snaps T,"depth chart LT 17, RT 7; roster T; snaps T"
+00-0032419,Joe Haeg,2022,RG,RT,,"depth chart LT 17, RT 7; roster T; snaps T",depth chart RT 8; roster T; snaps T
+00-0027796,Joe Webb,2017,WR,QB,,depth chart QB 18; roster QB; snaps QB,depth chart QB 18; roster QB; snaps QB
+00-0032414,John Theus,2016,RG,LT,,,"depth chart LT 14, RT 4; roster OT; snaps T"
+00-0031299,Jordan Matthews,2024,WR,TE,,roster TE; snaps TE,depth chart TE 3; roster TE; snaps TE
+00-0030833,Josh Allen,2017,LG,C,,depth chart C 1; roster C,roster C
+00-0030706,Josh Andrews,2022,C,LG,,depth chart LG 8; roster G; snaps G,roster G; snaps G
+00-0039051,Josh Hayes,2023,S,CB,,,depth chart CB 19; roster CB; snaps CB
+00-0039051,Josh Hayes,2026,S,CB,,depth chart CB 133; roster CB; snaps CB,depth chart CB 99; roster CB
+00-0029666,Josh LeRibeus,2019,C,RG,,"depth chart LG 8, RG 8; roster G; snaps G",roster G
+00-0037184,Josh Ross,2025,S,LB,,"depth chart LB 19, LB/ED 11; roster ILB; snaps LB",depth chart LB 7; roster ILB
+00-0037184,Josh Ross,2026,S,LB,,depth chart LB 7; roster ILB,depth chart LB 14; roster ILB
+00-0032168,Josh Shaw,2015,S,CB,2017,,depth chart CB 18; snaps CB
+00-0035997,Julian Good-Jones,2025,LT,RG,,roster G,depth chart RG 12; roster G
+00-0031861,Julian Howsare,2017,IDL,FB,,depth chart FB 3; roster FB; snaps FB,roster FB
+00-0031738,Justin Currie,2017,LB,S,,roster DB,depth chart S 1; roster DB; snaps SS
+00-0031738,Justin Currie,2018,LB,S,,depth chart S 1; roster DB; snaps SS,roster SS
+00-0039784,Justin Dedich,2024,C,LG,,,depth chart LG 16; roster G; snaps G
+00-0033770,Justin Hardee,2017,WR,CB,,,depth chart CB 13; roster DB; snaps DB
+00-0033770,Justin Hardee,2019,WR,CB,,depth chart CB 18; roster DB; snaps CB,depth chart CB 18; roster DB; snaps CB
+00-0033770,Justin Hardee,2020,WR,CB,,depth chart CB 18; roster DB; snaps CB,depth chart CB 11; roster CB; snaps DB
+00-0033770,Justin Hardee,2024,WR,CB,,depth chart CB 12; roster CB; snaps CB,depth chart CB 6; roster CB; snaps CB
+00-0030585,Justin Pugh,2013,LG,RT,2015,,depth chart RT 18; snaps T
+00-0036040,Juwan Johnson,2020,TE,WR,2021,,depth chart WR 4; roster WR; snaps WR
+00-0039755,K.T. Leveston,2026,LG,RT,,"depth chart RT 123, LT 105, RG 3; roster T; snaps T",roster T
+00-0034202,Kaare Vedvik,2019,P,K,,roster K,depth chart K 2; roster K; snaps K
+00-0034202,Kaare Vedvik,2020,P,K,,depth chart K 2; roster K; snaps K,roster K
+00-0038523,Kahlef Hailassie,2026,CB,S,,depth chart S 68; roster FS,roster FS
+00-0040928,Kapena Gushiken,2026,S,CB,,,depth chart CB 120; roster CB; snaps CB
+00-0038696,Keidron Smith,2024,CB,S,2025,roster FS,depth chart S 11; roster FS; snaps FS
+00-0031347,Keith McGill,2014,S,CB,2016,,depth chart CB 16; snaps CB
+00-0031182,Kevin Pamphile,2014,LG,LT,2016,,depth chart LT 15; snaps T
+00-0039844,Kingsley Suamataia,2024,LG,LT,2025,,depth chart LT 17; roster T; snaps T
+00-0039822,Kiran Amegadjie,2026,LT,RG,,"depth chart RG 131, RT 2; roster G",roster G
+00-0036157,Kristian Welch,2024,FB,LB,,depth chart LB 13; roster ILB; snaps LB,depth chart LB 12; roster ILB; snaps LB
+00-0031534,La'el Collins,2015,RT,LG,2017,,depth chart LG 18; snaps G
+00-0033992,Lance Lenoir,2018,TE,WR,,roster WR; snaps WR,depth chart WR 6; roster WR; snaps WR
+00-0033992,Lance Lenoir,2019,TE,WR,,depth chart WR 6; roster WR; snaps WR,roster WR
+00-0027060,Lardarius Webb,2015,S,CB,2016,depth chart CB 14; snaps CB,depth chart CB 18; snaps CB
+00-0036145,Lawrence Cager,2023,WR,TE,,depth chart TE 9; roster TE; snaps TE,depth chart TE 13; roster TE; snaps TE
+00-0036145,Lawrence Cager,2024,WR,TE,,depth chart TE 13; roster TE; snaps TE,roster TE
+00-0036145,Lawrence Cager,2025,WR,TE,,roster TE,depth chart TE 8; roster TE; snaps TE
+00-0033750,Leo Koloamatangi,2020,LG,C,,depth chart C 7; roster C,roster C
+00-0037010,Liam Eichenberg,2021,C,LT,2023,,"depth chart LT 13, RT 6; roster T; snaps T"
+00-0037010,Liam Eichenberg,2025,C,LG,,depth chart RG 18; roster G; snaps G,depth chart LG 133; roster G
+00-0037836,Logan Bruss,2024,LT,LG,,roster G,"depth chart LG 11, RG 1; roster G; snaps G"
+00-0040637,Lucas Scott,2025,RT,FB,,,depth chart FB 7; roster FB
+00-0040637,Lucas Scott,2026,RT,FB,,depth chart FB 7; roster FB,roster FB
+00-0032753,Luke Rhodes,2016,LS,LB,2017,,depth chart LB 4; roster LB; snaps LB
+00-0034355,M.J. Stewart,2018,S,CB,2021,,depth chart CB 18; roster CB; snaps CB
+00-0032068,Malcolm Johnson,2015,TE,FB,,,depth chart FB 14; snaps FB
+00-0032068,Malcolm Johnson,2016,TE,FB,,depth chart FB 14; snaps FB,depth chart FB 8; roster FB; snaps FB
+00-0038911,Malik Cunningham,2025,QB,WR,,roster WR,depth chart WR 8; roster WR; snaps WR
+00-0038911,Malik Cunningham,2026,QB,WR,,depth chart WR 8; roster WR; snaps WR,roster WR
+00-0037526,Marcelino McCrary-Ball,2023,CB,LB,,roster ILB,depth chart LB 2; roster ILB; snaps LB
+00-0037526,Marcelino McCrary-Ball,2024,CB,LB,,depth chart LB 2; roster ILB; snaps LB,depth chart LB 12; roster ILB; snaps LB
+00-0037526,Marcelino McCrary-Ball,2026,CB,LB,,depth chart LB/ED 133; roster OLB; snaps LB,depth chart LB/ED 120; roster ILB; snaps LB
+00-0032980,Marcus Johnson,2017,CB,WR,,roster WR,depth chart WR 17; roster WR; snaps WR
+00-0031337,Marcus Martin,2014,LG,C,2017,,depth chart C 16; snaps C
+00-0031581,Mark Glowinski,2024,RB,RG,,"depth chart RG 19, LG 11; roster G; snaps G",depth chart RG 2; roster G; snaps G
+00-0033951,Marlon Mack,2022,WR,RB,,depth chart RB 17; roster RB; snaps RB,depth chart RB 7; roster RB; snaps RB
+00-0040618,Max Hurleman,2026,S,WR,,roster RB,depth chart WR 35; roster WR; snaps WR
+00-0032937,Max McCaffrey,2017,QB,WR,,roster WR,depth chart WR 8; roster WR; snaps WR
+00-0033130,Max Tuerk,2017,LG,C,,depth chart C 6; roster C,depth chart C 8; roster C; snaps C
+00-0030579,Menelik Watson,2017,RG,RT,,depth chart RT 16; roster T; snaps T,depth chart RT 9; roster OT; snaps T
+00-0030090,Micah Hyde,2013,S,CB,2014,,depth chart CB 18; snaps CB
+00-0035686,Michael Deiter,2019,C,LG,2020,,depth chart LG 18; roster OG; snaps G
+00-0039419,Michael Jurgens,2024,C,LG,2025,,depth chart LG 19; roster G; snaps G
+00-0029164,Mike Remmers,2017,RG,RT,2018,"depth chart RT 10, LT 8; roster T; snaps T","depth chart RT 14, RG 1; roster T; snaps T"
+00-0029164,Mike Remmers,2020,RG,RT,,depth chart RT 18; roster T; snaps T,"depth chart RT 18, LT 12, LG 5; roster T; snaps T"
+00-0029164,Mike Remmers,2022,RG,RT,,"depth chart LT 7, RT 3; roster T; snaps T","depth chart RT 11, LT 5; roster T; snaps T"
+00-0032399,Miles Killebrew,2021,LB,S,,depth chart S 18; roster FS; snaps S,depth chart S 19; roster FS; snaps FS
+00-0035950,Myles Hartsfield,2023,CB,S,,depth chart S 17; roster FS; snaps FS,roster FS
+00-0035415,Nate Hall,2020,IDL,LB,,roster LB,depth chart LB 6; roster ILB; snaps LB
+00-0033738,Otha Peters,2018,S,LB,,depth chart LB 3; roster LB; snaps LB,roster LB
+00-0033909,Pat Elflein,2017,LG,C,2019,,depth chart C 17; roster C; snaps C
+00-0033909,Pat Elflein,2017,RG,C,2020,,depth chart C 17; roster C; snaps C
+00-0033909,Pat Elflein,2023,LG,C,,depth chart C 7; roster C; snaps C,roster C
+00-0033376,Patrick Ricard,2017,FB,IDL,2018,,depth chart IDL 18; roster NT; snaps NT
+00-0034421,Peter Kalambayi,2021,ED,LB,,depth chart LB 17; roster ILB; snaps ILB,roster ILB
+00-0039843,Qadir Ismail,2026,WR,TE,,roster TE,depth chart TE 19; roster TE; snaps TE
+00-0031608,Quandre Diggs,2015,S,CB,2017,,depth chart CB 18; snaps CB
+00-0031026,Randell Johnson,2016,S,LB,,depth chart LB/ED 16; snaps LB,depth chart LB 2; roster OLB; snaps LB
+00-0033631,Rashaad Coward,2017,RT,IDL,2018,,depth chart ED/IDL 3; roster DT; snaps NT
+00-0036187,Reggie Gilliam,2020,FB,TE,2021,,depth chart TE 8; roster TE; snaps TE
+00-0036372,Reggie Robinson,2020,CB,S,,,depth chart S 18; roster FS; snaps S
+00-0040106,Reuben Lowery,2025,CB,S,,,depth chart S 131; roster FS; snaps S
+00-0029587,Rhett Ellison,2016,FB,TE,,depth chart TE 18; snaps TE,depth chart TE 18; roster TE; snaps TE
+00-0034660,Rico Gafford,2020,CB,WR,,depth chart WR 4; roster WR; snaps WR,depth chart WR 9; roster WR; snaps WR
+00-0034660,Rico Gafford,2021,CB,WR,,depth chart WR 9; roster WR; snaps WR,roster WR
+00-0041398,Riley Nowakowski,2026,TE,FB,,,depth chart FB 120; roster FB; snaps FB
+00-0040649,Robbie Ouzts,2025,TE,FB,,,depth chart FB 133; roster FB; snaps FB
+00-0036325,Robert Hunt,2020,RG,RT,2021,,depth chart RT 18; roster T; snaps G/T
+00-0035437,Roderic Teamer,2023,CB,S,,depth chart S 19; roster SS; snaps SS,depth chart S 7; roster SS; snaps SS
+00-0035437,Roderic Teamer,2024,CB,S,,depth chart S 7; roster SS; snaps SS,roster SS; snaps SS
+00-0037323,Rodney Thomas,2022,CB,S,,,depth chart S 19; roster FS; snaps FS
+00-0037323,Rodney Thomas,2025,CB,S,,depth chart S 19; roster FS; snaps FS,depth chart S 133; roster FS; snaps S
+00-0037323,Rodney Thomas,2026,CB,S,,depth chart S 133; roster FS; snaps S,depth chart S 101; roster FS; snaps S
+00-0034779,Ronnie Harrison,2026,S,LB,,depth chart LB 78; roster ILB; snaps LB,depth chart LB/ED 120; roster OLB; snaps LB
+00-0033792,Rudy Ford,2021,CB,S,,depth chart S 14; roster SS; snaps S,depth chart S 17; roster SS; snaps SS
+00-0031843,Ryan Delaire,2018,LB,IDL,,,"depth chart ED/IDL 1, IDL 1; roster DE; snaps DE"
+00-0029857,Ryan Griffin,2021,TE,QB,,depth chart QB 17; roster QB,roster QB
+00-0030780,Ryan Hewitt,2018,FB,TE,,roster TE; snaps TE,depth chart TE 18; roster TE; snaps TE
+00-0034648,Ryan Santoso,2022,P,K,,depth chart K 6; roster K; snaps K,roster K
+00-0030115,Ryan Seymour,2016,LT,LG,,depth chart LG 1,roster G; snaps G
+00-0032772,Ryan Smith,2018,TE,CB,,depth chart CB 17; roster CB; snaps CB,depth chart CB 18; roster CB; snaps CB
+00-0036334,Saahdiq Charles,2020,LG,LT,2023,,depth chart LT 7; roster T; snaps T
+00-0036334,Saahdiq Charles,2024,LT,LG,,depth chart LG 11; roster G; snaps G,roster G
+00-0036334,Saahdiq Charles,2025,LT,LG,,roster G,"depth chart LG 3, RG 2; roster G; snaps G"
+00-0036334,Saahdiq Charles,2026,LT,LG,,"depth chart LG 3, RG 2; roster G; snaps G",roster G
+00-0029006,Saalim Hakim,2016,WR,CB,,depth chart CB 1; snaps CB,roster CB
+00-0036618,Samuel Cosmi,2021,RG,RT,2023,,depth chart RT 13; roster T; snaps T
+00-0033511,Sean Harlow,2024,RG,C,,depth chart C 10; roster C; snaps C,roster C
+00-0037076,Sean Rhyan,2022,C,RG,2025,,"depth chart RG 8, LG 4; roster G; snaps G"
+00-0032976,Spencer Drango,2019,RG,RT,,roster T,depth chart RT 6; roster T
+00-0031047,Spencer Long,2014,C,RG,2016,,depth chart RG 16; snaps G
+00-0032767,Su'a Cravens,2016,S,LB,2018,,depth chart LB 18; roster ILB; snaps LB
+00-0035218,Sutton Smith,2021,ED,FB,,,depth chart FB 5; roster FB; snaps FB
+00-0040004,TJ Maguranyanga,2025,TE,ED,,,depth chart LB/ED 9; roster DE; snaps DE
+00-0040004,TJ Maguranyanga,2026,TE,ED,,depth chart LB/ED 9; roster DE; snaps DE,depth chart LB/ED 5; roster OLB
+00-0028063,Taiwan Jones,2014,RB,CB,2015,depth chart CB 18; snaps CB,snaps CB
+00-0037348,Tanner Conner,2026,WR,TE,,depth chart TE 76; roster TE; snaps TE,roster TE
+00-0030389,Tanner Hawkinson,2013,LT,RG,,,"depth chart RG 15, LG 3; snaps G"
+00-0036368,Tanner Muse,2023,S,LB,,depth chart LB 16; roster LB; snaps LB,depth chart LB 10; roster ILB; snaps LB
+00-0036368,Tanner Muse,2024,S,LB,,depth chart LB 10; roster ILB; snaps LB,roster ILB; snaps LB
+00-0033545,Teez Tabor,2022,CB,S,,depth chart S 9; roster FS; snaps FS,depth chart S 16; roster FS; snaps FS
+00-0033545,Teez Tabor,2023,CB,S,,depth chart S 16; roster FS; snaps FS,roster FS; snaps FS
+00-0036953,Teven Jenkins,2021,LG,LT,2023,,depth chart LT 5; roster T; snaps T
+00-0039660,Thomas Harper,2024,CB,S,,,depth chart S 19; roster FS; snaps FS
+00-0029144,Tom Compton,2017,RG,RT,2019,"depth chart LT 18, RT 18; roster OT; snaps T","depth chart RT 18, LG 14, RG 3; roster T; snaps T"
+00-0028189,Tommie Campbell,2014,S,CB,,depth chart CB 12; snaps CB,depth chart CB 7; snaps CB
+00-0034540,Tony Brown,2024,WR,CB,,depth chart CB 16; roster CB; snaps CB,roster CB; snaps CB
+00-0031594,Tony Lippett,2019,WR,CB,,depth chart CB 10; roster CB; snaps CB,roster CB
+00-0039819,Travis Glover,2024,RG,RT,2025,,depth chart RT 19; roster T; snaps T
+00-0036437,Tremayne Anchrum,2024,LT,LG,,"depth chart LG 17, RG 2; roster G; snaps G",roster G
+00-0033838,Trey Edmunds,2017,TE,RB,,,depth chart RB 18; roster RB; snaps RB
+00-0033838,Trey Edmunds,2018,TE,RB,,depth chart RB 18; roster RB; snaps RB,"depth chart RB 3, FB 1; roster RB; snaps RB"
+00-0033838,Trey Edmunds,2019,TE,FB,,"depth chart RB 3, FB 1; roster RB; snaps RB",depth chart FB 5; roster RB; snaps RB
+00-0033838,Trey Edmunds,2020,TE,FB,,depth chart FB 5; roster RB; snaps RB,depth chart FB 2; roster RB; snaps RB
+00-0040357,Trey Washington,2026,RT,S,,depth chart S 38; roster FS; snaps S,depth chart S 2; roster FS; snaps S
+00-0040251,Trikweze Bridges,2025,S,CB,,,depth chart CB 133; roster CB; snaps CB
+00-0040251,Trikweze Bridges,2026,S,CB,,depth chart CB 133; roster CB; snaps CB,roster CB
+00-0037461,Tristin McCollum,2024,CB,S,,roster FS; snaps FS,depth chart S 19; roster FS; snaps FS
+00-0037461,Tristin McCollum,2026,CB,S,,depth chart S 133; roster SS; snaps S,depth chart S 120; roster SS; snaps S
+00-0037686,Tucker Addington,2024,S,LS,,depth chart LS 3; roster LS; snaps LS,depth chart LS 4; roster LS; snaps LS
+00-0032200,Ty Montgomery,2015,RB,WR,2016,,depth chart WR 16; snaps WR
+00-0038765,Ty Okada,2023,CB,S,,,depth chart S 1; roster SS; snaps SS
+00-0038765,Ty Okada,2024,CB,S,,depth chart S 1; roster SS; snaps SS,depth chart S 1; roster SS; snaps SS
+00-0038765,Ty Okada,2025,CB,S,,depth chart S 1; roster SS; snaps SS,depth chart S 133; roster FS; snaps S
+00-0034963,Tyler Gauthier,2019,LG,C,,,depth chart C 1; roster C
+00-0035783,Tyler Hall,2020,C,CB,,,depth chart CB 9; roster CB; snaps CB
+00-0035783,Tyler Hall,2020,S,CB,,,depth chart CB 9; roster CB; snaps CB
+00-0036214,Tyre Phillips,2024,LG,RT,,"depth chart RT 10, LT 7; roster T; snaps T",roster T; snaps T
+00-0036214,Tyre Phillips,2025,LG,LT,,roster T; snaps T,depth chart LT 7; roster T
+00-0040152,Upton Stout,2025,S,CB,,,depth chart CB 133; roster CB; snaps CB
+00-0037745,Velus Jones Jr.,2026,WR,RB,,depth chart RB 46; roster RB; snaps RB,depth chart RB 64; roster RB; snaps RB
+00-0032188,Vince Mayle,2015,TE,WR,2017,,depth chart WR 1; snaps WR
+00-0032188,Vince Mayle,2016,TE,WR,2017,depth chart WR 1; snaps WR,depth chart WR 6; roster WR; snaps WR
+00-0030096,Vinston Painter,2014,LT,RG,2016,,"depth chart RG 10, LG 5; snaps G"
+00-0027667,Vladimir Ducasse,2015,RB,RG,,depth chart RG 14; snaps G,"depth chart RG 15, LG 4; snaps G"
+00-0031307,Walt Aikens,2014,CB,S,2017,,depth chart S 16; snaps SS
+00-0039828,Walter Rouse,2024,LG,RT,2026,,"depth chart RT 10, LT 8; roster T; snaps T"
+00-0032432,Wes Schweitzer,2016,C,RG,2018,,depth chart RG 8; roster OG
+00-0032432,Wes Schweitzer,2025,C,LG,,depth chart LG 1; roster G; snaps G,roster G
+00-0037396,Wesley French,2022,LG,C,,,depth chart C 19; roster C
+00-0033124,Will Redmond,2018,S,CB,2019,roster CB,depth chart CB 2; roster CB; snaps CB
+00-0033124,Will Redmond,2021,CB,S,,depth chart S 18; roster SS; snaps S,roster SS; snaps SS
+00-0025557,William Gay,2018,S,CB,,depth chart CB 18; roster CB; snaps CB,roster CB
+00-0040631,Willie Lampkin,2025,LG,C,2026,,"depth chart C 133, RG 66; roster C"
+00-0035881,Yasir Durant,2025,LT,RG,,,depth chart RG 133; roster G
+00-0030997,Zach Fulton,2014,C,RG,2015,,depth chart RG 16; snaps G
+00-0033196,Zach Triner,2024,LT,LS,,depth chart LS 19; roster LS; snaps LS,depth chart LS 7; roster LS; snaps LS
+00-0038440,Zavier Scott,2025,WR,RB,,roster RB,depth chart RB 133; roster RB; snaps RB
+00-0038440,Zavier Scott,2026,WR,RB,,depth chart RB 133; roster RB; snaps RB,depth chart RB 68; roster RB; snaps RB
