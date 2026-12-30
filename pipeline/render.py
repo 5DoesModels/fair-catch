@@ -41,6 +41,10 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # change moves published prices or grades.
 CHANGES = [
     ("2026-12-30", V.METHOD_VERSION, "Correction",
+     "Wins above replacement counted missed games twice: once by lowering a player's score for the season, then again by the share of games he played. Now they count once. "
+     "Good players who missed time gain: Lamar Jackson's 2025 goes from 0.3 wins to 0.8. Wins still add up to the same total each season, so some players who never missed a game give a little back: Drake Maye's 2025 goes from 2.3 to 1.9. "
+     "No letter grades, prices or verdicts changed. The \"Smart move at the time?\" call uses wins, so it moved on 255 of 4,379 contracts, nearly all by one step: 188 look better for the team and 67 look worse."),
+    ("2026-12-30", "2026.12.7", "Correction",
      "Elijah Higgins was graded as a wide receiver. He's a tight end, and has been since the Cardinals signed him. The contract data had his college position. "
      "So we checked every contract since 2012 against team depth charts, rosters and snap counts, and corrected 355 of them (273 players) where all three disagreed with the listed position. "
      "Most are minimum or rookie deals we don't grade. 31 have a grade. Higgins's Cardinals deal goes from C- to B for the player and B+ to B- for the team, and from Team-friendly to Fair. "
@@ -1491,7 +1495,7 @@ def methods_page(meta, growth):
 <ol>
 <li><strong>A value curve for each position:</strong> the median pay (share of the cap) of veteran deals since 2019 at each production level, forced to rise with production and carried on to the very top.</li>
 <li><strong>Replacement level</strong> is the 30th production percentile at the position: the kind of player a team can sign for about the minimum at any point in the year.</li>
-<li><strong>A season's value</strong> is the curve at his production minus the curve at replacement level, times the share of games he played. Below replacement counts as zero.</li>
+<li><strong>A season's value</strong> is the curve at his production per game minus the curve at replacement level, times the share of games he played, so a missed game counts once. Below replacement counts as zero.</li>
 <li><strong>Wins.</strong> A team of replacement players wins about 3 games in 17, so the league's 32 teams add up to 32 &times; (8.5 &minus; 3) = 176 wins above replacement a season. Each season's value is shared out to match, which also gives a price per win.</li>
 </ol>
 <p>Check against real results: across {meta.get('war_n', 0)} finished team-seasons, a roster's total WAR plus 3 tracks its actual wins with a correlation of <span class="money">{meta.get('war_r', 0):.2f}</span>, missing by {meta.get('war_mae', 0):.1f} wins on a typical season. WAR shows each position the way the market values it, so it puts quarterbacks lower than models built from play-by-play do.</p>
