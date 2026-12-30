@@ -1,0 +1,101 @@
+diff --git a/pipeline/valuation.py b/pipeline/valuation.py
+index a9ed691..09bdf04 100644
+--- a/pipeline/valuation.py
++++ b/pipeline/valuation.py
+@@ -592,7 +592,10 @@ def _n_eff(comps):
+     return float(w.sum() ** 2 / (w ** 2).sum()) if len(w) else 0.0
+ 
+ 
+-def _fair_at(t, pool, growth, prior_only, min_comps):
++def _fair_at(t, pool, growth, prior_only, min_comps, backup=False):
++    if backup:
++        comps = comp_weights(t, pool, prior_only=prior_only, backup=True)
++        return (comps, market_checks(t, fair_range(t, comps, growth)), True) if len(comps) >= min_comps else None
+     comps = comp_weights(t, pool, prior_only=prior_only)
+     widened = False
+     if len(comps) and _n_eff(comps) < THIN_N:
+@@ -695,7 +698,7 @@ def m2_blend(t, pool, fr):
+     return fr
+ 
+ 
+-def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
++def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True, backup=False):
+     """Comps and fair range for one target. Returns (comps, fair, widened) or None.
+ 
+     Smoothing: some markets have gaps (quarterbacks are paid as starters or
+@@ -703,7 +706,7 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
+     swing the comps and double the price. The fair middle is the weighted
+     average (on a log scale) of the prices at his production and at 4 and 8
+     points either side, so the price moves gradually with production."""
+-    got = _fair_at(t, pool, growth, prior_only, min_comps)
++    got = _fair_at(t, pool, growth, prior_only, min_comps, backup)
+     if got is None:
+         return got
+     if not smooth:
+@@ -716,7 +719,7 @@ def fair_for(t, pool, growth, prior_only=False, min_comps=5, smooth=True):
+         else:
+             t2 = t.copy()
+             t2["prod_pct"] = float(min(100.0, max(1.0, t.prod_pct + d)))
+-            g2 = _fair_at(t2, pool, growth, prior_only, min_comps)
++            g2 = _fair_at(t2, pool, growth, prior_only, min_comps, backup)
+             if g2 is None:
+                 continue
+             mid = g2[1]["apy_pct_mid"]
+@@ -755,10 +758,13 @@ def _market(pool, position):
+     return _MARKETS[key][1:]
+ 
+ 
+-def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years=None, mix=0.15):
++def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years=None, mix=0.15, backup=False):
+     """prior_only: use only deals from earlier league years (the backtest's
+-    "as if we'd published it before he signed" mode)."""
++    "as if we'd published it before he signed" mode).
++    backup: the backup quarterback fallback. Only other backups' deals, whatever kind they were."""
+     y = target.year_signed
++    if backup:
++        age_bw, prod_bw, years = BACKUP_AGE_BW, BACKUP_PROD_BW, COMP_YEARS + 2
+     yrs = years or COMP_YEARS
+     market, a = _market(pool, target.position)
+     year = a["year_signed"]
+@@ -766,6 +772,8 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
+         at = np.flatnonzero((year < y) & (year >= y - yrs))
+     else:
+         at = np.flatnonzero((year <= y) & (year > y - yrs) & (a["deal_id"] != target.deal_id))
++    if backup:
++        at = at[a["starter"][at] < STARTER_CUT]
+     if not len(at):
+         return market.iloc[at].copy()
+     kind, year = a["deal_type"][at], year[at]
+@@ -776,10 +784,12 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
+     rookie = kind == "rookie_ext"
+     rookie_mix = rookie != (target.deal_type == "rookie_ext")
+     type_w = np.where(kind == target.deal_type, 1.0, np.where(rookie_mix, mix, 0.4))
++    if backup:
++        type_w = np.ones(len(at))
+     rec_w = RECENCY ** (y - year)
+     # Rookie extensions: draft pedigree matters (a 1st-rounder's extension is
+     # a different market from a 6th-rounder's). Bands: round 1, rounds 2-3, 4+/undrafted.
+-    if target.deal_type == "rookie_ext":
++    if target.deal_type == "rookie_ext" and not backup:
+         gap = np.abs(a["band"][at] - draft_band(getattr(target, "draft_round", np.nan)))
+         type_w = type_w * np.where(rookie, np.where(gap == 0, 1.0, np.where(gap == 1, 0.5, 0.25)), 1.0)
+     # First market deal (no earlier veteran contract): these players are paid
+@@ -794,7 +804,7 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
+     len_w = 1.0
+     ty = getattr(target, "term", np.nan)
+     if LEN_DECAY < 1 and ty == ty and ty and a["term"] is not None:
+-        len_w = np.power(LEN_DECAY, np.abs(a["term"][at] - min(ty, 5)))
++        len_w = np.power(BACKUP_LEN_DECAY if backup else LEN_DECAY, np.abs(a["term"][at] - min(ty, 5)))
+     # Quarterbacks are paid as starters or as backups. A QB who started most
+     # of last season is compared mostly with QBs who had (and the reverse).
+     role_w = 1.0
+@@ -811,6 +821,9 @@ def comp_weights(target, pool, age_bw=2.5, prod_bw=None, prior_only=False, years
+ 
+ STARTER_CUT = 0.75  # started this share of the games he played last season (6+ games)
+ STARTER_W = 0.3  # QB comps in the other role (starter vs backup) count this much
++BACKUP_LEN_DECAY = 0.20  # the same three settings in the backup quarterback fallback
++BACKUP_AGE_BW = 2.5
++BACKUP_PROD_BW = 13
+ LEN_DECAY = 0.20  # a comp one contract year longer or shorter counts 20%, two years 4%
+ MAX_AGE_SLOPE = 0.10  # at most 10% less pay per year older
+ 

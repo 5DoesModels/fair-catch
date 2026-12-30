@@ -7,6 +7,8 @@ show both grades and the verdict and link to their full page; the rest say why
 they aren't graded (rookie scale, minimum, tag). Search lists each player once
 and goes there. plan() settles the addresses first, so contract pages can link.
 """
+import json
+import os
 from urllib.parse import quote
 
 import pandas as pd
@@ -19,6 +21,8 @@ STATUS_NOTE = {
     "NO_DATA": "Not graded: he didn't play in the two seasons before signing.",
     "THIN": "Not graded: too few comparable deals.",
 }
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "market_context.json")) as f:
+    CONTEXT = json.load(f)
 FIRST_YEAR = 2017  # matches valuation.GRADED_FROM
 PAGE_OF = {}  # filled by plan(): deal_id -> (/players/<slug>/, how many contracts are listed there)
 URL_BY_GSIS = {}  # filled by plan(): gsis_id -> /players/<slug>/, for links from other pages
@@ -154,6 +158,39 @@ def _next_row(x, url):
     return (f'<a class="deal-row" id="next-deal" href="{url}"><span class="dr-main"><b>His next deal</b><span class="small">{text}</span></span>{money}{call}</a>')
 
 
+def market_context(deal_id, rows_by_id, url_of):
+    """Why a deal has no grade, and what similar deals paid (data/market_context.json).
+    Context only: nothing here feeds a price or a grade, and it goes away once the deal is graded."""
+    import render as R
+    import valuation as V
+
+    ctx, him = CONTEXT.get(deal_id), rows_by_id.get(deal_id)
+    if not ctx or him is None or deal_id in url_of:
+        return ""
+    year = int(him.year_signed)
+    rows = [(him.apy, him, None)]
+    for d in ctx["deals"]:
+        r = rows_by_id[d["deal_id"]]
+        if abs(r.value - d["value"]) > 0.01:
+            raise ValueError(f"market_context.json: {r.player}'s total is {r.value} in the contract data, {d['value']} in the report")
+        rows.append((r.apy / V.CAP[int(r.year_signed)] * V.CAP[year], r, d))
+    rows.sort(key=lambda x: -x[0])
+    place = [r.deal_id for _, r, _ in rows].index(deal_id) + 1
+    middle = float(pd.Series([a for a, _, d in rows if d]).median())
+    body = ""
+    for adj, r, d in rows:
+        name = R.esc(r.player) if d is None or r.deal_id not in url_of else f'<a href="{url_of[r.deal_id]}">{R.esc(r.player)}</a>'
+        src = f' &middot; <a href="{R.esc(d["source"])}">{R.esc(d["source_name"])}</a>' if d else " &middot; this deal"
+        body += (f"<tr><td>{f'<strong>{name}</strong>' if d is None else name}<br><span class='small'>{R.esc(r.team)}, {int(r.year_signed)}, {int(r.years)} years{src}</span></td>"
+                 f"<td class='num'>{R.money(r.apy)}</td><td class='num'><strong>{R.money(adj)}</strong></td></tr>")
+    return f"""<section class="panel" id="why-no-grade"><h2>Why there's no grade</h2>
+{"".join(f"<p>{R.esc(w)}</p>" for w in ctx["why"])}
+<h3>{R.esc(ctx["heading"])}</h3>
+<p><strong>Market context, not a grade.</strong> At {R.money(him.apy)} a year, his deal ranks No. {place} of {len(rows)} here. The middle of the other {len(rows) - 1} is {R.money(middle)}.</p>
+<div class="table-wrap"><table><thead><tr><th>Quarterback</th><th class="num">A year</th><th class="num">In {year}<br>cap money</th></tr></thead><tbody>{body}</tbody></table></div>
+<p class="small">{R.esc(ctx["rule"])} "{year} cap money" is the same share of the salary cap in {year}. {R.esc(ctx["limits"])}</p></section>"""
+
+
 def page(name, pos, g, rows_by_id, url_of, fa_x, fa_url, now=None):
     import render as R
 
@@ -168,7 +205,7 @@ def page(name, pos, g, rows_by_id, url_of, fa_x, fa_url, now=None):
 <h1>{R.esc(name)}</h1>
 <p class="lede">{f"Now with the {R.team_link(now)}. " if isinstance(now, str) else ""}{n} contract{'s' if n != 1 else ''} on file{f" ({', '.join(R.team_link(t) for t in teams)})" if teams != [now] else ""}. {how}</p>
 <section class="his-deals"><h2>{'Every contract' if n > 1 else 'His contract'}</h2>
-{head}<div class="deal-list">{rows}</div></section>
+{head}<div class="deal-list">{rows}</div></section>{"".join(market_context(d, rows_by_id, url_of) for d in g.deal_id)}
 <section class="panel"><h2>Price him now</h2>
 <p>The deal builder fills in his age and production and finds the comparable deals behind a fair price.</p>
 <p><a class="button" href="/builder/?player={quote(name)}">Open the deal builder for {R.esc(name)}</a></p></section>"""
