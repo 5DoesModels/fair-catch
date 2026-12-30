@@ -16,6 +16,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.dirname(__file__))
 import fetch  # noqa: E402
+import position_audit  # noqa: E402
 import production  # noqa: E402
 import render  # noqa: E402
 import valuation  # noqa: E402
@@ -38,11 +39,12 @@ def read(cache):
     return contracts, pd.read_parquet(os.path.join(cache, "players.parquet"))
 
 
-def measure(cache, contracts, players):
-    """Every contract with what he brought into it, and the production table."""
+def measure(cache, contracts, players, history=None):
+    """Every contract with what he brought into it, and the production table.
+    history: the contracts that say where he played each season, when that differs."""
     seasons = range(fetch.FIRST_SEASON, fetch.LAST_SEASON + 1)
     ap = os.path.join(os.path.dirname(__file__), "..", "data", "all_pro.csv")
-    prod = production.build(cache, contracts, seasons, ap)
+    prod = production.build(cache, contracts if history is None else history, seasons, ap)
     return valuation.prepare(contracts, players, prod), prod
 
 
@@ -50,7 +52,9 @@ def analyse(cache):
     contracts, players = read(cache)
     # Only here, not in read(): the locked 2027 forecasts use read() and stay as they were.
     contracts = valuation.add_reported(contracts, pd.read_csv(REPORTED))
-    c, prod = measure(cache, contracts, players)
+    contracts = position_audit.today(contracts)
+    signed, history = position_audit.at_signing(contracts)
+    c, prod = measure(cache, signed, players, history)
     growth = valuation.market_growth(c)
     res = valuation.run(c, growth=growth)
     for col in ["status", "money_z", "money_ratio", "money_score", "player_score", "team_score", "player_grade",

@@ -14,6 +14,7 @@ nflverse data refreshes on every build. These need a person:
 | `data/all_pro.csv` | AP All-Pro teams | January, once announced |
 | `data/signing_dates.csv` | Real signing dates for the newest deals | When a deal shows the wrong date |
 | `data/reported_deals.csv` | A deal in the news that the contract data lacks. Unspecified guarantees stay out of the grade, it prices no one else, and it steps aside once the data has him | When JC asks for a new deal; add its date to `signing_dates.csv` too |
+| `data/position_fixes.csv` | Contracts listed at the wrong position, found by `python pipeline/position_audit.py --cache cache`. Read the new lines first: grades move | Each September and after the season |
 | `LAST_SEASON` in `pipeline/fetch.py` | Season range | Each September |
 
 1. Take each number from a page you opened. Save its link. Skip anything you can't source.

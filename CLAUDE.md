@@ -68,6 +68,7 @@ styling it. On Dec 17, 2026 a home page rule for `.deal-head` broke the header o
   18,000, take the bundling proposal (`ideas.md`) back to JC first. Never move to a paid plan without JC's approval.
 - `pipeline/forecast.py` saves prices for the 2027 test before deals are listed. This repository is public, so the
   forecasts go in the project's private shared folder (`fair-catch/forecasts`) and only the receipt is committed.
+  It only runs from a commit on method 2026.12.6 (the last is `b4e0543`), so its prices stay as locked.
 - If a change moves prices or grades, use `change-the-method`.
 - Add visitor-facing changes to `pipeline/updates.py`.
 
