@@ -1,0 +1,92 @@
+{
+ "_about": "Market context for deals we can't grade, shown on the player's page and never used in a price or grade. Keyed by deal id. Each deal's total (in $ millions) was checked against the linked report; the build stops if our contract data stops matching it. Checked Dec 30, 2026.",
+ "10959-2026-raiders": {
+  "why": [
+   "We grade a deal by comparing it with deals signed by similar players. That takes at least five close matches, and he doesn't have five. Backup quarterbacks usually sign for one or two years as free agents. A three-year extension off a rookie deal is rare.",
+   "We tested a looser rule for backups on past deals. Its average miss was bigger than our current method's, so we didn't use it. We'd rather leave this blank than give a grade we can't stand behind."
+  ],
+  "heading": "What other backups signed for",
+  "rule": "Every deal of two years or more signed in 2025 or 2026 by a quarterback brought in, or kept, to back up an established starter. Each total was checked against a news report. Incentives aren't counted.",
+  "limits": "This list doesn't account for age, how well each player has played or how much is guaranteed, so it can't say whether his deal is good or bad.",
+  "deals": [
+   {
+    "deal_id": "4804-2025-cardinals",
+    "value": 12.5,
+    "source": "https://cronkitenews.azpbs.org/2025/03/18/jacoby-brissett-dalvin-tomlinson-veteran-vibes-arizona-cardinals",
+    "source_name": "Cronkite News"
+   },
+   {
+    "deal_id": "3849-2026-giants",
+    "value": 13.0,
+    "source": "https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/giants-qb-jameis-winston-agree-to-two-year-extension",
+    "source_name": "NBC Sports"
+   },
+   {
+    "deal_id": "7924-2025-broncos",
+    "value": 12.0,
+    "source": "https://nbcsports.com/nfl/profootballtalk/rumor-mill/news/broncos-agree-to-terms-with-qb-jarrett-stidham-ls-mitch-fraboni",
+    "source_name": "NBC Sports"
+   },
+   {
+    "deal_id": "5586-2026-titans",
+    "value": 10.5,
+    "source": "https://roundtable.io/sports/nfl/titans/community/players/contract-details-for-mitchell-trubisky",
+    "source_name": "Roundtable"
+   },
+   {
+    "deal_id": "11238-2025-bears",
+    "value": 10.0,
+    "source": "https://www.espn.com/nfl/story/_/id/46030016/bears-sign-backup-qb-tyson-bagent-two-year-extension",
+    "source_name": "ESPN"
+   },
+   {
+    "deal_id": "5721-2025-patriots",
+    "value": 8.0,
+    "source": "https://www.cbssports.com/nfl/news/2025-nfl-free-agency-patriots-sign-veteran-quarterback-joshua-dobbs-to-two-year-deal",
+    "source_name": "CBS Sports"
+   },
+   {
+    "deal_id": "160-2025-panthers",
+    "value": 8.0,
+    "source": "https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/panthers-re-sign-andy-dalton-to-two-year-deal",
+    "source_name": "NBC Sports"
+   },
+   {
+    "deal_id": "9479-2025-49ers",
+    "value": 7.0,
+    "source": "https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/mac-jones-joins-the-49ers",
+    "source_name": "NBC Sports"
+   },
+   {
+    "deal_id": "6234-2025-ravens",
+    "value": 6.2,
+    "source": "https://www.baltimoreravens.com/news/cooper-rush-signs-ravens-reports-lamar-jackson-backup",
+    "source_name": "Ravens"
+   },
+   {
+    "deal_id": "7833-2025-seahawks",
+    "value": 5.0,
+    "source": "https://www.profootballrumors.com/2025/04/qb-drew-lock-returning-to-seahawks",
+    "source_name": "Pro Football Rumors"
+   },
+   {
+    "deal_id": "9318-2026-ravens",
+    "value": 5.0,
+    "source": "https://www.sltrib.com/sports/2026/03/07/quarterback-tyler-huntley/",
+    "source_name": "Salt Lake Tribune"
+   },
+   {
+    "deal_id": "6007-2025-jaguars",
+    "value": 4.5,
+    "source": "https://www.rotowire.com/football/player/mullens-12511",
+    "source_name": "RotoWire"
+   },
+   {
+    "deal_id": "7494-2026-bills",
+    "value": 4.1,
+    "source": "https://www.profootballrumors.com/2026/03/bills-to-sign-qb-kyle-allen-2",
+    "source_name": "Pro Football Rumors"
+   }
+  ]
+ }
+}
