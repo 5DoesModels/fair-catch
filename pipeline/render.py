@@ -41,6 +41,10 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 # change moves published prices or grades.
 CHANGES = [
     ("2026-12-30", V.METHOD_VERSION, "Correction",
+     "We retrained our free agent verdicts on the 355 contracts whose positions we corrected today. Eight verdicts drop one step, because each sat right on a line. In next year's class, Karl Brooks and Yaya Diaby go from Worth it to Risky. In later classes, Xavier Worthy, Austin Booker and Nohl Williams go from Good deal to Worth it, "
+     "Ruke Orhorhoro and Andru Phillips from Worth it to Risky, and Derrick Harmon from Risky to Bad deal. "
+     "What we'd pay moves by about $0.1M for some others. Accuracy on past deals is the same, no letter grades changed, and our 2027 free agent calls stay as we froze them."),
+    ("2026-12-30", "2026.12.7", "Correction",
      "Elijah Higgins was graded as a wide receiver. He's a tight end, and has been since the Cardinals signed him. The contract data had his college position. "
      "So we checked every contract since 2012 against team depth charts, rosters and snap counts, and corrected 355 of them (273 players) where all three disagreed with the listed position. "
      "Most are minimum or rookie deals we don't grade. 31 have a grade. Higgins's Cardinals deal goes from C- to B for the player and B+ to B- for the team, and from Team-friendly to Fair. "
