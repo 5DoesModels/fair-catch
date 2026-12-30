@@ -874,14 +874,22 @@ def find_deal(graded, url_of, player, year):
 SIGNING_DATES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "signing_dates.csv")
 FIRST_SEEN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "first_seen.json")
 
+# Veteran deals with nothing to grade them against. Rookie, minimum, tag and tender prices are set by rule.
+UNGRADED = ("THIN", "NO_DATA")
 
-def recent_deals(graded, url_of, n=10):
-    """Newest deals first. Each deal's first-seen date is kept in data/first_seen.json;
-    a deal Over The Cap hasn't added to its history yet is brand new."""
+
+def recent_deals(graded, url_of, ungraded=None, n=10):
+    """Newest deals first, with veteran deals we couldn't grade (UNGRADED) in their place by date.
+    Each deal's first-seen date is kept in data/first_seen.json; a deal Over The Cap hasn't added
+    to its history yet is brand new."""
+    import players as PL
     try:
         seen = json.load(open(FIRST_SEEN))
     except (OSError, ValueError):
         seen = {}
+    if ungraded is not None:
+        ungraded = ungraded[(ungraded.apy >= 2) & (ungraded.year_signed == graded.year_signed.max()) & ungraded.deal_id.isin(PL.PAGE_OF)]
+        graded = pd.concat([graded, ungraded]) if len(ungraded) else graded
     today, had = date.today().isoformat(), bool(seen)
     latest = int(graded.year_signed.max())
     # Older ids carried a traded player's two-team code, which Over The Cap
@@ -924,12 +932,16 @@ def recent_deals(graded, url_of, n=10):
         when = (date.fromisoformat(r.seen).strftime("%b %-d")) if r.signed or not r.seen.endswith("-03-01") else f"{r.year_signed}"
         yrs = int(r.years) if pd.notna(r.years) else 1
         team = r.team + (f", now {r.team_now}" if isinstance(getattr(r, "team_now", None), str) and r.team_now != r.team else "")
-        rows.append(f'<a class="deal-row" href="{url_of[r.deal_id]}" style="--i:{i}">'
-                    f'<span class="dr-main"><b>{esc(r.player)}</b><span class="small">{esc(r.position)} &middot; {esc(team)} &middot; {esc(when)}</span></span>'
+        has_grade = r.deal_id in url_of
+        href = url_of[r.deal_id] if has_grade else PL.PAGE_OF[r.deal_id][0]
+        note = "" if has_grade else f'<span class="small">{esc(PL.STATUS_NOTE[r.status])}</span>'
+        rows.append(f'<a class="deal-row" href="{href}" style="--i:{i}">'
+                    f'<span class="dr-main"><b>{esc(r.player)}</b><span class="small">{esc(r.position)} &middot; {esc(team)} &middot; {esc(when)}</span>{note}</span>'
                     f'<span class="dr-money"><b>{money(r.apy)}</b><span class="small">{yrs} yr{"s" if yrs != 1 else ""}</span></span>'
+                    + ('<span class="dr-grades" aria-hidden="true"><span>&ndash;</span><span>&ndash;</span></span></a>' if not has_grade else
                     f'<span class="dr-grades"><span><span class="stamp sm" title="Player grade" aria-label="Player grade {esc(r.player_grade)}"><span class="grade">{esc(r.player_grade)}</span></span></span>'
                     f'<span><span class="stamp sm team" title="Team grade" aria-label="Team grade {esc(r.team_grade)}"><span class="grade">{esc(r.team_grade)}</span></span></span></span>'
-                    f'<span class="dr-chip">{chip(r.verdict)}</span></a>')
+                    f'<span class="dr-chip">{chip(r.verdict)}</span></a>'))
     return (f'<div class="sec-head"><h2>Newest deals</h2><a href="/positions/">Every contract &rarr;</a></div>'
             f'<div class="newest-cols" aria-hidden="true"><span class="dr-main">Newest first</span><span class="dr-money">Per year</span>'
             f'<span class="dr-grades"><span class="dh-player">Player</span><span class="dh-team">Team</span></span></div>'
@@ -957,7 +969,7 @@ def home_calls(fa, ny):
 <p class="small">Judged this way, before a player signs, we were right on {right * 100:.0f}% of the {n:,} past deals where we took a side. Always saying "won't pay off" would have scored {no * 100:.0f}%. <a href="/guide/#hit-rate">What that means</a>.</p></section>"""
 
 
-def home(graded, url_of, summary=None, next_year=None, fa=None):
+def home(graded, url_of, summary=None, next_year=None, fa=None, ungraded=None):
     latest = int(graded.year_signed.max())
     big = graded[graded.apy >= 5]
     cur = big[big.year_signed == latest]
@@ -1016,7 +1028,7 @@ def home(graded, url_of, summary=None, next_year=None, fa=None):
 </div>
 <div class="home-split">
   <div class="home-tabs"><nav class="tabs" role="tablist" aria-label="Fair Catch news and guides">{tnav}</nav><div class="tabpanels" data-default="where-to-start">{tpan}</div>{home_calls(fa, ny)}</div>
-  <aside class="home-deals">{recent_deals(graded, url_of)}</aside>
+  <aside class="home-deals">{recent_deals(graded, url_of, ungraded)}</aside>
 </div>
 <script src="/static/tabs.js" defer></script>
 <div class="sec-head"><h2>Pick your team</h2><a href="/teams/">All 32, ranked &rarr;</a></div>
@@ -2052,7 +2064,8 @@ def generate(c, res, prod, players, growth, out, contracts=None, bt=None):
         write(out, "teams/index.html", PX.teams_index(T))
         for t in T["teams"]:
             search.append([f"{t['city']} {t['team']}", "Team", f"/teams/{slug(t['team'])}/"])
-    write(out, "index.html", home(graded, url_of, summary, next_year, fa if contracts is not None else None))
+    write(out, "index.html", home(graded, url_of, summary, next_year, fa if contracts is not None else None,
+                                   c[c.status.isin(UNGRADED)]))
     meta.setdefault("tags", {})
     import tools as TL
     write(out, "methods/index.html", methods_page(meta, growth))
