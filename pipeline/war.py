@@ -9,9 +9,10 @@ positions on one scale:
    forced to rise with production). Built from deals signed 2019 on.
 2. Replacement level is what a team can find for the minimum any week of
    the year: a player at the 30th production percentile of his position.
-3. A season's value above replacement is the curve at his season production
-   minus the curve at replacement level, scaled by the share of games he
-   played. Below replacement counts as zero, not negative.
+3. A season's value above replacement is the curve at his production per game
+   played minus the curve at replacement level, scaled by the share of games he
+   played. Per game is the scale the curve is built on, and it leaves missed
+   games to count once, through the share. Below replacement counts as zero, not negative.
 4. Wins. A team of replacement players wins about 3 of 17 games, so a
    season's 32 teams produce 32 x (8.5 - 3) = 176 wins above replacement.
    Each season's total value above replacement is shared out to match that.
@@ -68,7 +69,8 @@ def season_war(prod, c):
     p = prod.copy()
     p = p.sort_values("production_pct", kind="stable").drop_duplicates(["gsis_id", "season"], keep="last")
     share = (p.games / p.season_games.clip(lower=1)).clip(0, 1)
-    val = [curve_at(curves, pos, pr) for pos, pr in zip(p.position, p.production_pct.fillna(0))]
+    rate = p.rate_pct.fillna(p.production_pct).fillna(0)
+    val = [curve_at(curves, pos, pr) for pos, pr in zip(p.position, rate)]
     repl = np.array([curve_at(curves, pos, REPLACEMENT_PROD) for pos in p.position])
     p["value_pct"] = np.maximum(0.0, np.array(val) - repl) * share.values
     games = p.groupby("season").season_games.max()

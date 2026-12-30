@@ -1,101 +1,101 @@
 {
- "made": "2026-12-23",
+ "made": "2026-12-30",
  "last_season": 2025,
  "min_pct": 2.0,
- "deals": 1627,
+ "deals": 1628,
  "typical_games": 0.765,
  "share_coef": [
-  0.9039,
-  -0.2496,
-  0.1978,
-  0.0209,
-  0.1131,
-  0.0625
+  0.9056,
+  -0.2517,
+  0.2002,
+  0.0195,
+  0.1116,
+  0.0635
  ],
  "coef": [
-  -0.2333,
-  -0.832,
-  0.5085,
-  0.0607,
-  0.653,
-  0.3042
+  -0.2251,
+  -0.84,
+  0.5167,
+  0.0489,
+  0.6275,
+  0.3106
  ],
- "price_coef": 1.9459,
- "tested": 1120,
+ "price_coef": 1.9787,
+ "tested": 1119,
  "test_years": [
   2020,
   2025
  ],
- "miss_ours": 1.497,
- "miss_going_rate": 1.687,
+ "miss_ours": 1.498,
+ "miss_going_rate": 1.691,
  "odds": {
   "good": {
-   "n": 129,
-   "paid_off": 105,
-   "typical_back": 1.4
+   "n": 114,
+   "paid_off": 91,
+   "typical_back": 1.43
   },
   "worth": {
-   "n": 261,
+   "n": 251,
    "paid_off": 155,
-   "typical_back": 1.03
+   "typical_back": 1.06
   },
   "risky": {
-   "n": 193,
-   "paid_off": 84,
-   "typical_back": 0.86
+   "n": 209,
+   "paid_off": 99,
+   "typical_back": 0.87
   },
   "bad": {
-   "n": 537,
-   "paid_off": 146,
+   "n": 545,
+   "paid_off": 145,
    "typical_back": 0.67
   }
  },
  "unsigned": {
   "n": 1006,
-  "sided": 836,
-  "right": 550,
-  "always_no": 499,
+  "sided": 828,
+  "right": 546,
+  "always_no": 494,
   "odds": {
    "good": {
-    "n": 12,
-    "paid_off": 10
+    "n": 10,
+    "paid_off": 8
    },
    "worth": {
-    "n": 243,
-    "paid_off": 143
+    "n": 224,
+    "paid_off": 135
    },
    "risky": {
-    "n": 170,
-    "paid_off": 75
+    "n": 178,
+    "paid_off": 79
    },
    "bad": {
-    "n": 581,
-    "paid_off": 184
+    "n": 594,
+    "paid_off": 191
    }
   }
  },
  "same_length": {
   "years": 3,
-  "n": 1114,
-  "sided": 921,
-  "right": 565,
-  "always_no": 586,
+  "n": 1113,
+  "sided": 904,
+  "right": 574,
+  "always_no": 576,
   "odds": {
    "good": {
-    "n": 128,
-    "paid_off": 83
+    "n": 113,
+    "paid_off": 74
    },
    "worth": {
-    "n": 259,
-    "paid_off": 100
+    "n": 249,
+    "paid_off": 106
    },
    "risky": {
-    "n": 193,
-    "paid_off": 68
+    "n": 209,
+    "paid_off": 69
    },
    "bad": {
-    "n": 534,
-    "paid_off": 152
+    "n": 542,
+    "paid_off": 148
    }
   }
  }
