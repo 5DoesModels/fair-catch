@@ -45,6 +45,10 @@ CHANGES = [
      "Lamar Jackson's 2025 goes from 0.3 wins to 0.8. We also now read each player's price off his per-game score, the one the price curve is built on, so some players who never missed a game move too: Caleb Williams's 2025 goes from 0.1 to 0.9. "
      "Wins still add up to the same total each season, so others give some back: Drake Maye's goes from 2.3 to 1.9. This makes the number mean what we say it means. It doesn't match real team records any better (0.68, was 0.70, on a scale where 1 is perfect). "
      "No letter grades, prices or verdicts changed. The \"Smart move at the time?\" call uses wins, so it moved on 255 of 4,379 contracts, nearly all by one step: 188 look better for the team and 67 look worse."),
+    ("2026-12-30", "2026.12.8", "Correction",
+     "We retrained our free agent verdicts on the 355 contracts whose positions we corrected today. Eight verdicts drop one step, because each sat right on a line. In next year's class, Karl Brooks and Yaya Diaby go from Worth it to Risky. In later classes, Xavier Worthy, Austin Booker and Nohl Williams go from Good deal to Worth it, "
+     "Ruke Orhorhoro and Andru Phillips from Worth it to Risky, and Derrick Harmon from Risky to Bad deal. "
+     "What we'd pay moves by about $0.1M for some others. Accuracy on past deals is the same, no letter grades changed, and our 2027 free agent calls stay as we froze them."),
     ("2026-12-30", "2026.12.7", "Correction",
      "Elijah Higgins was graded as a wide receiver. He's a tight end, and has been since the Cardinals signed him. The contract data had his college position. "
      "So we checked every contract since 2012 against team depth charts, rosters and snap counts, and corrected 355 of them (273 players) where all three disagreed with the listed position. "

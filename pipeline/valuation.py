@@ -65,7 +65,7 @@ def is_tender_amount(year, apy):
     return any(abs((apy or 0) - a) < 0.006 for a in RFA_TENDERS.get(int(year), ()))
 
 
-METHOD_VERSION = "2026.12.8"  # bump when a change moves prices or grades; log it in render.CHANGES
+METHOD_VERSION = "2026.12.9"  # bump when a change moves prices or grades; log it in render.CHANGES
 GRADED_FROM = 2017  # stats start in 2012 and snap counts in 2013, so comps (2014 on) have at least one season with both
 BACKTEST_FROM = 2019  # backtest grades deals from here, using only earlier deals as comps
 COMP_YEARS = 4  # this league year and the 3 before it
