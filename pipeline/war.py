@@ -11,8 +11,8 @@ positions on one scale:
    the year: a player at the 30th production percentile of his position.
 3. A season's value above replacement is the curve at his production per game
    played minus the curve at replacement level, scaled by the share of games he
-   played. Missed games count once, through that share: season production
-   already drops for them. Below replacement counts as zero, not negative.
+   played. Per game is the scale the curve is built on, and it leaves missed
+   games to count once, through the share. Below replacement counts as zero, not negative.
 4. Wins. A team of replacement players wins about 3 of 17 games, so a
    season's 32 teams produce 32 x (8.5 - 3) = 176 wins above replacement.
    Each season's total value above replacement is shared out to match that.

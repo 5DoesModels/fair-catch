@@ -42,7 +42,8 @@ REPORT_URL = "https://github.com/5DoesModels/fair-catch/issues/new?template=data
 CHANGES = [
     ("2026-12-30", V.METHOD_VERSION, "Correction",
      "Wins above replacement counted missed games twice: once by lowering a player's score for the season, then again by the share of games he played. Now they count once. "
-     "Good players who missed time gain: Lamar Jackson's 2025 goes from 0.3 wins to 0.8. Wins still add up to the same total each season, so some players who never missed a game give a little back: Drake Maye's 2025 goes from 2.3 to 1.9. "
+     "Lamar Jackson's 2025 goes from 0.3 wins to 0.8. We also now read each player's price off his per-game score, the one the price curve is built on, so some players who never missed a game move too: Caleb Williams's 2025 goes from 0.1 to 0.9. "
+     "Wins still add up to the same total each season, so others give some back: Drake Maye's goes from 2.3 to 1.9. This makes the number mean what we say it means. It doesn't match real team records any better (0.68, was 0.70, on a scale where 1 is perfect). "
      "No letter grades, prices or verdicts changed. The \"Smart move at the time?\" call uses wins, so it moved on 255 of 4,379 contracts, nearly all by one step: 188 look better for the team and 67 look worse."),
     ("2026-12-30", "2026.12.7", "Correction",
      "Elijah Higgins was graded as a wide receiver. He's a tight end, and has been since the Cardinals signed him. The contract data had his college position. "
